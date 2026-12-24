@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { box, person, releaseScene, sign, surface as material } from './scene-models.js'
+import { box, loadRoomModel, person, sign, surface as material } from './scene-models.js'
 
 const wallZ = -3.8
 const doorX = 1.35
@@ -202,13 +202,10 @@ export function createWaitingScene() {
   box(scene, material(0x6d5947), [0.26, 0.35, 0.14], [-1.15, 0.177, -2.58], 0.035)
   let lampMaterial = lamp
   let ready = false
-  let disposed = false
   const room = {
     scene,
     camera: { position: [1.12, 1.26, 4.54], target: [-0.48, 1.35, -3.13], fov: 39 },
     people: { candidateA, candidateB },
-    modelSource: 'procedural',
-    cancelModelLoad() { disposed = true },
     door: {
       hinge,
       position: [doorX + 0.27, 1.52, -2.02],
@@ -222,33 +219,15 @@ export function createWaitingScene() {
       },
     },
   }
-  room.modelReady = import('three/addons/loaders/GLTFLoader.js').then(async ({ GLTFLoader }) => {
-    if (disposed) return false
-    const { scene: model } = await new GLTFLoader().loadAsync(
-      `${import.meta.env.BASE_URL}models/waiting-room.glb`,
-    )
+  return loadRoomModel(room, 'waiting-room', fallback, model => {
     const leaf = model.getObjectByName('Door_Leaf')
     const frame = model.getObjectByName('Door_Frame')
     const indicator = model.getObjectByName('Door_Indicator')
-    if (disposed || !leaf?.isMesh || !frame || frame.parent === leaf || !indicator?.material?.emissive) {
-      releaseScene(model)
-      return false
-    }
-
-    model.traverse(object => {
-      if (!object.isMesh) return
-      object.castShadow = true
-      object.receiveShadow = true
-    })
+    if (!leaf?.isMesh || !frame || frame.parent === leaf || !indicator?.material?.emissive) return false
     leaf.rotation.y = room.door.hinge.rotation.y
     room.door.hinge = leaf
     lampMaterial = indicator.material
     room.door.setReady(ready)
-    room.modelSource = 'glb'
-    scene.add(model)
-    scene.remove(fallback)
-    releaseScene(fallback)
     return true
-  }).catch(() => false)
-  return room
+  })
 }

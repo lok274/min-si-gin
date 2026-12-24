@@ -7,15 +7,12 @@ const stageDescriptions = {
   exit: '面試結束後從校園走廊望向學校出口',
 }
 
-const still = name => `${import.meta.env.BASE_URL}scenes/${name}.webp`
+const still = (name, mobile = false) => `${import.meta.env.BASE_URL}scenes/${name}${mobile ? '-mobile' : ''}.webp`
 
 export function sceneStage(name, options = {}) {
   const { className = '', note = '' } = options
   return `<div class="campus-stage ${className}" data-campus-stage="${name}">
-    <div class="campus-picture" role="img" aria-label="${stageDescriptions[name]}">
-      <img src="${still(name)}" width="1200" height="640" alt="">
-      <div class="campus-model" aria-hidden="true"></div>
-    </div>
+    <span class="campus-picture" role="img" aria-label="${stageDescriptions[name]}"></span>
     ${note ? `<span class="art-note">${note}</span>` : ''}
     <button type="button" class="quiet small campus-skip" data-skip-transition hidden>跳過過場</button>
   </div>`
@@ -23,11 +20,26 @@ export function sceneStage(name, options = {}) {
 
 export function createSceneView() {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const backdrop = document.querySelector('#scene-backdrop')
+  const host = backdrop.querySelector('.campus-model')
+  const mobileStill = backdrop.querySelector('source')
+  const desktopStill = backdrop.querySelector('img')
   let current
   let world
   let loading
   let staticOnly = false
   let onComplete
+
+  function setMode(mode) {
+    backdrop.dataset.sceneMode = mode
+    if (current) current.stage.dataset.sceneMode = mode
+  }
+
+  function setStill(name, ready) {
+    const image = name === 'waiting' && ready ? 'waiting-ready' : name
+    mobileStill.srcset = still(image, true)
+    desktopStill.src = still(image)
+  }
 
   function finishMotion() {
     const complete = onComplete
@@ -38,7 +50,7 @@ export function createSceneView() {
   function useStatic() {
     if (staticOnly) return
     staticOnly = true
-    if (current) current.stage.dataset.sceneMode = 'static'
+    setMode('static')
     const previous = world
     world = undefined
     previous?.dispose()
@@ -49,12 +61,12 @@ export function createSceneView() {
   function present() {
     if (!current || !current.stage.isConnected) return
     if (staticOnly) {
-      current.stage.dataset.sceneMode = 'static'
+      setMode('static')
       current.onStatic?.()
     } else if (world) {
       try {
-        world.present(current.stage.querySelector('.campus-model'), current.name, current)
-        if (!staticOnly) current.stage.dataset.sceneMode = 'live'
+        world.present(host, current.name, { ...current, fullScreen: true })
+        if (!staticOnly) setMode('live')
       } catch {
         useStatic()
       }
@@ -67,7 +79,8 @@ export function createSceneView() {
     const name = options.name || stage.dataset.campusStage
     const picture = stage.querySelector('.campus-picture')
     if (current?.stage !== stage && current) delete current.stage.dataset.sceneMode
-    picture.querySelector('img').src = still(name === 'waiting' && options.ready ? 'waiting-ready' : name)
+    backdrop.dataset.campusScene = name
+    setStill(name, options.ready)
     picture.setAttribute('aria-label', stageDescriptions[name])
     current = { ...options, stage, name }
     present()
@@ -84,9 +97,7 @@ export function createSceneView() {
     setReady(value) {
       if (current) {
         current.ready = value
-        if (current.name === 'waiting') {
-          current.stage.querySelector('img').src = still(value ? 'waiting-ready' : 'waiting')
-        }
+        if (current.name === 'waiting') setStill(current.name, value)
       }
       world?.setReady(value)
     },

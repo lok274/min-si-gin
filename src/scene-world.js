@@ -25,6 +25,7 @@ export function createSceneWorld(onFailure) {
   let host
   let active
   let speaker
+  let fullScreen = false
   let frameId = 0
   let disposed = false
 
@@ -57,7 +58,17 @@ export function createSceneWorld(onFailure) {
     const height = host?.clientHeight
     if (disposed || !width || !height || !active) return
     camera.aspect = width / height
-    camera.fov = active.camera.fov * THREE.MathUtils.clamp(1.54 / camera.aspect, 1, 1.25)
+    if (fullScreen) {
+      const narrow = width < 900
+      const heightScale = Math.max(1, 1.63 / camera.aspect) * (narrow ? 1 : active.camera.fullScale ?? 1)
+      const halfFov = THREE.MathUtils.degToRad(active.camera.fov * 0.5)
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(halfFov) * heightScale))
+      camera.setViewOffset(width, height, narrow ? 0 : -width * (active.camera.fullOffset ?? 0.17),
+        narrow ? height * 0.24 : -height * 0.035, width, height)
+    } else {
+      camera.clearViewOffset()
+      camera.fov = active.camera.fov * THREE.MathUtils.clamp(1.54 / camera.aspect, 1, 1.25)
+    }
     camera.updateProjectionMatrix()
     renderer.setSize(width, height, false)
     draw()
@@ -78,12 +89,13 @@ export function createSceneWorld(onFailure) {
       cache.set(name, room)
       room.modelReady?.then(loaded => {
         if (!loaded || active !== room || disposed) return
-        host.dataset.waitingModel = room.modelSource
+        host.dataset.roomModel = room.modelSource
         draw()
       })
     }
     active = cache.get(name)
     speaker = options.speaker
+    fullScreen = Boolean(options.fullScreen)
     seat.set(...active.camera.position)
     gaze.set(...active.camera.target)
     resetPose()
@@ -94,8 +106,8 @@ export function createSceneWorld(onFailure) {
       host.append(renderer.domElement)
       observer.observe(host)
     }
-    if (active.modelSource) host.dataset.waitingModel = active.modelSource
-    else delete host.dataset.waitingModel
+    if (active.modelSource) host.dataset.roomModel = active.modelSource
+    else delete host.dataset.roomModel
     resize()
   }
 

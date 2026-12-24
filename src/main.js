@@ -2648,7 +2648,7 @@ function playScreenMotion(effect, complete, destination) {
   screen.dataset.sceneMotion = effect;
   if (skip && effect !== "nod") {
     skip.hidden = false;
-    skip.closest("[data-campus-stage]").scrollIntoView({block:"nearest",behavior:"instant"});
+    if (window.innerWidth < 900) window.scrollTo(0,0);
     skip.focus({preventScroll:true});
   }
 }

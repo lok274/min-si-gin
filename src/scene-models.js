@@ -22,6 +22,33 @@ export function releaseScene(root) {
   geometries.forEach(geometry => geometry.dispose())
 }
 
+export function loadRoomModel(room, name, fallback, prepare) {
+  let disposed = false
+  room.modelSource = 'procedural'
+  room.cancelModelLoad = () => { disposed = true }
+  room.modelReady = import('three/addons/loaders/GLTFLoader.js').then(async ({ GLTFLoader }) => {
+    if (disposed) return false
+    const { scene: model } = await new GLTFLoader().loadAsync(
+      `${import.meta.env.BASE_URL}models/${name}.glb`,
+    )
+    if (disposed || (prepare && !prepare(model))) {
+      releaseScene(model)
+      return false
+    }
+    model.traverse(object => {
+      if (!object.isMesh) return
+      object.castShadow = object.userData.cast_shadow !== false
+      object.receiveShadow = true
+    })
+    room.scene.add(model)
+    room.scene.remove(fallback)
+    releaseScene(fallback)
+    room.modelSource = 'glb'
+    return true
+  }).catch(() => false)
+  return room
+}
+
 export function surface(color, options) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.77, ...options })
 }
