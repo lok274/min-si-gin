@@ -233,10 +233,18 @@ export function mountWaitingRoom(host, onContextLost) {
   lightRoom(scene)
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40)
+  const seatPosition = new THREE.Vector3()
+  const seatTarget = new THREE.Vector3()
+  const approachPosition = new THREE.Vector3(doorX + 0.2, 1.9, 0.55)
+  const approachTarget = new THREE.Vector3(doorX, 1.52, wallZ - 1.1)
+  const cameraTarget = new THREE.Vector3()
+  let approachProgress = 0
   let frame = 0
   let resolveOpening
 
   function render() {
+    camera.position.lerpVectors(seatPosition, approachPosition, approachProgress)
+    camera.lookAt(cameraTarget.lerpVectors(seatTarget, approachTarget, approachProgress))
     renderer.render(scene, camera)
   }
 
@@ -245,8 +253,8 @@ export function mountWaitingRoom(host, onContextLost) {
     if (!width || !height) return
     camera.aspect = width / height
     const narrow = camera.aspect < 1.25
-    camera.position.set(narrow ? 1.7 : 2.65, 2.45, narrow ? 8.05 : 6.7)
-    camera.lookAt(narrow ? -0.1 : -0.56, 1.55, -2.91)
+    seatPosition.set(narrow ? 1.7 : 2.65, 2.45, narrow ? 8.05 : 6.7)
+    seatTarget.set(narrow ? -0.1 : -0.56, 1.55, -2.91)
     camera.updateProjectionMatrix()
     renderer.setSize(width, height, false)
     render()
@@ -269,17 +277,21 @@ export function mountWaitingRoom(host, onContextLost) {
       return new Promise((resolve) => {
         resolveOpening = resolve
         const start = performance.now()
-        const swingDuration = reducedMotion ? 0 : 870
-        const holdOpenDuration = reducedMotion ? 180 : 330
+        const swingDuration = 870
+        const approachStart = 620
+        const approachEnd = 1430
+        const duration = reducedMotion ? 180 : approachEnd + 120
 
         function animate(now) {
           const elapsed = now - start
-          const progress = swingDuration ? THREE.MathUtils.clamp(elapsed / swingDuration, 0, 1) : 1
-          const eased = THREE.MathUtils.smoothstep(progress, 0, 1)
-          hinge.rotation.y = eased * Math.PI * 0.63
+          const swing = reducedMotion ? 1 : THREE.MathUtils.smoothstep(elapsed, 0, swingDuration)
+          hinge.rotation.y = swing * Math.PI * 0.63
+          if (!reducedMotion) {
+            approachProgress = THREE.MathUtils.smoothstep(elapsed, approachStart, approachEnd)
+          }
           render()
 
-          if (elapsed < swingDuration + holdOpenDuration) {
+          if (elapsed < duration) {
             frame = requestAnimationFrame(animate)
           } else {
             resolveOpening = undefined
