@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { box, person, sign, surface as material } from './scene-models.js'
+import { box, person, releaseScene, sign, surface as material } from './scene-models.js'
 
 const wallZ = -3.8
 const doorX = 1.35
@@ -74,7 +74,7 @@ function makeRoom(scene) {
   box(hinge, metal, [0.07, 0.25, 0.026], [leafWidth - 0.12, 1.22, 0.066], 0.01)
   box(hinge, metal, [0.24, 0.045, 0.06], [leafWidth - 0.20, 1.28, 0.107], 0.017)
 
-  return { hinge, lamp, lampLight }
+  return { hinge, lamp, lampLight, insideLight }
 }
 
 function makeFurniture(scene) {
@@ -192,26 +192,63 @@ function lightRoom(scene) {
 export function createWaitingScene() {
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0xb4b8a8)
-  const { hinge, lamp, lampLight } = makeRoom(scene)
-  makeFurniture(scene)
+  const fallback = new THREE.Group()
+  const { hinge, lamp, lampLight, insideLight } = makeRoom(fallback)
+  makeFurniture(fallback)
+  scene.add(fallback, lampLight, insideLight)
   lightRoom(scene)
   const candidateA = person(scene, 'candidateA', [-3.02, 0.025, -2.71], { yaw: 0.21 })
   const candidateB = person(scene, 'candidateB', [-1.94, 0.025, -2.70], { yaw: -0.13 })
   box(scene, material(0x6d5947), [0.26, 0.35, 0.14], [-1.15, 0.177, -2.58], 0.035)
-  return {
+  let lampMaterial = lamp
+  let ready = false
+  let disposed = false
+  const room = {
     scene,
     camera: { position: [1.12, 1.26, 4.54], target: [-0.48, 1.35, -3.13], fov: 39 },
     people: { candidateA, candidateB },
+    modelSource: 'procedural',
+    cancelModelLoad() { disposed = true },
     door: {
       hinge,
       position: [doorX + 0.27, 1.52, -2.02],
       target: [doorX, 1.42, wallZ - 2.0],
-      setReady(ready) {
-        lamp.color.set(ready ? 0x7eefbd : 0x4b6b63)
-        lamp.emissive.set(ready ? 0x5fffc1 : 0x000000)
-        lamp.emissiveIntensity = ready ? 2.6 : 0
+      setReady(value) {
+        ready = value
+        lampMaterial.color.set(ready ? 0x7eefbd : 0x4b6b63)
+        lampMaterial.emissive.set(ready ? 0x5fffc1 : 0x000000)
+        lampMaterial.emissiveIntensity = ready ? 2.6 : 0
         lampLight.intensity = ready ? 2.5 : 0
       },
     },
   }
+  room.modelReady = import('three/addons/loaders/GLTFLoader.js').then(async ({ GLTFLoader }) => {
+    if (disposed) return false
+    const { scene: model } = await new GLTFLoader().loadAsync(
+      `${import.meta.env.BASE_URL}models/waiting-room.glb`,
+    )
+    const leaf = model.getObjectByName('Door_Leaf')
+    const frame = model.getObjectByName('Door_Frame')
+    const indicator = model.getObjectByName('Door_Indicator')
+    if (disposed || !leaf?.isMesh || !frame || frame.parent === leaf || !indicator?.material?.emissive) {
+      releaseScene(model)
+      return false
+    }
+
+    model.traverse(object => {
+      if (!object.isMesh) return
+      object.castShadow = true
+      object.receiveShadow = true
+    })
+    leaf.rotation.y = room.door.hinge.rotation.y
+    room.door.hinge = leaf
+    lampMaterial = indicator.material
+    room.door.setReady(ready)
+    room.modelSource = 'glb'
+    scene.add(model)
+    scene.remove(fallback)
+    releaseScene(fallback)
+    return true
+  }).catch(() => false)
+  return room
 }

@@ -1,27 +1,9 @@
 import * as THREE from 'three'
 import { createCampusScene } from './campus-scenes.js'
+import { releaseScene } from './scene-models.js'
 
 const motionTime = { walk: 1250, door: 1500, nod: 430 }
 const ease = (value, start, end) => THREE.MathUtils.smoothstep(value, start, end)
-
-function release(scene) {
-  const geometries = new Set()
-  const materials = new Set()
-  const textures = new Set()
-  scene.traverse(object => {
-    if (object.isMesh) {
-      geometries.add(object.geometry)
-      for (const material of [object.material].flat()) {
-        materials.add(material)
-        if (material.map) textures.add(material.map)
-      }
-    }
-    if (object.shadow) object.shadow.dispose()
-  })
-  textures.forEach(texture => texture.dispose())
-  materials.forEach(material => material.dispose())
-  geometries.forEach(geometry => geometry.dispose())
-}
 
 export function createSceneWorld(onFailure) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
@@ -91,7 +73,15 @@ export function createSceneWorld(onFailure) {
 
   function present(element, name, options) {
     cancel()
-    if (!cache.has(name)) cache.set(name, createCampusScene(name))
+    if (!cache.has(name)) {
+      const room = createCampusScene(name)
+      cache.set(name, room)
+      room.modelReady?.then(loaded => {
+        if (!loaded || active !== room || disposed) return
+        host.dataset.waitingModel = room.modelSource
+        draw()
+      })
+    }
     active = cache.get(name)
     speaker = options.speaker
     seat.set(...active.camera.position)
@@ -104,6 +94,8 @@ export function createSceneWorld(onFailure) {
       host.append(renderer.domElement)
       observer.observe(host)
     }
+    if (active.modelSource) host.dataset.waitingModel = active.modelSource
+    else delete host.dataset.waitingModel
     resize()
   }
 
@@ -163,7 +155,10 @@ export function createSceneWorld(onFailure) {
       observer.disconnect()
       renderer.domElement.removeEventListener('webglcontextlost', onFailure)
       renderer.domElement.remove()
-      cache.forEach(({ scene }) => release(scene))
+      cache.forEach(room => {
+        room.cancelModelLoad?.()
+        releaseScene(room.scene)
+      })
       cache.clear()
       renderer.dispose()
       renderer.forceContextLoss()

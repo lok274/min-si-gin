@@ -1,6 +1,27 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
+export function releaseScene(root) {
+  const geometries = new Set()
+  const materials = new Set()
+  const textures = new Set()
+  root.traverse(object => {
+    if (object.isMesh) {
+      geometries.add(object.geometry)
+      for (const material of [object.material].flat()) {
+        materials.add(material)
+        for (const value of Object.values(material)) {
+          if (value?.isTexture) textures.add(value)
+        }
+      }
+    }
+    object.shadow?.dispose()
+  })
+  textures.forEach(texture => texture.dispose())
+  materials.forEach(material => material.dispose())
+  geometries.forEach(geometry => geometry.dispose())
+}
+
 export function surface(color, options) {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.77, ...options })
 }
