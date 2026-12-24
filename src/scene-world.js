@@ -1,0 +1,174 @@
+import * as THREE from 'three'
+import { createCampusScene } from './campus-scenes.js'
+
+const motionTime = { walk: 1250, door: 1500, nod: 430 }
+const ease = (value, start, end) => THREE.MathUtils.smoothstep(value, start, end)
+
+function release(scene) {
+  const geometries = new Set()
+  const materials = new Set()
+  const textures = new Set()
+  scene.traverse(object => {
+    if (object.isMesh) {
+      geometries.add(object.geometry)
+      for (const material of [object.material].flat()) {
+        materials.add(material)
+        if (material.map) textures.add(material.map)
+      }
+    }
+    if (object.shadow) object.shadow.dispose()
+  })
+  textures.forEach(texture => texture.dispose())
+  materials.forEach(material => material.dispose())
+  geometries.forEach(geometry => geometry.dispose())
+}
+
+export function createSceneWorld(onFailure) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio))
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 0.95
+  renderer.domElement.className = 'campus-canvas'
+
+  const camera = new THREE.PerspectiveCamera(37, 1, 0.06, 50)
+  const seat = new THREE.Vector3()
+  const gaze = new THREE.Vector3()
+  const movingTarget = new THREE.Vector3()
+  const positionOffset = new THREE.Vector3()
+  const doorGoal = new THREE.Vector3()
+  const doorLook = new THREE.Vector3()
+  const cache = new Map()
+  let host
+  let active
+  let speaker
+  let frameId = 0
+  let disposed = false
+
+  function resetPose() {
+    if (!active) return
+    camera.position.copy(seat)
+    camera.lookAt(gaze)
+    if (active.door) active.door.hinge.rotation.y = 0
+    for (const [name, actor] of Object.entries(active.people || {})) {
+      const teacher = name === 'lee' || name === 'chan'
+      const attentive = teacher && name === speaker
+      actor.head.rotation.x = attentive ? 0 : teacher ? 0.08 : 0.045
+      actor.head.rotation.y = attentive
+        ? Math.atan2(seat.x - actor.model.position.x, seat.z - actor.model.position.z) - actor.model.rotation.y
+        : teacher ? (name === 'lee' ? -0.10 : 0.09) : 0
+    }
+  }
+
+  function render() {
+    if (disposed || !active || !host?.isConnected) return
+    renderer.render(active.scene, camera)
+  }
+
+  function draw() {
+    try { render() } catch { onFailure() }
+  }
+
+  function resize() {
+    const width = host?.clientWidth
+    const height = host?.clientHeight
+    if (disposed || !width || !height || !active) return
+    camera.aspect = width / height
+    camera.fov = active.camera.fov * THREE.MathUtils.clamp(1.54 / camera.aspect, 1, 1.25)
+    camera.updateProjectionMatrix()
+    renderer.setSize(width, height, false)
+    draw()
+  }
+
+  const observer = new ResizeObserver(resize)
+  renderer.domElement.addEventListener('webglcontextlost', onFailure, { once: true })
+
+  function cancel() {
+    cancelAnimationFrame(frameId)
+    frameId = 0
+  }
+
+  function present(element, name, options) {
+    cancel()
+    if (!cache.has(name)) cache.set(name, createCampusScene(name))
+    active = cache.get(name)
+    speaker = options.speaker
+    seat.set(...active.camera.position)
+    gaze.set(...active.camera.target)
+    resetPose()
+    active.door?.setReady(Boolean(options.ready))
+    if (host !== element) {
+      observer.disconnect()
+      host = element
+      host.append(renderer.domElement)
+      observer.observe(host)
+    }
+    resize()
+  }
+
+  function play(effect, onComplete) {
+    const actor = active?.people?.[speaker]
+    if (!active || (effect === 'door' && !active.door) || (effect === 'nod' && !actor)) return false
+    cancel()
+    const start = performance.now()
+    const duration = motionTime[effect]
+    const baseTilt = actor?.head.rotation.x || 0
+    if (effect === 'door') {
+      doorGoal.set(...active.door.position)
+      doorLook.set(...active.door.target)
+    }
+
+    function tick(now) {
+      const elapsed = now - start
+      if (effect === 'nod') {
+        const phase = Math.min(1, elapsed / duration)
+        actor.head.rotation.x = baseTilt + Math.sin(phase * Math.PI) * 0.19
+      } else if (effect === 'walk') {
+        const distance = (1 - ease(elapsed, 0, duration)) * 2.15
+        positionOffset.set(distance * -0.16, distance * 0.035, distance)
+        camera.position.copy(seat).add(positionOffset)
+        camera.lookAt(gaze)
+      } else {
+        active.door.hinge.rotation.y = ease(elapsed, 0, 825) * Math.PI * 0.63
+        const progress = ease(elapsed, 460, duration - 70)
+        camera.position.lerpVectors(seat, doorGoal, progress)
+        camera.lookAt(movingTarget.lerpVectors(gaze, doorLook, progress))
+      }
+      draw()
+      if (disposed) return
+      if (elapsed < duration) {
+        frameId = requestAnimationFrame(tick)
+      } else {
+        frameId = 0
+        onComplete()
+      }
+    }
+
+    frameId = requestAnimationFrame(tick)
+    return true
+  }
+
+  return {
+    present,
+    play,
+    cancel,
+    setReady(value) {
+      active?.door?.setReady(value)
+      draw()
+    },
+    dispose() {
+      disposed = true
+      cancel()
+      observer.disconnect()
+      renderer.domElement.removeEventListener('webglcontextlost', onFailure)
+      renderer.domElement.remove()
+      cache.forEach(({ scene }) => release(scene))
+      cache.clear()
+      renderer.dispose()
+      renderer.forceContextLoss()
+      host = undefined
+      active = undefined
+    },
+  }
+}

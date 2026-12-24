@@ -1,4 +1,5 @@
 import './styles.css';
+import { createSceneView, sceneStage } from './scene-view.js';
 import { mountWaitingRoomView, waitingRoomContent } from './waiting-room-view.js';
 
 // Cantonese and English are paired so switching language preserves the branch.
@@ -1599,6 +1600,8 @@ const languages = {mixed:"廣東話＋英文", yue:"全廣東話", en:"全英文
 const pad = n => String(n).padStart(2,"0");
 const screen = document.querySelector("#screen");
 const dialog = document.querySelector("#dialog");
+const sceneView = createSceneView();
+let screenMotion;
 let response;
 let recording;
 const playbackURLs = [];
@@ -1767,16 +1770,18 @@ function startDirectCourse(course) {
   const begin = () => start("quick",course,"direct");
   return state.page === switchCoursePage ? begin() : exitWithConfirmation(begin);
 }
-function closeWaitingRoom() {
-  disposeWaitingRoom?.();
+function closeWaitingRoom(restoreScene = false) {
+  if (!disposeWaitingRoom) return;
+  disposeWaitingRoom();
   disposeWaitingRoom = undefined;
   dialog.classList.remove("waiting-room-dialog");
+  if (restoreScene) presentScreenScene();
 }
 function openWaitingRoom(course) {
   const name = escapeHTML(admissionExamples[course].title);
   openDialog("3D 等候室",waitingRoomContent(name));
   dialog.classList.add("waiting-room-dialog");
-  disposeWaitingRoom = mountWaitingRoomView(dialog,() => {
+  disposeWaitingRoom = mountWaitingRoomView(dialog,sceneView,() => {
     if (dialog.open) startDirectCourse(course);
   });
 }
@@ -2062,7 +2067,7 @@ function home() {
   <div class="hero-copy"><p class="eyebrow">為香港中四至中六學生而設</p>
   <h1>升學面試模擬器</h1>
   <p class="sub">三題速練，答完即睇回饋。</p>
-  </div><div class="hero-art" role="img" aria-label="陽光照進面試室，兩位面試官在桌前等候"></div></section>
+  </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   <div id="recent-practices">${recentPractices()}</div>
   <div class="recent-feedback">
     <p id="recent-status" class="hint" role="status" tabindex="-1"></p>
@@ -2088,6 +2093,7 @@ function setup() {
   const hint = state.full ? "由面試通知開始，練習準備文件、報到和入房應對。" : state.run === "quick"
     ? "練習報讀動機、課程情境及追問，答完就可以查看報告。" : "";
   return `${title("選擇課程",heading,hint)}
+  ${sceneStage("campus",{className:"campus-strip"})}
   <div class="setting-body">
     <div class="setup-actions catalog-setup-actions">
       <button class="cta" data-action="begin">${state.full ? "查看面試通知" : "開始面試"} →</button>
@@ -2128,11 +2134,13 @@ function noticeBody() {
 }
 function notice() {
   return `${title("面試通知","你收到一封電郵")}
+  ${sceneStage("study",{className:"campus-strip"})}
   <article class="panel">${noticeBody()}<p class="note">本局使用虛擬文件。在準備畫面勾選即可。</p></article>
   ${bar(1,3,"準備面試")}`;
 }
 function preparation() {
   return `${title("面試準備","整理文件和想法","帶齊通知列出的文件，再想一個你願意分享的經歷。")}
+  ${sceneStage("study",{className:"campus-strip"})}
   <div class="split"><section class="panel"><h2>揀選文件</h2>
   <button class="outline small" data-action="notice">重看面試通知</button>
   <div class="checks">${totalDocuments.map(doc => `<label><input type="checkbox" data-doc="${doc}" ${state.documents.has(doc) ? "checked" : ""}>${doc}</label>`).join("")}</div>
@@ -2178,7 +2186,7 @@ function checkIn() {
     controls = `<button class="cta" data-action="enter">${state.lang === "en" ? "Hello. Thank you." : "老師好，多謝。"} →</button>`;
   }
   return `${title("校園報到",heading)}
-  <div class="art reception" role="img" aria-label="校園走廊的報到處與面試室"></div>
+  ${sceneStage(state.arrival === "desk" ? "reception" : "waiting",{className:"campus-check-in"})}
   <section class="panel reception-panel">
     <p class="eyebrow">${speaker}</p><h2 class="check-in-line" aria-live="polite">${line}</h2>
     <div class="directions">${controls}</div>
@@ -2366,9 +2374,11 @@ function answerPanel() {
     ${response.mode === "choice" ? "" : `<button class="cta" data-action="submit" ${canSubmit() ? "" : "disabled"}>確認回答 →</button>`}
   </div>`;
 }
+function interviewerFor(key) {
+  return ["motive","scenario"].includes(parentOf(key) || key) ? "chan" : "lee";
+}
 function speakerFor(key) {
-  const coursePresenter = ["motive","scenario"].includes(parentOf(key) || key);
-  return coursePresenter ? "陳老師 · 課程導師" : "李老師 · 面試主持";
+  return interviewerFor(key) === "chan" ? "陳老師 · 課程導師" : "李老師 · 面試主持";
 }
 function motivationTools(english) {
   const info = courseDetails();
@@ -2400,9 +2410,12 @@ function interview() {
     ${index > 0 ? '<button class="back small previous-question" data-action="previous">← 上一題</button>' : ""}
   </div>${progress()}
   ${state.retry && !state.retry.index && state.retry.goal ? `<p class="note retry-note"><strong>重練目標</strong>　${escapeHTML(state.retry.goal)}</p>` : ""}
-  <div class="art interview" role="img" aria-label="李老師和陳老師坐在面試桌對面"><span class="art-note">${escapeHTML(officialCourse().title)} · 模擬練習</span></div>
+  ${sceneStage("interview",{className:"campus-interview",note:`${escapeHTML(officialCourse().title)} · 模擬練習`})}
   <div class="prompt">
-    <p class="speaker">${speakerFor(key)} <span aria-hidden="true"> · </span> ${english ? "ENGLISH" : "廣東話"}</p>
+    <div class="prompt-label">
+      <p class="speaker">${speakerFor(key)} <span aria-hidden="true"> · </span> ${english ? "ENGLISH" : "廣東話"}</p>
+      <button type="button" class="prompt-read" data-action="speak">朗讀題目</button>
+    </div>
     ${state.lang === "mixed" && key === "scenario" ? '<p class="handover" lang="en">Let’s switch to English for the next part.</p>' : ""}
     <h1 lang="${english ? "en" : "zh-HK"}">${escapeHTML(currentPrompt(key))}</h1>
     ${parentOf(key) && previousAnswer?.mode === "choice" && !state.formal
@@ -2411,11 +2424,12 @@ function interview() {
     ${key === "motive" ? motivationTools(english) : ""}
     ${english && !state.formal ? `<details><summary>查看中文題意</summary><p>${escapeHTML(details.meaning)}</p></details>` : ""}
     <details class="question-tools"><summary>答題工具</summary>
-      <div class="tools"><button data-action="speak">重複題目</button><button data-action="think">請老師稍等</button>
+      <div class="tools"><button data-action="think">請老師稍等</button>
       ${state.formal ? "" : '<button data-action="reference">看資料卡</button>'}
       ${key === "motive" ? "" : '<button class="timer" data-action="timer">開始 60 秒計時</button>'}
-      <span class="hint scene-status" id="speech-status" aria-live="polite">${response.status}</span></div>
+      </div>
     </details>
+    <p class="hint scene-status" id="speech-status" aria-live="polite">${response.status}</p>
   </div>
   <section class="panel response" aria-label="回答問題" id="response-panel">${answerPanel()}</section>`;
 }
@@ -2582,6 +2596,7 @@ function showReport() {
     <div><h1>面試報告</h1><p class="sub">${subtitle}</p></div>
     <span class="tag">${sample ? "示例報告" : state.lastRetry ? "重練完成" : `已回答 ${count} / ${route().length}`}</span>
   </header>
+  ${sceneStage("exit",{className:"campus-strip campus-report"})}
   <div id="report-feedback">${feedbackCards(shown,summary.good,summary.next,summary.challenge)}</div>
   ${motive ? motivationSelfReview(motive,sample) : ""}
   <div class="report-actions" id="report-actions">${reportActions(shown,summary.challenge)}</div>
@@ -2598,20 +2613,49 @@ function updateMotivationFeedback() {
 function showCourseSwitch() {
   return `<section aria-label="換課程">
     ${stepButton(6,"← 返回面試報告","back")}
+    ${sceneStage("campus",{className:"campus-strip"})}
     ${hasAnswerRecords() ? '<p class="hint">開始新一局後，今局嘅答案、錄音同自評會清除。</p>' : ""}
     ${choicesOfProgramme(true)}
   </section>`;
 }
 const renderPage = [home, setup, notice, preparation, checkIn, interview, showReport, showCourseSwitch];
 
+function presentScreenScene() {
+  sceneView.show(screen,{
+    speaker:state.page === 5 ? interviewerFor(question()) : undefined,
+    ready:state.page === 4 && state.arrival === "invited"
+  });
+}
+
 function render() {
   clearPlayback();
   document.body.dataset.page = state.page;
   screen.innerHTML = renderPage[state.page]();
+  presentScreenScene();
+}
+
+function playScreenMotion(effect, complete, destination) {
+  if (destination) sceneView.show(screen,{name:destination});
+  const skip = screen.querySelector('[data-skip-transition]');
+  const finishMotion = () => {
+    screenMotion = undefined;
+    delete screen.dataset.sceneMotion;
+    if (skip) skip.hidden = true;
+    complete();
+  };
+  if (!sceneView.play(effect,finishMotion)) return finishMotion();
+  screenMotion = effect;
+  screen.dataset.sceneMotion = effect;
+  if (skip && effect !== "nod") {
+    skip.hidden = false;
+    skip.closest("[data-campus-stage]").scrollIntoView({block:"nearest",behavior:"instant"});
+    skip.focus({preventScroll:true});
+  }
 }
 
 function go(page) {
   closeWaitingRoom();
+  sceneView.cancel();
   cancelRecording();
   haltTimer(true);
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -2664,11 +2708,15 @@ function submit(skip = false) {
   if (!skip && !canSubmit()) return;
   const key = question();
   const entry = entryFor(key,skip);
+  haltTimer(true);
+  if (skip) return saveAnswer(key,entry);
+  return playScreenMotion("nod",() => saveAnswer(key,entry));
+}
+function saveAnswer(key, entry) {
   if (key === "motive") {
     state.selfReview = [false,false];
     state.motiveRetry = state.retry ? entry : null;
   }
-  haltTimer(true);
   if (state.retry) {
     const retry = state.retry;
     retry.answers.set(key,entry);
@@ -2752,7 +2800,7 @@ function readQuestion() {
   window.speechSynthesis.speak(utterance);
 }
 function openDialog(heading, body, wide = false) {
-  closeWaitingRoom();
+  closeWaitingRoom(true);
   if (!dialog.open) pageBeforeDialog = document.activeElement;
   const restoreFocus = pageBeforeDialog;
   dialog.classList.toggle("admission-dialog",wide);
@@ -2763,7 +2811,7 @@ function openDialog(heading, body, wide = false) {
 }
 dialog.addEventListener("close",() => {
   if (dialog.open) return;
-  closeWaitingRoom();
+  closeWaitingRoom(true);
   pendingExit = undefined;
   if (screen.contains(pageBeforeDialog) || document.querySelector(".top").contains(pageBeforeDialog)) pageBeforeDialog.focus({preventScroll:true});
 });
@@ -2802,6 +2850,8 @@ document.addEventListener("click", event => {
   const target = event.target.closest("button");
   if (!target) return;
   const data = target.dataset;
+  if (data.skipTransition !== undefined) return sceneView.skip();
+  if (screenMotion) return;
   if (data.start) {
     const course = data.course === undefined ? state.course : Number(data.course);
     const set = data.set === undefined ? undefined : Number(data.set);
@@ -2828,6 +2878,7 @@ document.addEventListener("click", event => {
     if (data.step === "0") { clearPractice(); return go(0); }
     state.retry = null;
     if (state.page === 4 && Number(data.step) === 3) state.arrival = "desk";
+    if (state.page === 3 && data.step === "4") return playScreenMotion("walk",() => go(4),"reception");
     return go(Number(data.step));
   }
   if (data.course !== undefined) {
@@ -2970,10 +3021,13 @@ document.addEventListener("click", event => {
     case "explain-missing":
       state.documentResolution = data.action === "explain-missing" ? "explained" : "checked";
       state.arrival = "waiting";
-      return go(4);
+      return playScreenMotion("walk",() => go(4),"waiting");
     case "called": state.arrival = "invited"; return go(4);
     case "begin": return go(state.full ? 2 : 5);
-    case "enter": state.index = 0; state.retry = null; return go(5);
+    case "enter":
+      state.index = 0;
+      state.retry = null;
+      return playScreenMotion("door",() => go(5));
     case "previous": return previousQuestion();
     case "speak":
       if (!recording) return readQuestion();

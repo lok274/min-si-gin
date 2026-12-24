@@ -1,24 +1,10 @@
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { box, person, sign, surface as material } from './scene-models.js'
 
 const wallZ = -3.8
 const doorX = 1.35
 const doorWidth = 1.59
 const doorHeight = 2.63
-const material = (color, extras) => new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...extras })
-
-function box(parent, surface, size, position, radius = 0) {
-  const geometry = radius
-    ? new RoundedBoxGeometry(...size, 3, radius)
-    : new THREE.BoxGeometry(...size)
-  const mesh = new THREE.Mesh(geometry, surface)
-  mesh.position.set(...position)
-  mesh.castShadow = true
-  mesh.receiveShadow = true
-  parent.add(mesh)
-  return mesh
-}
-
 function paintedTexture(width, height, paint) {
   const canvas = Object.assign(document.createElement('canvas'), { width, height })
   paint(canvas.getContext('2d'))
@@ -27,27 +13,13 @@ function paintedTexture(width, height, paint) {
   return texture
 }
 
-function plaque(scene, text, width, height, x, y) {
-  const texture = paintedTexture(512, 128, (ctx) => {
-    ctx.fillStyle = '#36314b'
-    ctx.fillRect(0, 0, 512, 128)
-    ctx.fillStyle = '#faf0dc'
-    ctx.font = '600 36px system-ui'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, 256, 65)
-  })
-  const surface = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.56 })
-  box(scene, surface, [width, height, 0.035], [x, y, wallZ + 0.09], 0.012)
-}
-
 function makeRoom(scene) {
-  const plaster = material(0xc3bccd)
-  const sideWall = material(0x9a92ae)
-  const skirting = material(0x776d86)
-  const floor = material(0xa79ab0)
-  const seams = material(0x93879e)
-  const frame = material(0x514963)
+  const plaster = material(0xdcd8c5)
+  const sideWall = material(0xb1b99f)
+  const skirting = material(0x768677)
+  const floor = material(0xbfbca7)
+  const seams = material(0x9ba492)
+  const frame = material(0x4d6558)
   const leftEdge = doorX - doorWidth / 2
   const rightEdge = doorX + doorWidth / 2
 
@@ -71,7 +43,7 @@ function makeRoom(scene) {
   box(scene, frame, [0.11, doorHeight + 0.13, 0.19], [rightEdge, doorHeight / 2, wallZ], 0.017)
   box(scene, frame, [doorWidth + 0.12, 0.13, 0.19], [doorX, doorHeight, wallZ], 0.016)
 
-  const vestibule = material(0xa99ab1)
+  const vestibule = material(0xb9ba9f)
   box(scene, vestibule, [2.65, 3.45, 0.14], [doorX, 1.72, -6.9])
   box(scene, vestibule, [0.14, 3.45, 3.12], [doorX - 1.32, 1.72, -5.35])
   box(scene, vestibule, [0.14, 3.45, 3.12], [doorX + 1.32, 1.72, -5.35])
@@ -79,8 +51,8 @@ function makeRoom(scene) {
   insideLight.position.set(doorX, 2.6, -5.25)
   scene.add(insideLight)
 
-  plaque(scene, 'INTERVIEW', 0.96, 0.24, doorX, 3.13)
-  const lampHousing = material(0x514860)
+  sign(scene, '面試室', 'INTERVIEW ROOM', 1.15, 0.34, [doorX, 3.09, wallZ + 0.095])
+  const lampHousing = material(0x4d6254)
   const lamp = material(0x4b6b63)
   const lampX = leftEdge - 0.30
   box(scene, lampHousing, [0.20, 0.34, 0.12], [lampX, 2.17, wallZ + 0.10], 0.04)
@@ -93,8 +65,8 @@ function makeRoom(scene) {
   hinge.position.set(leftEdge + 0.05, 0, wallZ - 0.015)
   scene.add(hinge)
 
-  const door = material(0x6d5e80, { roughness: 0.5 })
-  const inset = material(0x7e6c90, { roughness: 0.45 })
+  const door = material(0x708b7a, { roughness: 0.5 })
+  const inset = material(0x839887, { roughness: 0.45 })
   const metal = material(0xdac3a3, { metalness: 0.38, roughness: 0.32 })
   const leafWidth = doorWidth - 0.10
   box(hinge, door, [leafWidth, doorHeight - 0.10, 0.088], [leafWidth / 2, doorHeight / 2 - 0.015, 0], 0.012)
@@ -106,10 +78,10 @@ function makeRoom(scene) {
 }
 
 function makeFurniture(scene) {
-  const sofa = material(0x696582)
-  const cushions = material(0x8a829f)
-  const pillow = material(0xb9937d)
-  const wood = material(0x695263)
+  const sofa = material(0x6c8071)
+  const cushions = material(0x899d89)
+  const pillow = material(0xb3976b)
+  const wood = material(0x745e4b)
   const bench = new THREE.Group()
   bench.position.set(-2.26, 0, -2.89)
   scene.add(bench)
@@ -139,7 +111,7 @@ function makeFurniture(scene) {
   box(table, wood, [0.37, 0.045, 0.37], [0, 0.03, 0], 0.022)
   box(table, material(0xd5bba4), [0.28, 0.036, 0.19], [0, 0.68, 0.015], 0.012).rotation.y = -0.23
 
-  const pot = material(0xa78879)
+  const pot = material(0xa87957)
   const soil = material(0x4f4140)
   const stem = material(0x587057)
   const leaf = material(0x577861, { roughness: 0.64 })
@@ -200,7 +172,7 @@ function makeFurniture(scene) {
 }
 
 function lightRoom(scene) {
-  scene.add(new THREE.HemisphereLight(0xfff2e9, 0xa399c5, 2.05))
+  scene.add(new THREE.HemisphereLight(0xfff2e9, 0xa8a593, 2.05))
   const key = new THREE.DirectionalLight(0xffe2c4, 2.45)
   key.position.set(-3.6, 6.2, 4.8)
   key.target.position.set(-0.8, 0.9, wallZ)
@@ -212,119 +184,34 @@ function lightRoom(scene) {
   key.shadow.camera.bottom = -5
   key.shadow.normalBias = 0.023
   scene.add(key, key.target)
-  const fill = new THREE.DirectionalLight(0xb5afff, 0.85)
+  const fill = new THREE.DirectionalLight(0xc4dbd0, 0.85)
   fill.position.set(5, 3, 2)
   scene.add(fill)
 }
 
-export function mountWaitingRoom(host, onContextLost) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true })
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio))
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFShadowMap
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 0.9
-  host.append(renderer.domElement)
-
+export function createWaitingScene() {
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(0xaaa0b6)
+  scene.background = new THREE.Color(0xb4b8a8)
   const { hinge, lamp, lampLight } = makeRoom(scene)
   makeFurniture(scene)
   lightRoom(scene)
-
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40)
-  const seatPosition = new THREE.Vector3()
-  const seatTarget = new THREE.Vector3()
-  const approachPosition = new THREE.Vector3(doorX + 0.2, 1.9, 0.55)
-  const approachTarget = new THREE.Vector3(doorX, 1.52, wallZ - 1.1)
-  const cameraTarget = new THREE.Vector3()
-  let approachProgress = 0
-  let frame = 0
-  let resolveOpening
-
-  function render() {
-    camera.position.lerpVectors(seatPosition, approachPosition, approachProgress)
-    camera.lookAt(cameraTarget.lerpVectors(seatTarget, approachTarget, approachProgress))
-    renderer.render(scene, camera)
-  }
-
-  function resize() {
-    const { clientWidth: width, clientHeight: height } = host
-    if (!width || !height) return
-    camera.aspect = width / height
-    const narrow = camera.aspect < 1.25
-    seatPosition.set(narrow ? 1.7 : 2.65, 2.45, narrow ? 8.05 : 6.7)
-    seatTarget.set(narrow ? -0.1 : -0.56, 1.55, -2.91)
-    camera.updateProjectionMatrix()
-    renderer.setSize(width, height, false)
-    render()
-  }
-
-  const observer = new ResizeObserver(resize)
-  observer.observe(host)
-  renderer.domElement.addEventListener('webglcontextlost', onContextLost, { once: true })
-  resize()
-
+  const candidateA = person(scene, 'candidateA', [-3.02, 0.025, -2.71], { yaw: 0.21 })
+  const candidateB = person(scene, 'candidateB', [-1.94, 0.025, -2.70], { yaw: -0.13 })
+  box(scene, material(0x6d5947), [0.26, 0.35, 0.14], [-1.15, 0.177, -2.58], 0.035)
   return {
-    setReady() {
-      lamp.color.set(0x7eefbd)
-      lamp.emissive.set(0x5fffc1)
-      lamp.emissiveIntensity = 2.6
-      lampLight.intensity = 2.5
-      render()
-    },
-    openDoor(reducedMotion) {
-      return new Promise((resolve) => {
-        resolveOpening = resolve
-        const start = performance.now()
-        const swingDuration = 870
-        const approachStart = 620
-        const approachEnd = 1430
-        const duration = reducedMotion ? 180 : approachEnd + 120
-
-        function animate(now) {
-          const elapsed = now - start
-          const swing = reducedMotion ? 1 : THREE.MathUtils.smoothstep(elapsed, 0, swingDuration)
-          hinge.rotation.y = swing * Math.PI * 0.63
-          if (!reducedMotion) {
-            approachProgress = THREE.MathUtils.smoothstep(elapsed, approachStart, approachEnd)
-          }
-          render()
-
-          if (elapsed < duration) {
-            frame = requestAnimationFrame(animate)
-          } else {
-            resolveOpening = undefined
-            resolve()
-          }
-        }
-
-        frame = requestAnimationFrame(animate)
-      })
-    },
-    dispose() {
-      observer.disconnect()
-      cancelAnimationFrame(frame)
-      resolveOpening?.()
-      renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
-      renderer.domElement.remove()
-
-      const geometries = new Set()
-      const materials = new Set()
-      const textures = new Set()
-      scene.traverse((object) => {
-        if (object.isMesh) {
-          geometries.add(object.geometry)
-          materials.add(object.material)
-          if (object.material.map) textures.add(object.material.map)
-        }
-        if (object.shadow) object.shadow.dispose()
-      })
-      textures.forEach((texture) => texture.dispose())
-      materials.forEach((surface) => surface.dispose())
-      geometries.forEach((geometry) => geometry.dispose())
-      renderer.dispose()
-      renderer.forceContextLoss()
+    scene,
+    camera: { position: [1.12, 1.26, 4.54], target: [-0.48, 1.35, -3.13], fov: 39 },
+    people: { candidateA, candidateB },
+    door: {
+      hinge,
+      position: [doorX + 0.27, 1.52, -2.02],
+      target: [doorX, 1.42, wallZ - 2.0],
+      setReady(ready) {
+        lamp.color.set(ready ? 0x7eefbd : 0x4b6b63)
+        lamp.emissive.set(ready ? 0x5fffc1 : 0x000000)
+        lamp.emissiveIntensity = ready ? 2.6 : 0
+        lampLight.intensity = ready ? 2.5 : 0
+      },
     },
   }
 }
