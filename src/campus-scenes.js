@@ -95,43 +95,44 @@ function tree(parent, x, z, size) {
 function campus(exit) {
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0xd1e0d9)
+  const furniture = group(scene)
   const cream = surface(0xe9e1cb)
   const concrete = surface(0xc1b8a0)
   const moss = surface(0x80917a)
   const shadow = surface(0x45594b)
-  floorTiles(scene, 27, 22, -0.8, '#c5c1af')
-  box(scene, cream, [17.7, 5.7, 0.45], [0.5, 2.85, -5.4])
-  box(scene, concrete, [17.9, 0.25, 0.64], [0.5, 5.64, -5.22])
-  box(scene, moss, [17.2, 0.95, 0.18], [0.42, 0.47, -5.08])
-  for (const x of [-5.9, 0.0, 5.9]) classroomWindow(scene, x, 4.37, -5.045, 3.63, 1.35)
-  classroomWindow(scene, -5.9, 2.08, -5.04, 3.39, 1.63)
-  classroomWindow(scene, 5.9, 2.08, -5.04, 3.39, 1.63)
-  box(scene, shadow, [3.54, 2.63, 0.13], [0, 1.4, -4.99])
-  classroomWindow(scene, 0, 1.29, -4.86, 2.86, 2.41)
+  floorTiles(furniture, 27, 22, -0.8, '#c5c1af')
+  box(furniture, cream, [17.7, 5.7, 0.45], [0.5, 2.85, -5.4])
+  box(furniture, concrete, [17.9, 0.25, 0.64], [0.5, 5.64, -5.22])
+  box(furniture, moss, [17.2, 0.95, 0.18], [0.42, 0.47, -5.08])
+  for (const x of [-5.9, 0.0, 5.9]) classroomWindow(furniture, x, 4.37, -5.045, 3.63, 1.35)
+  classroomWindow(furniture, -5.9, 2.08, -5.04, 3.39, 1.63)
+  classroomWindow(furniture, 5.9, 2.08, -5.04, 3.39, 1.63)
+  box(furniture, shadow, [3.54, 2.63, 0.13], [0, 1.4, -4.99])
+  classroomWindow(furniture, 0, 1.29, -4.86, 2.86, 2.41)
   for (const x of [-1.6, 1.6]) {
-    box(scene, cream, [0.32, 3.17, 0.34], [x, 1.57, -3.79], 0.014)
+    box(furniture, cream, [0.32, 3.17, 0.34], [x, 1.57, -3.79], 0.014)
   }
-  box(scene, moss, [4.45, 0.23, 1.79], [0, 3.21, -4.3], 0.022)
-  box(scene, concrete, [4.17, 0.11, 1.56], [0, 0.05, -4.31], 0.018)
-  box(scene, concrete, [4.05, 0.1, 1.32], [0, 0.155, -4.46], 0.012)
-  sign(scene, '面試日', 'ADMISSIONS INTERVIEWS', 2.06, 0.62, [0, 2.79, -4.76])
+  box(furniture, moss, [4.45, 0.23, 1.79], [0, 3.21, -4.3], 0.022)
+  box(furniture, concrete, [4.17, 0.11, 1.56], [0, 0.05, -4.31], 0.018)
+  box(furniture, concrete, [4.05, 0.1, 1.32], [0, 0.155, -4.46], 0.012)
+  sign(furniture, '面試日', 'ADMISSIONS INTERVIEWS', 2.06, 0.62, [0, 2.79, -4.76])
   const railing = surface(0x547368, { metalness: 0.15 })
   for (const side of [-1, 1]) {
     for (let i = 0; i < 9; i += 1) {
-      box(scene, railing, [0.037, 0.82, 0.037], [side * (2.9 + i * 0.33), 0.42, -2.65])
+      box(furniture, railing, [0.037, 0.82, 0.037], [side * (2.9 + i * 0.33), 0.42, -2.65])
     }
-    box(scene, railing, [2.8, 0.047, 0.047], [side * 4.22, 0.84, -2.65])
-    box(scene, moss, [2.85, 0.16, 0.17], [side * 4.22, 0.08, -2.65])
-    tree(scene, side * 5.38, -3.5, 0.91)
-    plant(scene, [side * 2.35, 0, -4.09], 0.61)
+    box(furniture, railing, [2.8, 0.047, 0.047], [side * 4.22, 0.84, -2.65])
+    box(furniture, moss, [2.85, 0.16, 0.17], [side * 4.22, 0.08, -2.65])
+    tree(furniture, side * 5.38, -3.5, 0.91)
+    plant(furniture, [side * 2.35, 0, -4.09], 0.61)
   }
   daylight(scene, true)
-  return {
+  return loadRoomModel({
     scene,
     camera: exit
       ? { position: [3.7, 1.58, 4.1], target: [-0.4, 1.55, -4.15], fov: 42 }
       : { position: [1.6, 1.62, 4.95], target: [0, 2.12, -4.35], fov: 39 },
-  }
+  }, exit ? 'exit' : 'campus', furniture)
 }
 
 function interior() {
@@ -186,7 +187,9 @@ function study() {
   desktop(furniture, wood, 1.94, 0.59, 2.55, -3.02)
   chair(furniture, [2.51, 0, -3.46])
   plant(furniture, [-3.14, 0, -3.61], 0.89)
-  return { scene, camera: { position: [0.45, 1.28, 2.08], target: [0, 1.17, -2.32], fov: 41 } }
+  return loadRoomModel({
+    scene, camera: { position: [0.45, 1.28, 2.08], target: [0, 1.17, -2.32], fov: 41 },
+  }, 'study', furniture)
 }
 
 function reception() {
