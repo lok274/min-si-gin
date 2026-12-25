@@ -99,3 +99,127 @@ export function putonghuaQuestions(course, info, set) {
     closing: make(`面試即將結束。你有甚麼關於「${title}」的問題想了解？`, "問一個具體而與學習有關的問題。", "請問第一年的小組實務活動如何安排，學生通常會收到哪方面的回饋？"),
   };
 }
+
+export function practiceQuestionLanguage(mode, key) {
+  const topic = key.replace(/-follow$/, "");
+  if (mode === "en" || (mode === "mixed" && ["scenario", "course-case", "evidence", "collaboration", "closing"].includes(topic))) return "en";
+  return mode === "cmn" ? "cmn-Hant" : "zh-HK";
+}
+
+export const practiceSlots = standardQuestions.filter(key => !key.endsWith("-follow"));
+
+// Compare the displayed texts, including the possible follow-ups for a selected
+// main question. Two different IDs can still have a question in common.
+export function drawPractice(variants, previous, mode, random = Math.random) {
+  function visiblePrompts(variant, key) {
+    const language = practiceQuestionLanguage(mode, key) === "en" ? "en" : "zh";
+    const {questions} = variant;
+    const main = questions[key];
+    return [
+      main[language], questions[key + "-follow"]?.[language], main.openFollow?.[language],
+      ...main.choices.map(choice => choice.follow?.[language]),
+    ].filter(Boolean);
+  }
+
+  return Object.fromEntries(practiceSlots.map(key => {
+    const prior = variants.find(variant => variant.id === previous?.[key]);
+    const seen = new Set(prior ? visiblePrompts(prior, key) : []);
+    const fresh = variants.filter(variant => visiblePrompts(variant, key).every(text => !seen.has(text)));
+    const different = variants.filter(variant => variant !== prior);
+    const pool = fresh.length ? fresh : different.length ? different : variants;
+    return [key, pool[Math.floor(random() * pool.length)]];
+  }));
+}
+
+// Applied exercises use published module names where available. A scenario is
+// paired with a method and model answer so the report matches the actual draw.
+export function appliedQuestions(context, projectContext, topic, set) {
+  const [zh, en] = topic;
+  const [caseZh, caseEn] = context.case;
+  const [stepZh, stepEn] = context.step;
+  const intro = [
+    ["從一件你做過的作品或習作開始。哪個細節最能介紹你，以及你對這個範疇的興趣？","Introduce yourself through something you have made or a task you have done. Which detail best shows who you are and why this area interests you?"],
+    ["以一次取得意外結果的經歷介紹自己。你當時留意到甚麼，又如何應對？","Introduce yourself through a time you got an unexpected result. What did you notice and how did you respond?"],
+    ["用一次自學經歷介紹自己。你曾如何把陌生的概念變成一項實際練習？","Introduce yourself through something you taught yourself. How did you turn an unfamiliar idea into a practical exercise?"],
+  ][set];
+  const motive = [
+    [`你對「${zh}」哪個問題最想深入了解？哪一次親身經歷令你有這個興趣？`,`What question about ${en} would you most like to explore, and what experience sparked your interest?`],
+    [`你曾在哪個實際情況見到「${zh}」的用途？那次經歷令你想在這門課程練習甚麼？`,`When have you seen an application of ${en}, and what did that experience make you want to practise in this programme?`],
+    [`報讀這門課程前，你本來對「${zh}」有甚麼看法？講一個改變你看法、令你想學下去的經歷。`,`What did you used to think about ${en}? Describe an experience that changed your view and made you want to study it further.`],
+  ][set];
+  const experience = [
+    [`講一次需要你記錄過程的習作或活動。哪項記錄可以幫你處理「${zh}」一類問題？`,`Describe a task or activity where you had to keep a record. Which part of it could help with a problem in ${en}?`],
+    [`講一件你收到意見後有作修改的事。如果把這個經驗用於「${zh}」，你會保留哪個做法？`,`Describe a change you made after feedback. Which part of your approach would you carry into a task in ${en}?`],
+    [`講一次你需要在有限時間內作選擇的經歷。如果這是「${zh}」的練習，你會怎樣交代當時的取捨？`,`Describe a decision you made under time pressure. If it were in a ${en} exercise, how would you explain the trade-off?`],
+  ][set];
+  const study = [
+    [`要掌握「${zh}」的一項基本技巧，你會設計甚麼入門練習，以及用哪項成果判斷自己可以進入下一步？`,`Design a beginner exercise for one skill in ${en}. What would show you are ready to move on?`],
+    [`一份「${zh}」的入門練習結果同你預期不同。你會怎樣將下一週的學習時間分配給重做、查證及問老師？`,`A first exercise in ${en} gives an unexpected result. How would you divide next week's study time between retrying, checking sources and asking a tutor?`],
+    [`如果只能帶一份「${zh}」的習作去見導師，你會帶甚麼，想導師針對哪一步給你意見？`,`If you could bring one piece of ${en} work to a tutor, what would you bring and which step would you ask about?`],
+  ][set];
+  const scenario = [
+    ["如果你是負責記錄的同學，會先核對甚麼，為甚麼？","You are responsible for the notes. What would you check first and why?"],
+    ["小組只有十分鐘可試一個改善方法。你會試甚麼，怎樣判斷有沒有用？","Your group has ten minutes to test one change. What would you try and how would you judge whether it helped?"],
+    ["你要向沒有看過現場的同伴交接。哪些資料應該先講，哪些要標明仍未確認？","You are handing over to someone who did not see the situation. What would you tell them first and what would you mark as unconfirmed?"],
+  ][set];
+  const project = [
+    ["如果要把這情況變成小組習作，你會控制哪一項條件，又會如何安排第二次比較？","Turn this situation into a group project. What condition would you control and how would you arrange a second comparison?"],
+    ["如果要向導師交一頁小組方案，你會交代哪項限制、以及用甚麼結果驗證方案？","For a one-page project proposal, what limitation would you report and what result would you use to test the plan?"],
+    ["初步試行後同伴建議同時改兩樣做法。你會先改哪一樣，又會留下甚麼讓下一組可以重做？","After a pilot, a teammate suggests changing two things. What would you change first and what would you document so another group can repeat it?"],
+  ][set];
+  const evidence = [
+    ["如果有兩份說法互相矛盾，你會對照哪項原始紀錄，並如何交代未能核實的部分？","If two accounts conflict, what original records would you compare and how would you report anything you cannot verify?"],
+    ["如果有人只用第一次結果支持一個結論，甚麼補充資料最可能令你改變判斷？","Someone draws a conclusion from the first result alone. What additional evidence would be most likely to change your judgement?"],
+    ["如果兩組交來的結果用不同尺度或分類，你會怎樣判斷是否可以直接比較？","If two groups submit results measured or classified differently, how would you decide whether the results are comparable?"],
+  ][set];
+  const group = [
+    ["同伴想即時交結果，你認為仍要查證。交付時間不變，你會如何安排取捨和分工？","A teammate wants to submit now and you want to verify the result. How would you agree on priorities and split the work with the deadline fixed?"],
+    ["兩個組員提出不同做法，且只能試一次。你會用甚麼方式令兩人的理據都獲考慮？","Two teammates suggest different approaches and there is time for only one trial. How would you make sure both arguments were considered?"],
+    ["你接手另一組的紀錄，但組內對成功標準有分歧。你會如何令兩組使用同一準則？","You take over another group's records, but the teams disagree on success criteria. How would you arrive at a common standard?"],
+  ][set];
+  const closing = [
+    [`臨完面試，你會怎樣向老師了解「${zh}」的首個實務活動或習作？`,`Before we finish, what would you ask about an early practical task or assignment in ${en}?`],
+    [`你想預早適應「${zh}」的學習。你會問老師哪項具體準備最值得先做？`,`To prepare for studying ${en}, what specific question would you ask the panel about where to start?`],
+    [`你較想了解自己如何改進「${zh}」的實作。你會怎麼問這課程如何安排示範或回饋？`,`What would you ask about demonstrations or feedback to help you improve in ${en}?`],
+  ][set];
+  const methodAnswer = [
+    `我會先${stepZh}，留下可以由其他組員核對的記錄。`,
+    `I'd first ${stepEn} and leave a record another teammate could verify.`,
+  ];
+  const inCase = ([zh, en]) => [`假設${caseZh}。${zh}`,`Suppose this happens: ${caseEn}. ${en}`];
+
+  return {
+    intro: prompt(...intro, "用自己做過的一步引入，交代觀察或結果。", `我會談一次和「${zh}」有關的學習經歷，講清自己做過的一步及驗證方法。`, `I would describe one learning experience relevant to ${en}, give a specific action I took and explain how I checked the result.`),
+    motive: prompt(...motive, "用一個親身細節解釋學習動機。", `我曾發現同伴對同一份結果有不同理解。我想在「${zh}」練習用更清晰的記錄來檢查自己的判斷。`, `I saw teammates read the same result differently. In ${en}, I would like to practise keeping clearer records to check my own judgement.`),
+    "motive-follow": prompt(
+      ["哪個具體細節令你確定想深入研究這個問題？","你當時親手做過哪一步？那一步如何連到你想學的能力？","你之後做過甚麼去核對自己改變了的看法？"][set],
+      ["What specific detail convinced you to look into this question?", "What did you do yourself and how does it connect to what you want to learn?", "What did you do afterwards to check your changed view?"][set],
+      "回應剛才的例子，說清楚一項可觀察的細節。", "我會講出當時看到甚麼、自己做了甚麼，然後連到一項想繼續練習的能力。", "I'd say what I saw and what I did, then connect it to one skill I want to practise."),
+    experience: prompt(...experience, "交代情況、自己的行動及結果。", "有次小組合併資料時，兩人的分類不同。我記低兩份表的定義，和組員先用一項記錄試做，再更新整份表。", "While combining group records, I noticed we used different categories. I documented both definitions and tested one record with my teammate before revising the table."),
+    "experience-follow": prompt(
+      ["另一個組員怎樣核對你留下的記錄？","收到意見後，你怎樣確認自己的修改真的有幫助？","你會保留哪一項當時未能驗證的假設，等下次再試？"][set],
+      ["How could another teammate verify your record?", "How did you check whether the change you made after feedback helped?", "Which assumption would you carry forward to check the next time?"][set],
+      "說明可以用甚麼記錄或比較方法求證。", "我會給另一組看當時的記錄及統一準則，用一個沒有參與過的例子確認他們可以獨立核對。", "I'd give another team our record and criteria and use an example they haven't seen to check that they can verify it independently."),
+    "study-plan": prompt(...study, "定一個具體練習成果，交代如何獲得回饋。", `我會按「${zh}」選一個小任務，先留下初稿和一個卡住的位置，再用導師的回饋重做，對照兩次紀錄。`, `I'd pick one task in ${en}, keep the first attempt and note where I got stuck, then use feedback to retry and compare.`),
+    scenario: prompt(...inCase(scenario), "提出優先行動及一項可核實的理由。", ...methodAnswer),
+    "scenario-follow": prompt(
+      ["如果第一項資料找不到，你會改查哪個替代來源？","如果十分鐘後結果仍不清楚，下一次測試你會調整哪一個條件？","如果接手的組員不同意你的優先次序，你會用哪條記錄說明？"][set],
+      ["If the first record is unavailable, what alternative source would you check?", "If the result after ten minutes is inconclusive, what single condition would you change in the next test?", "If your teammate disagrees with your priority, what record would you use to explain it?"][set],
+      "用另一項可查到的紀錄支持你的下一步。", ...methodAnswer),
+    "course-case": prompt(
+      `假設${projectContext.case[0]}。${project[0]}`,`Suppose this happens: ${projectContext.case[1]}. ${project[1]}`,
+      "定出可以重做的試行方法和指標。",
+      `我會先${projectContext.step[0]}，再用相同準則重做，記低兩次結果和未能控制的因素。`,
+      `I'd first ${projectContext.step[1]}, then repeat using the same criteria and log both results and anything I couldn't control.`),
+    evidence: prompt(
+      `有同學交來一份關於「${zh}」的實習記錄，當中混合了觀察和推論。${evidence[0]}`,
+      `A classmate submits a practice record about ${en} that mixes observations and interpretation. ${evidence[1]}`,
+      "分清原始證據、測量條件和仍須查證的推論。", "我會逐項列出用來支持結論的原始資料，對照它們的時間、記錄方法和限制，再標示還需查證的地方。",
+      "I'd list the records behind the conclusion, compare their dates, methods and limitations, then flag any gaps that still need checking."),
+    collaboration: prompt(
+      `你在「${zh}」的小組習作負責整合每位組員交來的結果。${group[0]}`,
+      `You are combining your teammates' results for a group assignment on ${en}. ${group[1]}`,
+      "提出分工、共同準則和最後確認的時間。", "我會請每人說明優先次序背後的理據，定出一項共同指標，一人核對記錄，一人整理，交付前一起複核。", "I'd ask each person to explain their priority, agree on a shared measure, divide verification and documentation, and review together before submitting."),
+    closing: prompt(...closing, "問一項和課程實作或練習有關的具體問題。", `想請問「${zh}」的入門習作通常會給甚麼回饋，讓學生知道下一步應練習甚麼？`, `What feedback do students get on early ${en} assignments to help them decide what to practise next?`),
+  };
+}

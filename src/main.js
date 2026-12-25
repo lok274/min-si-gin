@@ -1,6 +1,7 @@
 import './styles.css';
 import { createSceneView, sceneStage } from './scene-view.js';
-import { additionalQuestions, languages, practiceLanguage, putonghuaQuestions, standardQuestions } from './practice-plan.js';
+import { appliedCase } from './course-cases.js';
+import { additionalQuestions, appliedQuestions, drawPractice, languages, practiceLanguage, practiceQuestionLanguage, practiceSlots, putonghuaQuestions, standardQuestions } from './practice-plan.js';
 
 // Cantonese and English are paired so switching language preserves the branch.
 function promptPair(zh, en) {
@@ -1379,6 +1380,7 @@ for (const record of officialProgrammeRecords) {
   ];
   if (oldIndex !== undefined) {
     admissionExamples[oldIndex].englishTitle = record.englishTitle;
+    if (record.modules?.length) courseLibrary[oldIndex].modules = record.modules;
     for (const link of links.slice(1)) {
       if (!admissionExamples[oldIndex].sources.some(([,url]) => url === link[1])) admissionExamples[oldIndex].sources.push(link);
     }
@@ -1589,7 +1591,7 @@ const closingQuestion = bankQuestion(
 const state = {
   page:0, course:2, lang:practiceLanguage(admissionExamples[2]), documents: new Set(),
   note: "", read: false, verified: false, venue: "", check: "",
-  index: 0, questionSet: 0, answers: new Map(),
+  index: 0, draw: null, answers: new Map(),
   arrival:"desk", documentResolution:"", selfReview:[false,false]
 };
 const totalDocuments = ["面試通知", "學生證", "學生學習概覽", "最近一期成績表", "私人平板電腦"];
@@ -1614,6 +1616,8 @@ const recentCourseLimit = 3;
 const recentUndoDuration = 5000;
 const courseIds = admissionExamples.map(course => JSON.stringify([course.institution,course.code || course.title]));
 const courseIndexById = new Map(courseIds.map((id,index) => [id,index]));
+const recentDraws = new Map();
+let canStoreDraws = true;
 let recentCourseIds = [];
 let useRecentCourseStorage = true;
 let pendingRecentUndo = null;
@@ -1665,7 +1669,7 @@ function programme() { return programs[state.course]; }
 function officialCourse() { return admissionExamples[state.course]; }
 function courseDetails() { return courseLibrary[state.course]; }
 function freeQuestion(key) {
-  return state.lang === "cmn" || ["motive","motive-follow","course-case","study-plan","evidence","collaboration"].includes(key);
+  return content(key).choices.length === 0;
 }
 function followOf(key) { return key + "-follow"; }
 function parentOf(key) { return key.endsWith("-follow") ? key.slice(0,-7) : null; }
@@ -1681,42 +1685,124 @@ function question() {
   return route()[state.index];
 }
 function isEnglish(key) {
-  return state.lang === "en" || (state.lang === "mixed" &&
-    ["scenario","course-case","evidence","collaboration","closing"].includes(parentOf(key) || key));
+  return questionLanguage(key) === "en";
 }
 function questionLanguage(key) {
-  return isEnglish(key) ? "en" : state.lang === "cmn" ? "cmn-Hant" : "zh-HK";
+  return practiceQuestionLanguage(state.lang,key);
 }
 function parentEntry(key, answers = state.answers) {
   return answers.get(parentOf(key));
 }
-function extraQuestion(key) {
-  if (state.lang === "cmn" || ["study-plan","evidence","collaboration"].includes(key)) {
-    if (!state.extraQuestions) {
-      const makeQuestions = state.lang === "cmn" ? putonghuaQuestions : additionalQuestions;
-      state.extraQuestions = makeQuestions(officialCourse(),courseDetails(),state.questionSet);
-    }
-    return state.extraQuestions[key];
-  }
-  if (key === "course-case") return courseDetails().extra;
-  if (key === "motive" || key === "motive-follow") return courseDetails().motives[state.questionSet];
+
+function openQuestion(item) {
+  return {...item,meaning:item.zh,choices:[]};
 }
-function content(key, answers) {
-  ensureCourseQuestions(state.course);
-  const item = extraQuestion(key);
-  if (item && (key !== "motive-follow" || state.lang === "cmn")) {
-    return {...item, meaning:item.zh, choices:[]};
+
+const appliedApproaches = {
+  intro: [
+    ["由一次實作講起","Start with a practical task"],
+    ["交代自己留意到的一個細節","Describe one detail you noticed"],
+    ["連到想學的能力","Connect the experience to a skill you want to learn"],
+  ],
+  experience: [
+    ["說明自己採取的行動","Explain your own action"],
+    ["用記錄說明選擇","Use evidence to explain a decision"],
+    ["用前後結果作比較","Compare the outcomes before and after"],
+  ],
+  scenario: [
+    ["核對一項原始記錄","Verify one original record"],
+    ["安排一項小規模測試","Set up a small test"],
+    ["交代已知資料和未核實的地方","Separate confirmed and unverified information"],
+  ],
+  closing: [
+    ["問入門習作的具體安排","Ask how early practical work is arranged"],
+    ["問開學前的準備","Ask how to prepare before term"],
+    ["問老師會如何給意見","Ask how tutors give feedback"],
+  ],
+};
+
+function interviewVariants(index, mode) {
+  ensureCourseQuestions(index);
+  const course = admissionExamples[index];
+  const info = courseLibrary[index];
+  const contexts = studyField(course).contexts;
+  const mandarin = mode === "cmn";
+  const existing = [0,1].map(set => {
+    const motive = info.motives[set];
+    const questions = mandarin ? putonghuaQuestions(course,info,set) : {
+      ...questionBank[index][set],
+      ...additionalQuestions(course,info,set),
+      motive,
+      "motive-follow": {...promptPair(
+        "喺嗰次經歷入面，你自己做過或者留意到邊一步？點解嗰個細節令你想讀呢個課程？",
+        "What did you personally do or notice in that experience, and why did that detail lead you to this programme?"
+      ),answer:motive.answer},
+      "course-case": info.extra,
+      closing: closingQuestion,
+    };
+    for (const [key,item] of Object.entries(questions)) {
+      if (!item.choices) questions[key] = openQuestion(item);
+    }
+    return {id:"base-" + set,questions,examples:reportCoaching[index][set],
+      approaches:{...choiceApproaches[index][set],closing:closingApproaches}};
+  });
+  const applied = [0,1,2].map(set => {
+    const situation = appliedCase(course,contexts[set % contexts.length]);
+    const project = set === 1 ? situation : contexts[(set + 1) % contexts.length];
+    const topics = info.modules?.length ? info.modules :
+      index < curatedByCode.size ? info.subjects.map((subject,i) => [subject,info.subjectsEn[i]]) : [situation.area];
+    const prompts = appliedQuestions(situation,project,topics[set % topics.length],set);
+    const questions = Object.fromEntries(Object.entries(prompts).map(([key,item]) => [key,openQuestion(item)]));
+    if (!mandarin) {
+      for (const [key,directions] of Object.entries(appliedApproaches)) {
+        const item = prompts[key];
+        const follow = prompts[followOf(key)];
+        const options = directions.map(([zh,en]) => answerOption(
+          item.answer.zh,item.answer.en,zh,item.answer.next,
+          follow && followOption(
+            `你打算「${zh}」。${follow.zh}`,`You chose this approach: ${en.toLowerCase()}. ${follow.en}`,
+            follow.answer.zh,follow.answer.en,zh,follow.answer.next
+          )
+        ));
+        questions[key] = {...bankQuestion(item.zh,item.en,options,follow?.zh,follow?.en),answer:item.answer,followAnswer:follow?.answer};
+        if (follow) delete questions[followOf(key)];
+      }
+    }
+    return {id:"applied-" + set,questions,examples:{},approaches:appliedApproaches};
+  });
+  return [...existing,...applied];
+}
+
+function beginQuestionDraw() {
+  const storageKey = "interview.lastDraw.v1:" + courseIds[state.course];
+  let previous = recentDraws.get(storageKey);
+  if (canStoreDraws) {
+    try {
+      previous = JSON.parse(localStorage.getItem(storageKey)) ?? previous;
+    } catch {
+      // The in-memory draw works when storage is unavailable or invalid.
+    }
   }
-  if (key === "motive-follow") return {...promptPair(
-    "喺嗰次經歷入面，你自己做過或者留意到邊一步？點解嗰個細節令你想讀呢個課程？",
-    "What did you personally do or notice in that experience, and why did that detail lead you to this programme?"
-  ), choices:[]};
-  if (key === "closing") return closingQuestion;
-  const set = questionBank[state.course][state.questionSet];
+  const variants = interviewVariants(state.course,state.lang);
+  state.draw = drawPractice(variants,previous,state.lang);
+  const ids = Object.fromEntries(Object.entries(state.draw).map(([key,variant]) => [key,variant.id]));
+  recentDraws.set(storageKey,ids);
+  if (canStoreDraws) {
+    try {
+      localStorage.setItem(storageKey,JSON.stringify(ids));
+    } catch {
+      canStoreDraws = false;
+    }
+  }
+}
+
+function selectedVariant(key) { return state.draw[parentOf(key) || key]; }
+function content(key, answers) {
+  const {questions} = selectedVariant(key);
+  if (questions[key]) return questions[key];
   const parent = parentOf(key);
-  if (!parent) return set[key];
   const entry = parentEntry(key, answers);
-  const parentQuestion = set[parent];
+  const parentQuestion = questions[parent];
   const follow = entry?.mode === "choice" ? parentQuestion.choices[entry.choice].follow : parentQuestion.openFollow;
   const thinking = answerOption(
     "我想用幾秒整理，再講返我會點做同點解。","May I take a moment to organise my thoughts before explaining what I'd do and why?",
@@ -1726,19 +1812,19 @@ function content(key, answers) {
     "我會先直接答問題，再加一個例子或行動說明原因。","I'll answer the question directly, then use one example or action to explain why.",
     "你選了先答重點、再補例子的答法。","試切換打字或咪高峰，說出那個具體例子。"
   );
-  return {...follow, choices:follow.sample ? [follow.sample,thinking] : [structure,thinking]};
+  return {...follow,answer:parentQuestion.followAnswer,choices:follow.sample ? [follow.sample,thinking] : [structure,thinking]};
 }
 function currentPrompt(key, answers) {
   const details = content(key,answers);
   return isEnglish(key) ? details.en : details.zh;
 }
-function startCourse(chosenCourse, nextSet = false) {
+function startCourse(chosenCourse) {
   const begin = () => {
     cancelRecording();
     response = undefined;
     Object.assign(state, {
-      course:chosenCourse, questionSet:nextSet ? 1 - state.questionSet : 0,
-      lang:practiceLanguage(admissionExamples[chosenCourse]), extraQuestions:undefined,
+      course:chosenCourse, draw:null,
+      lang:practiceLanguage(admissionExamples[chosenCourse]),
       documents:new Set(), note:"", read:false, verified:false, check:"", venue:"",
       answers:new Map(), index:0, arrival:"desk", documentResolution:"", selfReview:[false,false]
     });
@@ -1749,7 +1835,7 @@ function startCourse(chosenCourse, nextSet = false) {
 function clearPractice() {
   cancelRecording();
   response = undefined;
-  Object.assign(state,{answers:new Map(),index:0,selfReview:[false,false],note:""});
+  Object.assign(state,{draw:null,answers:new Map(),index:0,selfReview:[false,false],note:""});
 }
 function hasAnswerRecords() {
   return [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
@@ -1908,10 +1994,11 @@ function admissionButton(index, style = "outline small") {
 }
 
 function openLibrary(index) {
-  ensureCourseQuestions(index);
   const official = admissionExamples[index];
   const info = courseLibrary[index];
   if (!official || !info) return;
+  const language = practiceLanguage(official);
+  const variants = interviewVariants(index,language);
   const alreadyOpen = dialog.open;
   openDialog("院校資料及題庫", `
     ${courseSwitcher(index,"library-course")}
@@ -1933,24 +2020,23 @@ function openLibrary(index) {
     ${publishedExamples(info.publicExamples)}
     <section class="library-bank">
       <h3>模擬題庫</h3>
-      <p class="hint">練習語言：${languages[practiceLanguage(official)]}。標準面試由每組主題延伸至分支追問。</p>
-      ${questionBank[index].map((set, number) => {
-        const mandarin = practiceLanguage(official) === "cmn";
-        const extras = mandarin ? putonghuaQuestions(official,info,number) : additionalQuestions(official,info,number);
-        const keys = mandarin ? standardQuestions : ["intro","motive","experience","study-plan","scenario","course-case","evidence","collaboration","closing"];
-        const prompts = {...set,motive:info.motives[number],"course-case":info.extra,closing:closingQuestion,...extras};
+      <p class="hint">練習語言：${languages[language]}。標準面試每局自動抽題，追問會跟返本局嘅主問題同作答。</p>
+      ${standardQuestions.map(key => {
+        const parent = parentOf(key);
+        const prompts = variants.map(({questions}) => questions[key] || questions[parent].openFollow);
+        const field = practiceQuestionLanguage(language,key) === "en" ? "en" : "zh";
+        const unique = [...new Map(prompts.map(prompt => [prompt[field],prompt])).values()];
         return `<details class="library-set">
-          <summary>題組 ${"AB"[number]} · ${keys.length} 個題目</summary>
-          ${keys.map(key => libraryPrompt(key,prompts[key],mandarin)).join("")}
+          <summary>${questionLabel(key)} · ${unique.length} 條${parent ? "追問例子" : "題目"}</summary>
+          ${unique.map(prompt => libraryPrompt(prompt,language === "cmn")).join("")}
         </details>`;
       }).join("")}
     </section>`, true);
   if (alreadyOpen) dialog.querySelector("[data-course-switcher]").focus({preventScroll:true});
 }
 
-function libraryPrompt(key, prompt, mandarin) {
+function libraryPrompt(prompt, mandarin) {
   return `<div class="library-question">
-    <p class="hint">${questionLabel(key)}</p>
     <p lang="${mandarin ? "cmn-Hant" : "zh-HK"}">${escapeHTML(prompt.zh)}</p>
     ${mandarin ? "" : `<p lang="en">${escapeHTML(prompt.en)}</p>`}
   </div>`;
@@ -2148,13 +2234,12 @@ function progress() {
 }
 function choiceOutline(key,index) {
   const lang = isEnglish(key) ? 1 : 0;
-  if (key === "closing") return closingApproaches[index][lang];
   if (parentOf(key)) {
     return (index === 0
       ? ["直接回應條件，再交代一個具體做法","Address the condition and give one concrete action"]
       : ["先整理思路，再交代最優先嘅一步","Take a moment, then explain the first priority"])[lang];
   }
-  return choiceApproaches[state.course][state.questionSet][key][index][lang];
+  return selectedVariant(key).approaches[key][index][lang];
 }
 function canSubmit() {
   if (response.mode === "choice") return response.choice !== null;
@@ -2367,7 +2452,7 @@ function answeredCount() {
 function reportGuidance(key, choice, answers) {
   const details = content(key,answers);
   const parent = parentOf(key);
-  const guide = extraQuestion(key)?.answer ?? reportCoaching[state.course][state.questionSet][parent || key];
+  const guide = details.answer ?? selectedVariant(key).examples[parent || key];
   const onlyStrategy = choice !== undefined;
   const model = details.sample || guide || details.choices[0];
   const next = details.sample
@@ -2474,7 +2559,7 @@ function feedbackCards(target, good, next) {
 }
 function reportActions() {
   return `<button class="quiet" data-action="switch-course">換課程</button>
-    <button class="cta" data-start-course="${state.course}" data-next-set>再練一局</button>`;
+    <button class="cta" data-start-course="${state.course}">再練一局</button>`;
 }
 function motivationSelfReview(entry, sample) {
   if (sample) return "";
@@ -2497,7 +2582,7 @@ function showReport() {
   const summary = motive ? motivationSummary(motive) : {good,next:target.improvement};
   if (sample && motive) summary.good = "示例報告可預覽點樣檢查答題重點。";
   const count = sample ? route().length : answeredCount();
-  const subtitle = `${escapeHTML(officialCourse().title)} · 題組 ${"AB"[state.questionSet]}`;
+  const subtitle = `${escapeHTML(officialCourse().title)} · 標準面試`;
   return `<header class="report-intro">
     <div><h1>面試報告</h1><p class="sub">${subtitle}</p></div>
     <span class="tag">${sample ? "示例報告" : `已回答 ${count} / ${route().length}`}</span>
@@ -2566,6 +2651,7 @@ function go(page) {
   const startedPractice = page === 5 && state.page !== 5;
   state.page = page;
   if (page === 5) {
+    if (!state.draw) beginQuestionDraw();
     state.index = Math.min(state.index,route().length - 1);
     response = defaultResponse();
   }
@@ -2582,15 +2668,14 @@ function updateResponse(focusSelector) {
   if (focusSelector) document.querySelector(focusSelector)?.focus({preventScroll:true});
 }
 function reflectionFor(key) {
-  const added = extraQuestion(key);
-  if (added) return added.answer.next;
+  const details = content(key);
+  if (details.answer) return details.answer.next;
   if (parentOf(key)) return "先直接回應這條追問，再補一個例子或具體行動。";
   switch (key) {
     case "intro": return "開場有沒有說清一項自己的特質？試用一段親身經歷支持它。";
     case "motive": return "能否指出一項課程內容，再解釋它與自己做過或想學的事有甚麼關係？";
     case "experience": return "回顧你的答案。你交代了當時的困難、自己採取的行動，以及最後的結果嗎？";
-    case "scenario": return questionBank[state.course][state.questionSet].scenario.openFollow.zh;
-    case "course-case": return courseDetails().extra.answer.next;
+    case "scenario": return details.openFollow.zh;
     case "closing": return "如果還有疑問，你想問哪一項具體的課程安排？試用一句話問清楚。";
   }
 }
@@ -2718,7 +2803,7 @@ document.addEventListener("click", event => {
   const data = target.dataset;
   if (data.skipTransition !== undefined) return sceneView.skip();
   if (screenMotion) return;
-  if (data.startCourse !== undefined) return startCourse(Number(data.startCourse),data.nextSet !== undefined);
+  if (data.startCourse !== undefined) return startCourse(Number(data.startCourse));
   if (data.catalogPage !== undefined) {
     catalogue.page = Number(data.catalogPage);
     updateCourseResults();
