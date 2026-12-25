@@ -241,13 +241,10 @@ body[data-page="5"] .frame{padding-top:16px}
 @media(max-width:550px){.comparison{grid-template-columns:1fr}.self-review{font-size:13px}}
 
 .catalog-picker h2{margin-bottom:16px}
-.catalog-group-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.catalog-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .catalog-field{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--ink);font-weight:700}
 .catalog-field select,.catalog-search input{min-width:0;width:100%;min-height:44px}
-.catalog-back{margin-left:-9px}
-.catalog-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,285px);align-items:end;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.catalog-header h2{margin-bottom:4px;overflow-wrap:anywhere}
-.catalog-header h2:focus{outline:none}
+#catalog-heading:focus{outline:none}
 .catalog-count{padding-block:10px}
 .courses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .course-tile{background:var(--light);border:1px solid var(--line);border-left:3px solid var(--stripe);border-radius:11px;min-width:0;display:flex;flex-direction:column}
@@ -281,10 +278,9 @@ body[data-page="5"] .frame{padding-top:16px}
   .hero-copy{padding-bottom:17px}
   .hero h1{font-size:clamp(27px,7.9vw,36px)}
   .catalog-picker h2{font-size:21px;margin-bottom:10px}
-  .catalog-group-pickers{gap:9px}
+  .catalog-filters{grid-template-columns:1fr;gap:9px}
   .catalog-field select{padding-inline:7px}
-  .catalog-header,.courses,.recent-courses{grid-template-columns:1fr}
-  .catalog-header{gap:9px}
+  .courses,.recent-courses{grid-template-columns:1fr}
   .course{min-height:48px}
   .course-tile .tile-link{min-height:38px}
 }

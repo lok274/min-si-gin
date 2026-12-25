@@ -1,5 +1,6 @@
 import './styles.css';
 import { createSceneView, sceneStage } from './scene-view.js';
+import { catalogueSubject, subjectAreas } from './catalogue-subjects.js';
 import { appliedCase } from './course-cases.js';
 import { additionalQuestions, appliedQuestions, drawPractice, languages, practiceLanguage, practiceQuestionLanguage, practiceSlots, putonghuaQuestions, standardQuestions } from './practice-plan.js';
 
@@ -1608,8 +1609,18 @@ let timerHandle;
 let timerRemaining;
 let pageBeforeDialog;
 let pendingExit;
-const catalogue = {field:"institution", group:"", search:"", page:1};
+const catalogue = {institution:"", subject:"", search:"", page:1};
 const cataloguePageSize = 15;
+const catalogueRows = admissionExamples.map((course,index) => {
+  const {subject:broadSubject,level} = courseClassification[index];
+  const {area,subject} = catalogueSubject(course,broadSubject);
+  const extraCodes = (course.otherRoutes || []).map(([code]) => code);
+  const searchText = catalogueSearch([
+    course.title,course.englishTitle,course.code,course.institution,broadSubject,
+    course.tab,area,subject,level,course.route,...extraCodes,
+  ].join(" "));
+  return {...course,level,area,subject,index,searchText};
+});
 const switchCoursePage = 7;
 const recentCourseStorageKey = "interview.recentCourses.v1";
 const recentCourseLimit = 3;
@@ -1861,9 +1872,6 @@ function bar(back, next, text) {
 function catalogOption(value,label,chosen) {
   return `<option value="${escapeHTML(value)}" ${value === chosen ? "selected" : ""}>${escapeHTML(label)}</option>`;
 }
-function courseRows() {
-  return admissionExamples.map((course,index) => ({...course,...courseClassification[index],index}));
-}
 function courseIdentifier(course) {
   return [course.institution,course.code].filter(Boolean).map(escapeHTML).join(" · ");
 }
@@ -1876,14 +1884,27 @@ function groupedBy(rows, field) {
   }
   return [...groups.entries()].sort(([a],[b]) => a.localeCompare(b,"zh-HK"));
 }
-function catalogGroupPicker(field, label, placeholder, rows) {
-  return `<div class="catalog-field">
-    <label for="catalog-${field}">${label}</label>
-    <select id="catalog-${field}" class="select" data-catalog-group="${field}">
-      <option value="" disabled selected>${placeholder}</option>
-      ${groupedBy(rows,field).map(([name]) => catalogOption(name,name)).join("")}
-    </select>
-  </div>`;
+function matchesCatalogueSubject(row, value) {
+  return !value || value === "area:" + row.area || value === "subject:" + row.subject;
+}
+function catalogueInstitutionOptions() {
+  const rows = catalogueRows.filter(row => matchesCatalogueSubject(row,catalogue.subject));
+  return catalogOption("","所有院校",catalogue.institution) +
+    groupedBy(rows,"institution").map(([institution,courses]) =>
+      catalogOption(institution,`${institution} · ${courses.length}`,catalogue.institution)).join("");
+}
+function catalogueSubjectOptions() {
+  const rows = catalogue.institution ? catalogueRows.filter(row => row.institution === catalogue.institution) : catalogueRows;
+  const areas = new Map(groupedBy(rows,"area"));
+  return catalogOption("","所有學科",catalogue.subject) + subjectAreas.map(area => {
+    const courses = areas.get(area);
+    if (!courses) return "";
+    return `<optgroup label="${escapeHTML(area)}">
+      ${catalogOption("area:" + area,`全部${area} · ${courses.length}`,catalogue.subject)}
+      ${groupedBy(courses,"subject").map(([subject,items]) =>
+        subject === area ? "" : catalogOption("subject:" + subject,`${subject} · ${items.length}`,catalogue.subject)).join("")}
+    </optgroup>`;
+  }).join("");
 }
 function courseButton(row, meta) {
   return `<button class="course" data-start-course="${row.index}" aria-label="${escapeHTML(row.title)} · 開始標準面試">
@@ -1894,8 +1915,7 @@ function courseButton(row, meta) {
 }
 function courseTile(row) {
   const {index} = row;
-  const context = catalogue.field === "subject" ? row.institution : row.tab;
-  const meta = [row.level,context,row.code].filter(Boolean).map(escapeHTML).join(" · ");
+  const meta = [row.institution,row.subject,row.level,row.code].filter(Boolean).map(escapeHTML).join(" · ");
   return `<article class="course-tile" style="--stripe:${programs[index].color}">
     ${courseButton(row,meta)}
     <div class="tile-actions">
@@ -1908,12 +1928,14 @@ function catalogueSearch(value) {
 }
 function filteredCourses() {
   const words = catalogueSearch(catalogue.search).split(" ").filter(Boolean);
-  const matches = courseRows().filter(row => {
-    if (row[catalogue.field] !== catalogue.group) return false;
-    const extraCodes = (row.otherRoutes || []).map(([code]) => code);
-    const searchText = catalogueSearch([row.title,row.englishTitle,row.code,row.institution,row.subject,row.tab,row.level,row.route,...extraCodes].join(" "));
-    return words.every(word => searchText.includes(word));
-  }).sort((left,right) => left.title.localeCompare(right.title,"zh-HK")
+  if (!catalogue.institution && !catalogue.subject && !words.length) {
+    return '<p class="hint catalog-count" role="status">揀院校、細分學科，或者搜尋課程。</p>';
+  }
+  const matches = catalogueRows.filter(row =>
+    (!catalogue.institution || row.institution === catalogue.institution)
+    && matchesCatalogueSubject(row,catalogue.subject)
+    && words.every(word => row.searchText.includes(word))
+  ).sort((left,right) => left.title.localeCompare(right.title,"zh-HK")
     || left.institution.localeCompare(right.institution,"zh-HK"));
   const pages = Math.ceil(matches.length / cataloguePageSize);
   catalogue.page = Math.min(catalogue.page, Math.max(1,pages));
@@ -1930,26 +1952,25 @@ function filteredCourses() {
   </nav>` : ""}`;
 }
 function catalogueContents() {
-  if (!catalogue.group) {
-    const rows = courseRows();
-    return `<div class="panel catalog-picker">
-      <h2 id="catalog-heading">先揀院校或學科</h2>
-      <div class="catalog-group-pickers">
-        ${catalogGroupPicker("institution","院校","揀一間院校",rows)}
-        ${catalogGroupPicker("subject","學科","揀一個學科",rows)}
+  return `<div class="panel catalog-picker">
+    <h2 id="catalog-heading" tabindex="-1">揀課程開始面試</h2>
+    <div class="catalog-filters">
+      <div class="catalog-field">
+        <label for="catalog-institution">院校</label>
+        <select id="catalog-institution" class="select" data-catalog-filter="institution">
+          ${catalogueInstitutionOptions()}
+        </select>
       </div>
-    </div>`;
-  }
-  return `<button class="back small catalog-back" data-action="change-catalog-group">← 改揀院校或學科</button>
-    <div class="catalog-header">
-      <div>
-        <h2 id="catalog-heading" tabindex="-1">${escapeHTML(catalogue.group)}</h2>
-        <p class="hint">撳課程開始完整報到同標準面試。</p>
+      <div class="catalog-field">
+        <label for="catalog-subject">細分學科</label>
+        <select id="catalog-subject" class="select" data-catalog-filter="subject">
+          ${catalogueSubjectOptions()}
+        </select>
       </div>
       <label class="catalog-field catalog-search">搜尋課程
         <input type="search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="輸入課程名或編號">
       </label>
-    </div>
+    </div></div>
     <div id="catalog-results">${filteredCourses()}</div>`;
 }
 function choicesOfProgramme() {
@@ -1957,22 +1978,20 @@ function choicesOfProgramme() {
     ${catalogueContents()}
   </div>`;
 }
-function changeCatalogGroup(field, group) {
-  Object.assign(catalogue,{field,group,search:"",page:1});
+function changeCatalogueFilter(field, value) {
+  catalogue[field] = value;
+  catalogue.page = 1;
   const directory = screen.querySelector("[data-course-directory]");
   directory.innerHTML = catalogueContents();
-  const focusTarget = directory.querySelector(group ? "#catalog-heading" : `[data-catalog-group="${field}"]`);
-  focusTarget.focus({preventScroll:true});
-  focusTarget.scrollIntoView({block:"nearest"});
+  directory.querySelector(`[data-catalog-filter="${field}"]`).focus({preventScroll:true});
 }
 function updateCourseResults() {
-  const directory = screen.querySelector("[data-course-directory]");
-  if (directory) directory.querySelector("#catalog-results").innerHTML = filteredCourses();
+  screen.querySelector("#catalog-results").innerHTML = filteredCourses();
 }
 function courseSwitcher(index, field) {
   return `<label class="library-language">切換課程
     <select class="select" data-field="${field}" data-course-switcher>
-      ${groupedBy(courseRows(),"institution").map(([institution,rows]) => `<optgroup label="${escapeHTML(institution)}">
+      ${groupedBy(catalogueRows,"institution").map(([institution,rows]) => `<optgroup label="${escapeHTML(institution)}">
         ${rows.map(row => catalogOption(row.index,[row.title,row.code].filter(Boolean).join(" · "),index)).join("")}
       </optgroup>`).join("")}
     </select>
@@ -1997,6 +2016,7 @@ function openLibrary(index) {
   const official = admissionExamples[index];
   const info = courseLibrary[index];
   if (!official || !info) return;
+  const {area,subject} = catalogueRows[index];
   const language = practiceLanguage(official);
   const variants = interviewVariants(index,language);
   const alreadyOpen = dialog.open;
@@ -2005,7 +2025,7 @@ function openLibrary(index) {
     <article class="admission-card">
       <p class="admission-school">${courseIdentifier(official)}</p>
       <h3>${escapeHTML(official.title)}</h3>
-      <p class="hint">${[official.year ? official.year + " 學年" : "",info.duration,official.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
+      <p class="hint">${[area,subject !== area ? subject : "",official.year ? official.year + " 學年" : "",info.duration,official.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
       ${info.modules?.length ? `<h4>官方課程單元</h4><ul class="list admission-notes">
         ${info.modules.map(([zh,en]) => `<li>${escapeHTML(zh)} <span class="hint" lang="en">· ${escapeHTML(en)}</span></li>`).join("")}
       </ul>` : ""}
@@ -2840,8 +2860,6 @@ document.addEventListener("click", event => {
     case "flow":
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
-    case "change-catalog-group":
-      return changeCatalogGroup(catalogue.field,"");
     case "clear-recent-courses":
     case "remove-recent-course": {
       const id = data.recentCourseId;
@@ -2882,8 +2900,8 @@ document.addEventListener("click", event => {
       return;
     }
     case "switch-course":
-      if (!catalogue.group) {
-        Object.assign(catalogue,{field:"institution",group:officialCourse().institution,page:1});
+      if (!catalogue.institution && !catalogue.subject) {
+        Object.assign(catalogue,{institution:officialCourse().institution,page:1});
       }
       if (catalogue.search) {
         catalogue.search = "";
@@ -2953,8 +2971,8 @@ document.addEventListener("click", event => {
   }
 });
 document.addEventListener("change",event => {
-  const {field,catalogGroup} = event.target.dataset;
-  if (catalogGroup && event.target.value) changeCatalogGroup(catalogGroup,event.target.value);
+  const {field,catalogFilter} = event.target.dataset;
+  if (catalogFilter) changeCatalogueFilter(catalogFilter,event.target.value);
   if (field === "library-course") openLibrary(Number(event.target.value));
   if (field === "admission-course") openAdmissions(Number(event.target.value));
 });
