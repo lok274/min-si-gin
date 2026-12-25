@@ -1,6 +1,6 @@
 import './styles.css';
 import { createSceneView, sceneStage } from './scene-view.js';
-import { mountWaitingRoomView, waitingRoomContent } from './waiting-room-view.js';
+import { additionalQuestions, languages, practiceLanguage, putonghuaQuestions, standardQuestions } from './practice-plan.js';
 
 // Cantonese and English are paired so switching language preserves the branch.
 function promptPair(zh, en) {
@@ -1543,13 +1543,12 @@ function ensureCourseQuestions(index) {
 }
 
 const screens = [
-  ["主畫面", "先揀院校或學科，再撳課程開始三題速練。"],
-  ["練習設定", "選擇課程、題目語言和流程長度。回答方式會在每題下方選擇。"],
-  ["面試通知", "閱讀報到時間、地點、文件和語言，準備和面試途中均可重開。"],
-  ["面試準備", "勾選模擬文件、查看課程資料，也可以記下想分享的經歷。"],
-  ["校園報到", "核對房間，向職員出示文件。之後到等候區，等職員叫號。"],
-  ["面試室", "選項一按即進下一題。打字和錄音可先確認，亦可返回上一題改答。"],
-  ["面試報告", "答完即睇一個優點、一個改進重點和一個參考答法。可展開逐題回顧。"]
+  [0, "主畫面", "揀課程後由面試通知開始。"],
+  [2, "面試通知", "閱讀報到時間、地點、文件和語言，準備和面試途中均可重開。"],
+  [3, "面試準備", "勾選模擬文件、查看課程資料，也可以記下想分享的經歷。"],
+  [4, "校園報到", "核對房間，向職員出示文件。之後到等候區，等職員叫號。"],
+  [5, "面試室", "選項一按即進下一題。打字和錄音可先確認，亦可返回上一題改答。"],
+  [6, "面試報告", "答完即睇一個優點、一個改進重點和一個參考答法。可展開逐題回顧。"]
 ];
 
 const programs = [
@@ -1576,7 +1575,7 @@ const programs = [
 ];
 
 const questionLabels = {
-  intro:"自我介紹", motive:"報讀動機", experience:"個人經歷", scenario:"學科情境", closing:"學生反問", "course-case":"課程專題"
+  intro:"自我介紹", motive:"報讀動機", experience:"個人經歷", scenario:"學科情境", "study-plan":"學習計劃", evidence:"資料判斷", collaboration:"小組協作", closing:"學生反問", "course-case":"課程專題"
 };
 const closingQuestion = bankQuestion(
   "多謝你。臨完之前，你有冇問題想問我哋？",
@@ -1588,15 +1587,13 @@ const closingQuestion = bankQuestion(
   ]
 );
 const state = {
-  page:0, course:2, run:"quick", single:null, lang:"mixed", documents: new Set(),
+  page:0, course:2, lang:practiceLanguage(admissionExamples[2]), documents: new Set(),
   note: "", read: false, verified: false, venue: "", check: "",
-  index: 0, questionSet: 0, answers: new Map(), retry: null, lastRetry: null,
-  arrival:"desk", documentResolution:"", formal:false, full:false, settingsOpen:false,
-  selfReview:[false,false], motiveRetry:null, challenge:false
+  index: 0, questionSet: 0, answers: new Map(),
+  arrival:"desk", documentResolution:"", selfReview:[false,false]
 };
 const totalDocuments = ["面試通知", "學生證", "學生學習概覽", "最近一期成績表", "私人平板電腦"];
 const modes = {choice:"選擇題", type:"打字", mic:"錄音"};
-const languages = {mixed:"廣東話＋英文", yue:"全廣東話", en:"全英文"};
 const pad = n => String(n).padStart(2,"0");
 const screen = document.querySelector("#screen");
 const dialog = document.querySelector("#dialog");
@@ -1609,8 +1606,6 @@ let timerHandle;
 let timerRemaining;
 let pageBeforeDialog;
 let pendingExit;
-let disposeWaitingRoom;
-let libraryLanguage = "mixed";
 const catalogue = {field:"institution", group:"", search:"", page:1};
 const cataloguePageSize = 15;
 const switchCoursePage = 7;
@@ -1669,7 +1664,9 @@ function escapeHTML(value) {
 function programme() { return programs[state.course]; }
 function officialCourse() { return admissionExamples[state.course]; }
 function courseDetails() { return courseLibrary[state.course]; }
-function freeQuestion(key) { return ["motive","motive-follow","course-case"].includes(key); }
+function freeQuestion(key) {
+  return state.lang === "cmn" || ["motive","motive-follow","course-case","study-plan","evidence","collaboration"].includes(key);
+}
 function followOf(key) { return key + "-follow"; }
 function parentOf(key) { return key.endsWith("-follow") ? key.slice(0,-7) : null; }
 function questionLabel(key) {
@@ -1677,28 +1674,38 @@ function questionLabel(key) {
   return parent ? questionLabels[parent] + "追問" : questionLabels[key];
 }
 function route() {
-  if (state.single) return [state.single];
-  if (state.run === "quick") return ["motive","scenario","scenario-follow"];
-  const questions = ["intro","motive","motive-follow","experience","experience-follow","scenario","scenario-follow","closing"];
-  return state.answers.get("motive")?.mode === "skip" ? questions.filter(key => key !== "motive-follow") : questions;
+  return state.answers.get("motive")?.mode === "skip"
+    ? standardQuestions.filter(key => key !== "motive-follow") : standardQuestions;
 }
 function question() {
-  return state.retry ? state.retry.keys[state.retry.index] : route()[state.index];
+  return route()[state.index];
 }
 function isEnglish(key) {
-  return state.lang === "en" || (state.lang === "mixed" && (parentOf(key) || key) === "scenario");
+  return state.lang === "en" || (state.lang === "mixed" &&
+    ["scenario","course-case","evidence","collaboration","closing"].includes(parentOf(key) || key));
 }
-function parentEntry(key, answers) {
-  const parent = parentOf(key);
-  if (!parent) return undefined;
-  if (answers) return answers.get(parent);
-  return state.retry?.answers.get(parent) || state.retry?.initialParent || state.answers.get(parent);
+function questionLanguage(key) {
+  return isEnglish(key) ? "en" : state.lang === "cmn" ? "cmn-Hant" : "zh-HK";
+}
+function parentEntry(key, answers = state.answers) {
+  return answers.get(parentOf(key));
+}
+function extraQuestion(key) {
+  if (state.lang === "cmn" || ["study-plan","evidence","collaboration"].includes(key)) {
+    if (!state.extraQuestions) {
+      const makeQuestions = state.lang === "cmn" ? putonghuaQuestions : additionalQuestions;
+      state.extraQuestions = makeQuestions(officialCourse(),courseDetails(),state.questionSet);
+    }
+    return state.extraQuestions[key];
+  }
+  if (key === "course-case") return courseDetails().extra;
+  if (key === "motive" || key === "motive-follow") return courseDetails().motives[state.questionSet];
 }
 function content(key, answers) {
   ensureCourseQuestions(state.course);
-  if (key === "motive" || key === "course-case") {
-    const item = key === "motive" ? courseDetails().motives[state.questionSet] : courseDetails().extra;
-    return {...promptPair(item.zh,item.en), choices:[]};
+  const item = extraQuestion(key);
+  if (item && (key !== "motive-follow" || state.lang === "cmn")) {
+    return {...item, meaning:item.zh, choices:[]};
   }
   if (key === "motive-follow") return {...promptPair(
     "喺嗰次經歷入面，你自己做過或者留意到邊一步？點解嗰個細節令你想讀呢個課程？",
@@ -1725,37 +1732,27 @@ function currentPrompt(key, answers) {
   const details = content(key,answers);
   return isEnglish(key) ? details.en : details.zh;
 }
-function sequenceForRetry(key) {
-  if (freeQuestion(key)) return [key];
-  const next = followOf(key);
-  return route().includes(next) ? [key,next] : [key];
-}
-function retryButtonText(key) {
-  return sequenceForRetry(key).length === 2 ? "重練這題及追問" : "重練這一題";
-}
-function start(run, chosenCourse, entry, set, single = null) {
-  const again = entry === "again";
-  const direct = ["direct","again","bank","challenge"].includes(entry);
-  cancelRecording();
-  response = undefined;
-  const questionSet = set ?? (chosenCourse === state.course && state.answers.size > 0 ? 1 - state.questionSet : 0);
-  Object.assign(state, {
-    course:chosenCourse, run, single, questionSet, lang:entry === "bank" ? libraryLanguage : again || entry === "challenge" ? state.lang : "mixed",
-    documents:new Set(), note:"", read:false, verified:false, check:"", venue:"",
-    answers:new Map(), index:0, retry:null, lastRetry:null, arrival:"desk", documentResolution:"",
-    formal:again && state.formal, full:entry === "full", settingsOpen:entry === "settings", selfReview:[false,false],
-    motiveRetry:null, challenge:entry === "challenge"
-  });
-  go(direct ? 5 : 1);
+function startCourse(chosenCourse, nextSet = false) {
+  const begin = () => {
+    cancelRecording();
+    response = undefined;
+    Object.assign(state, {
+      course:chosenCourse, questionSet:nextSet ? 1 - state.questionSet : 0,
+      lang:practiceLanguage(admissionExamples[chosenCourse]), extraQuestions:undefined,
+      documents:new Set(), note:"", read:false, verified:false, check:"", venue:"",
+      answers:new Map(), index:0, arrival:"desk", documentResolution:"", selfReview:[false,false]
+    });
+    go(2);
+  };
+  return state.page === switchCoursePage ? begin() : exitWithConfirmation(begin);
 }
 function clearPractice() {
   cancelRecording();
   response = undefined;
-  Object.assign(state,{answers:new Map(),retry:null,lastRetry:null,index:0,single:null,selfReview:[false,false],motiveRetry:null,challenge:false,note:""});
+  Object.assign(state,{answers:new Map(),index:0,selfReview:[false,false],note:""});
 }
 function hasAnswerRecords() {
-  return [...state.answers.values(), ...(state.lastRetry || []), ...(state.motiveRetry ? [state.motiveRetry] : []), ...(state.retry?.answers.values() || [])]
-    .some(entry => !["skip","pending"].includes(entry.mode))
+  return [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
     || (state.page === 5 && Boolean(response?.clip || response?.typed.trim() || recording));
 }
 function exitWithConfirmation(next) {
@@ -1765,25 +1762,6 @@ function exitWithConfirmation(next) {
   openDialog("清除作答紀錄？", `<p>繼續會清除本局答案、錄音同自評。</p>
     <div class="actions end"><button class="quiet" data-action="close">留低回顧</button>
       <button class="cta" data-action="confirm-exit">清除並繼續</button></div>`);
-}
-function startDirectCourse(course) {
-  const begin = () => start("quick",course,"direct");
-  return state.page === switchCoursePage ? begin() : exitWithConfirmation(begin);
-}
-function closeWaitingRoom(restoreScene = false) {
-  if (!disposeWaitingRoom) return;
-  disposeWaitingRoom();
-  disposeWaitingRoom = undefined;
-  dialog.classList.remove("waiting-room-dialog");
-  if (restoreScene) presentScreenScene();
-}
-function openWaitingRoom(course) {
-  const name = escapeHTML(admissionExamples[course].title);
-  openDialog("3D 等候室",waitingRoomContent(name));
-  dialog.classList.add("waiting-room-dialog");
-  disposeWaitingRoom = mountWaitingRoomView(dialog,sceneView,() => {
-    if (dialog.open) startDirectCourse(course);
-  });
 }
 function title(kicker, heading, sub = "") {
   return `<header class="screen-head"><p class="eyebrow">${kicker}</p><h1>${heading}</h1>${sub ? `<p class="sub">${sub}</p>` : ""}</header>`;
@@ -1821,33 +1799,28 @@ function catalogGroupPicker(field, label, placeholder, rows) {
     </select>
   </div>`;
 }
-function courseButton(row, quickStart, meta) {
-  const {index} = row;
-  const selected = !quickStart && index === state.course;
-  const entry = quickStart ? `data-start="quick" data-entry="direct" data-course="${index}" aria-label="${escapeHTML(row.title)} · 開始三題速練"`
-    : `data-course="${index}" aria-pressed="${selected}"`;
-  return `<button class="course" ${entry}>
+function courseButton(row, meta) {
+  return `<button class="course" data-start-course="${row.index}" aria-label="${escapeHTML(row.title)} · 開始標準面試">
     <strong>${escapeHTML(row.title)}</strong>
     <small>${meta}</small>
-    ${quickStart ? '<span class="course-arrow" aria-hidden="true">→</span>' : selected ? '<span class="checkmark" aria-hidden="true">✓</span>' : ""}
+    <span class="course-arrow" aria-hidden="true">→</span>
   </button>`;
 }
-function courseTile(row, home) {
+function courseTile(row) {
   const {index} = row;
   const context = catalogue.field === "subject" ? row.institution : row.tab;
   const meta = [row.level,context,row.code].filter(Boolean).map(escapeHTML).join(" · ");
   return `<article class="course-tile" style="--stripe:${programs[index].color}">
-    ${courseButton(row,home,meta)}
+    ${courseButton(row,meta)}
     <div class="tile-actions">
       <button class="back small tile-link" data-library="${index}" aria-label="${escapeHTML(row.title)}課程詳情及題庫">詳情及題庫 <span aria-hidden="true">↗</span></button>
-      ${home ? `<button class="back small tile-link" data-waiting-course="${index}" aria-label="${escapeHTML(row.title)} · 3D 等候室">3D 等候室</button>` : ""}
     </div>
   </article>`;
 }
 function catalogueSearch(value) {
   return value.normalize("NFKC").toLocaleLowerCase().replace(/\s+/g," ").trim();
 }
-function filteredCourses(home) {
+function filteredCourses() {
   const words = catalogueSearch(catalogue.search).split(" ").filter(Boolean);
   const matches = courseRows().filter(row => {
     if (row[catalogue.field] !== catalogue.group) return false;
@@ -1863,14 +1836,14 @@ function filteredCourses(home) {
   return `<p class="hint catalog-count" id="catalog-count" tabindex="-1" role="status">${matches.length
     ? `共 ${matches.length} 個課程${pages > 1 ? ` · 顯示 ${first + 1}–${first + visible.length}` : ""}`
     : "搵唔到符合嘅課程，試吓改關鍵字。"}</p>
-  ${visible.length ? `<div class="courses">${visible.map(row => courseTile(row,home)).join("")}</div>` : ""}
+  ${visible.length ? `<div class="courses">${visible.map(courseTile).join("")}</div>` : ""}
   ${pages > 1 ? `<nav class="catalog-pagination" aria-label="課程分頁">
     <button class="outline small" data-catalog-page="${catalogue.page-1}" ${catalogue.page === 1 ? "disabled" : ""}>← 上一頁</button>
     <span class="hint">第 ${catalogue.page}／${pages} 頁</span>
     <button class="outline small" data-catalog-page="${catalogue.page+1}" ${catalogue.page === pages ? "disabled" : ""}>下一頁 →</button>
   </nav>` : ""}`;
 }
-function catalogueContents(home) {
+function catalogueContents() {
   if (!catalogue.group) {
     const rows = courseRows();
     return `<div class="panel catalog-picker">
@@ -1885,30 +1858,30 @@ function catalogueContents(home) {
     <div class="catalog-header">
       <div>
         <h2 id="catalog-heading" tabindex="-1">${escapeHTML(catalogue.group)}</h2>
-        <p class="hint">${home ? "撳一個課程，直接開始三題速練。" : "揀想練嘅課程，再按「開始面試」。"}</p>
+        <p class="hint">撳課程開始完整報到同標準面試。</p>
       </div>
       <label class="catalog-field catalog-search">搜尋課程
         <input type="search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="輸入課程名或編號">
       </label>
     </div>
-    <div id="catalog-results">${filteredCourses(home)}</div>`;
+    <div id="catalog-results">${filteredCourses()}</div>`;
 }
-function choicesOfProgramme(home = false) {
-  return `<div class="course-directory" data-course-directory="${home ? "home" : "setup"}">
-    ${catalogueContents(home)}
+function choicesOfProgramme() {
+  return `<div class="course-directory" data-course-directory>
+    ${catalogueContents()}
   </div>`;
 }
 function changeCatalogGroup(field, group) {
   Object.assign(catalogue,{field,group,search:"",page:1});
   const directory = screen.querySelector("[data-course-directory]");
-  directory.innerHTML = catalogueContents(directory.dataset.courseDirectory === "home");
+  directory.innerHTML = catalogueContents();
   const focusTarget = directory.querySelector(group ? "#catalog-heading" : `[data-catalog-group="${field}"]`);
   focusTarget.focus({preventScroll:true});
   focusTarget.scrollIntoView({block:"nearest"});
 }
 function updateCourseResults() {
   const directory = screen.querySelector("[data-course-directory]");
-  if (directory) directory.querySelector("#catalog-results").innerHTML = filteredCourses(directory.dataset.courseDirectory === "home");
+  if (directory) directory.querySelector("#catalog-results").innerHTML = filteredCourses();
 }
 function courseSwitcher(index, field) {
   return `<label class="library-language">切換課程
@@ -1940,7 +1913,6 @@ function openLibrary(index) {
   const info = courseLibrary[index];
   if (!official || !info) return;
   const alreadyOpen = dialog.open;
-  if (!dialog.querySelector("#library-language")) libraryLanguage = state.lang;
   openDialog("院校資料及題庫", `
     ${courseSwitcher(index,"library-course")}
     <article class="admission-card">
@@ -1960,29 +1932,27 @@ function openLibrary(index) {
     </article>
     ${publishedExamples(info.publicExamples)}
     <section class="library-bank">
-      <h3>雙語模擬題庫</h3>
-      <p class="hint">題目按公開資料編寫，供個人練習。可逐題查看廣東話同英文問法。</p>
-      <label class="library-language" for="library-language">單題練習語言
-        <select id="library-language" class="select" data-field="library-language">${Object.entries(languages).map(([value,label]) =>
-        `<option value="${value}" ${value === libraryLanguage ? "selected" : ""}>${label}</option>`
-      ).join("")}</select></label>
-      ${questionBank[index].map((set, number) => `<details class="library-set">
-        <summary>題組 ${"AB"[number]} · 4 題</summary>
-        ${["motive","intro","experience","scenario"].map(key => {
-          const prompt = key === "motive" ? info.motives[number] : set[key];
-          return libraryPrompt(index, number, key, prompt);
-        }).join("")}
-      </details>`).join("")}
-      <details class="library-set"><summary>課程專題 · 1 題</summary>${libraryPrompt(index,0,"course-case",info.extra)}</details>
+      <h3>模擬題庫</h3>
+      <p class="hint">練習語言：${languages[practiceLanguage(official)]}。標準面試由每組主題延伸至分支追問。</p>
+      ${questionBank[index].map((set, number) => {
+        const mandarin = practiceLanguage(official) === "cmn";
+        const extras = mandarin ? putonghuaQuestions(official,info,number) : additionalQuestions(official,info,number);
+        const keys = mandarin ? standardQuestions : ["intro","motive","experience","study-plan","scenario","course-case","evidence","collaboration","closing"];
+        const prompts = {...set,motive:info.motives[number],"course-case":info.extra,closing:closingQuestion,...extras};
+        return `<details class="library-set">
+          <summary>題組 ${"AB"[number]} · ${keys.length} 個題目</summary>
+          ${keys.map(key => libraryPrompt(key,prompts[key],mandarin)).join("")}
+        </details>`;
+      }).join("")}
     </section>`, true);
   if (alreadyOpen) dialog.querySelector("[data-course-switcher]").focus({preventScroll:true});
 }
 
-function libraryPrompt(course, set, key, prompt) {
+function libraryPrompt(key, prompt, mandarin) {
   return `<div class="library-question">
     <p class="hint">${questionLabel(key)}</p>
-    <p lang="zh-HK">${escapeHTML(prompt.zh)}</p><p lang="en">${escapeHTML(prompt.en)}</p>
-    <button class="outline small" data-start="quick" data-entry="bank" data-course="${course}" data-set="${set}" data-single="${key}">練呢題 →</button>
+    <p lang="${mandarin ? "cmn-Hant" : "zh-HK"}">${escapeHTML(prompt.zh)}</p>
+    ${mandarin ? "" : `<p lang="en">${escapeHTML(prompt.en)}</p>`}
   </div>`;
 }
 
@@ -2032,7 +2002,7 @@ function recentPractices() {
       const index = courseIndexById.get(id);
       const course = {...admissionExamples[index],index};
       return `<div class="course-tile" style="--stripe:${programs[index].color}">
-        ${courseButton(course,true,courseIdentifier(course))}
+        ${courseButton(course,courseIdentifier(course))}
         <button class="back small recent-remove" data-action="remove-recent-course" data-recent-course-id="${escapeHTML(id)}"
           aria-label="移除 ${escapeHTML(course.title)} 嘅紀錄">移除</button>
       </div>`;
@@ -2066,7 +2036,7 @@ function home() {
   return `<section class="hero">
   <div class="hero-copy"><p class="eyebrow">為香港中四至中六學生而設</p>
   <h1>升學面試模擬器</h1>
-  <p class="sub">三題速練，答完即睇回饋。</p>
+  <p class="sub">完整報到、標準面試，答完即睇回饋。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   <div id="recent-practices">${recentPractices()}</div>
   <div class="recent-feedback">
@@ -2074,55 +2044,11 @@ function home() {
     <button id="recent-undo" class="quiet small" data-action="undo-recent-change" hidden>撤銷</button>
   </div>
   <section class="course-section" aria-label="揀課程開始">
-    ${choicesOfProgramme(true)}
+    ${choicesOfProgramme()}
     <div class="catalog-extras">
-      <details class="home-options">
-        <summary>其他練習方式</summary>
-        <div class="home-option-buttons">
-          <button class="quiet small" data-start="standard" data-entry="settings">標準面試</button>
-          <button class="quiet small" data-start="standard" data-entry="full">完整報到演練</button>
-          <button class="quiet small" data-start="quick" data-entry="settings">語言及題組</button>
-        </div>
-      </details>
       <button class="back small" data-action="catalog-scope">名錄覆蓋及來源</button>
     </div>
   </section>`;
-}
-function setup() {
-  const heading = state.full ? "完整報到演練" : state.run === "quick" ? "三題速練" : "練習設定";
-  const hint = state.full ? "由面試通知開始，練習準備文件、報到和入房應對。" : state.run === "quick"
-    ? "練習報讀動機、課程情境及追問，答完就可以查看報告。" : "";
-  return `${title("選擇課程",heading,hint)}
-  ${sceneStage("campus",{className:"campus-strip"})}
-  <div class="setting-body">
-    <div class="setup-actions catalog-setup-actions">
-      <button class="cta" data-action="begin">${state.full ? "查看面試通知" : "開始面試"} →</button>
-      <span class="hint">已揀 ${escapeHTML(officialCourse().title)}</span>
-      ${admissionButton(state.course,"back")}
-    </div>
-    <details class="panel setup-options" data-setup-options ${state.settingsOpen ? "open" : ""}>
-      <summary>語言、題組及其他選項</summary>
-      <div class="settings-options">
-        <div><label for="language" class="group-label">面試語言</label>
-        <select id="language" class="select" data-field="lang">${Object.entries(languages).map(([value,label]) =>
-          `<option value="${value}" ${value === state.lang ? "selected" : ""}>${label}</option>`
-        ).join("")}</select></div>
-        <div><p class="group-label">練習長度</p><div class="row-buttons" aria-label="練習長度">
-          <button class="segment" data-run="standard" aria-pressed="${state.run === "standard"}">標準練習</button>
-          <button class="segment" data-run="quick" aria-pressed="${state.run === "quick"}">三題速練</button>
-        </div></div>
-        <div><p class="group-label">面試題組</p><div class="row-buttons" role="group" aria-label="面試題組">
-          ${[0,1].map(number => `<button class="segment" data-question-set="${number}" aria-pressed="${number === state.questionSet}">題組 ${"AB"[number]}</button>`).join("")}
-        </div></div>
-        <div class="rehearsal setup-checks">
-          <label><input type="checkbox" data-field="full" ${state.full ? "checked" : ""}> <strong>加入報到演練</strong></label>
-          <label><input type="checkbox" data-field="formal" ${state.formal ? "checked" : ""}> <strong>正式演練</strong></label>
-          <p class="hint">正式演練會收起準備筆記和英文題意，並預設用打字回答。</p>
-        </div>
-      </div>
-    </details>
-    <section aria-label="選擇課程">${choicesOfProgramme()}</section>
-  </div>`;
 }
 function noticeBody() {
   const p = programme();
@@ -2130,13 +2056,13 @@ function noticeBody() {
     <div><strong>${p.school}招生處</strong><p>${p.title} · 虛構報到演練</p></div></div>
     <p>申請人你好，感謝你遞交申請。現邀請你出席個人面試，由課程老師了解你的報讀動機及學習經歷。請按下列時間到面試室外的接待處報到，然後等候叫號。</p>
     <dl class="data"><dt>報到時間</dt><dd>7 月 15 日 · ${p.time}</dd><dt>面試時間</dt><dd>7 月 15 日 · ${p.slot}</dd><dt>報到地點</dt><dd>${p.room}外接待處</dd>
-    <dt>面試語言</dt><dd>${languages[state.lang]}</dd><dt>所需文件</dt><dd>${p.docs.join("、")}</dd></dl><p>如未能依時到達或需調整面試安排，請盡早通知本次面試的招生處。</p>`;
+    <dt>練習語言</dt><dd>${languages[state.lang]} · ${state.lang === "mixed" ? "模擬設定" : "按課程列明嘅授課語言"}</dd><dt>所需文件</dt><dd>${p.docs.join("、")}</dd></dl><p>如未能依時到達或需調整面試安排，請盡早通知本次面試的招生處。</p>`;
 }
 function notice() {
   return `${title("面試通知","你收到一封電郵")}
   ${sceneStage("study",{className:"campus-strip"})}
   <article class="panel">${noticeBody()}<p class="note">本局使用虛擬文件。在準備畫面勾選即可。</p></article>
-  ${bar(1,3,"準備面試")}`;
+  ${bar(0,3,"準備面試")}`;
 }
 function preparation() {
   return `${title("面試準備","整理文件和想法","帶齊通知列出的文件，再想一個你願意分享的經歷。")}
@@ -2180,10 +2106,14 @@ function checkIn() {
   if (state.arrival === "invited") {
     heading = "輪到你入場";
     speaker = "李老師 · 面試主持";
-    line = state.lang === "en"
-      ? "Good to meet you. Please come in and take a seat. I'm Ms Lee, and this is my colleague Mr Chan."
-      : "你好，請入嚟坐。我姓李，旁邊係陳老師。我哋會先了解你點解想報讀呢個課程。";
-    controls = `<button class="cta" data-action="enter">${state.lang === "en" ? "Hello. Thank you." : "老師好，多謝。"} →</button>`;
+    const greeting = {
+      en: "Good to meet you. Please come in and take a seat. I'm Ms Lee, and this is my colleague Mr Chan.",
+      cmn: "你好，請進來坐。我姓李，旁邊是陳老師。我們先請你介紹自己。",
+      yue: "你好，請入嚟坐。我姓李，旁邊係陳老師。我哋會先請你介紹自己。"
+    };
+    line = greeting[state.lang] || greeting.yue;
+    const reply = {en:"Hello. Thank you.",cmn:"老師好，謝謝。",yue:"老師好，多謝。"};
+    controls = `<button class="cta" data-action="enter">${reply[state.lang] || reply.yue} →</button>`;
   }
   return `${title("校園報到",heading)}
   ${sceneStage(state.arrival === "desk" ? "reception" : "waiting",{className:"campus-check-in"})}
@@ -2196,13 +2126,13 @@ function checkIn() {
 }
 function defaultResponse() {
   const key = question();
-  const previous = state.retry ? undefined : state.answers.get(key);
+  const previous = state.answers.get(key);
   const before = parentEntry(key);
   const freeAnswer = before && ["type","mic"].includes(before.mode) ? before.mode : null;
   return {
     mode:previous && previous.mode !== "skip" ? previous.mode
       : freeQuestion(key) ? (key === "motive-follow" && freeAnswer ? freeAnswer : "type")
-      : (freeAnswer || (state.formal ? "type" : "choice")),
+      : (freeAnswer || "choice"),
     choice: previous?.choice ?? null,
     typed: previous?.mode === "type" ? previous.text : "",
     clip: previous?.clip,
@@ -2212,8 +2142,8 @@ function defaultResponse() {
   };
 }
 function progress() {
-  const count = state.retry ? state.retry.keys.length : route().length;
-  const index = state.retry ? state.retry.index : state.index;
+  const count = route().length;
+  const index = state.index;
   return `<div class="progress" aria-hidden="true">${Array.from({length:count}, (_,position) => `<span class="${position <= index ? "on" : ""}"></span>`).join("")}</div>`;
 }
 function choiceOutline(key,index) {
@@ -2338,6 +2268,7 @@ async function recordAnswer() {
   }
 }
 function closingWords(entry) {
+  if (entry?.language === "cmn-Hant") return "謝謝你今天來參加面試。我們的面試到此結束。";
   const english = isEnglish("closing");
   if (entry?.choice === 0) {
     return english
@@ -2387,7 +2318,6 @@ function motivationTools(english) {
   const tips = english
     ? ["What happened in one real experience?","What did you actually do or notice?","How does that detail connect to something you want to learn?"]
     : ["邊一件真實經歷？發生咗咩事？","你自己做過或者留意到咩？","嗰個細節點樣連到你想學嘅一項能力？"];
-  const previous = state.retry?.motiveBefore;
   return `<div class="motivation-time"><span>建議約一分鐘</span>
     <button class="timer" data-action="timer">開始 60 秒計時</button></div>
     <details><summary>展開答題提示</summary>
@@ -2395,7 +2325,7 @@ function motivationTools(english) {
       <p>${english ? "Try a group project, a class activity, a hobby or something from daily life." : "可以由小組習作、班會、興趣或日常生活搵例子。"} </p>
       <p class="subject-hint">${english ? "Course links" : "課程重點"} · ${subjects.map(escapeHTML).join(english ? " / " : "、")}</p>
     </details>
-    ${previous ? `<details><summary>睇返上次答案</summary>${reportAnswer(previous)}</details>` : ""}`;
+    `;
 }
 function interview() {
   const key = question();
@@ -2403,29 +2333,27 @@ function interview() {
   const english = isEnglish(key);
   const label = questionLabel(key);
   const previousAnswer = parentEntry(key);
-  const index = state.retry ? state.retry.index : state.index;
-  const total = state.retry ? state.retry.keys.length : route().length;
+  const index = state.index;
+  const total = route().length;
   return `<div class="scene-header">
-    <p>${state.retry ? "重練 · " : state.challenge ? "換題挑戰 · " : ""}${index + 1} / ${total} · ${label}</p>
+    <p>${index + 1} / ${total} · ${label}</p>
     ${index > 0 ? '<button class="back small previous-question" data-action="previous">← 上一題</button>' : ""}
   </div>${progress()}
-  ${state.retry && !state.retry.index && state.retry.goal ? `<p class="note retry-note"><strong>重練目標</strong>　${escapeHTML(state.retry.goal)}</p>` : ""}
   ${sceneStage("interview",{className:"campus-interview",note:`${escapeHTML(officialCourse().title)} · 模擬練習`})}
   <div class="prompt">
     <div class="prompt-label">
-      <p class="speaker">${speakerFor(key)} <span aria-hidden="true"> · </span> ${english ? "ENGLISH" : "廣東話"}</p>
+      <p class="speaker">${speakerFor(key)} <span aria-hidden="true"> · </span> ${english ? "ENGLISH" : state.lang === "cmn" ? "普通話" : "廣東話"}</p>
       <button type="button" class="prompt-read" data-action="speak">朗讀題目</button>
     </div>
     ${state.lang === "mixed" && key === "scenario" ? '<p class="handover" lang="en">Let’s switch to English for the next part.</p>' : ""}
-    <h1 lang="${english ? "en" : "zh-HK"}">${escapeHTML(currentPrompt(key))}</h1>
-    ${parentOf(key) && previousAnswer?.mode === "choice" && !state.formal
-      ? `<details><summary>重看上一題揀嘅思路</summary><p lang="${previousAnswer.english ? "en" : "zh-HK"}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
-    ${key === "motive" && state.challenge && !state.retry ? '<p class="handover">試用另一個親身例子。</p>' : ""}
+    <h1 lang="${questionLanguage(key)}">${escapeHTML(currentPrompt(key))}</h1>
+    ${parentOf(key) && previousAnswer?.mode === "choice"
+      ? `<details><summary>重看上一題揀嘅思路</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${key === "motive" ? motivationTools(english) : ""}
-    ${english && !state.formal ? `<details><summary>查看中文題意</summary><p>${escapeHTML(details.meaning)}</p></details>` : ""}
+    ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML(details.meaning)}</p></details>` : ""}
     <details class="question-tools"><summary>答題工具</summary>
       <div class="tools"><button data-action="think">請老師稍等</button>
-      ${state.formal ? "" : '<button data-action="reference">看資料卡</button>'}
+      <button data-action="reference">看資料卡</button>
       ${key === "motive" ? "" : '<button class="timer" data-action="timer">開始 60 秒計時</button>'}
       </div>
     </details>
@@ -2439,8 +2367,7 @@ function answeredCount() {
 function reportGuidance(key, choice, answers) {
   const details = content(key,answers);
   const parent = parentOf(key);
-  const guide = key === "motive" || key === "motive-follow" ? courseDetails().motives[state.questionSet].answer
-    : key === "course-case" ? courseDetails().extra.answer : reportCoaching[state.course][state.questionSet][parent || key];
+  const guide = extraQuestion(key)?.answer ?? reportCoaching[state.course][state.questionSet][parent || key];
   const onlyStrategy = choice !== undefined;
   const model = details.sample || guide || details.choices[0];
   const next = details.sample
@@ -2460,28 +2387,29 @@ function reportEntries(sample) {
     }
     const prompt = currentPrompt(key,entries);
     const english = isEnglish(key);
+    const language = questionLanguage(key);
     if (sample) {
       const option = content(key,entries).choices[0];
       const guidance = reportGuidance(key,option ? 0 : undefined,entries);
-      entries.set(key,{key,prompt,english,preceding:parentEntry(key,entries),mode:option ? "choice" : "type",
+      entries.set(key,{key,prompt,english,language,preceding:parentEntry(key,entries),mode:option ? "choice" : "type",
         choice:option ? 0 : undefined,text:option ? choiceOutline(key,0) : "",skill:option?.skill || "示例報告可預覽回饋。",next:option?.next || guidance.improvement,...guidance});
 
     } else {
-      entries.set(key,{key,prompt,english,mode:"pending",text:"",skill:"這一題尚未練習。",next:"揀一種作答方式，先試一次。",...reportGuidance(key,undefined,entries)});
+      entries.set(key,{key,prompt,english,language,mode:"pending",text:"",skill:"這一題尚未練習。",next:"揀一種作答方式，先試一次。",...reportGuidance(key,undefined,entries)});
     }
   }
   return [...entries.values()];
 }
 function reportAnswer(entry) {
   if (entry.clip) return audioPlayer(entry.clip);
-  if (entry.text) return `<p class="answer-quote" lang="${entry.english ? "en" : "zh-HK"}">${escapeHTML(entry.text)}</p>`;
+  if (entry.text) return `<p class="answer-quote" lang="${entry.language}">${escapeHTML(entry.text)}</p>`;
   return '<p class="hint">這題沒有提交回答。</p>';
 }
 function reportPrompt(entry) {
-  return `<p class="review-prompt" lang="${entry.english ? "en" : "zh-HK"}">${escapeHTML(entry.prompt)}</p>`;
+  return `<p class="review-prompt" lang="${entry.language}">${escapeHTML(entry.prompt)}</p>`;
 }
 function reportHighlights(entries) {
-  const priority = ["scenario","scenario-follow","experience","experience-follow","motive","motive-follow","course-case","intro","closing"];
+  const priority = ["scenario","scenario-follow","evidence","collaboration","study-plan","experience","experience-follow","motive","motive-follow","course-case","intro","closing"];
   const ranked = priority.map(key => entries.find(entry => entry.key === key)).filter(Boolean);
   const target = ranked.find(entry => entry.onlyStrategy || (entry.mode === "skip" && entry.key !== "closing"))
     || ranked.find(entry => entry.mode !== "pending") || ranked[0];
@@ -2489,51 +2417,41 @@ function reportHighlights(entries) {
     || ranked.find(entry => entry.mode === "choice");
   const personal = ranked.find(entry => entry.mode === "type" || entry.mode === "mic");
   const good = choice ? `你揀咗「${choice.text}」作為答題方向。`
-    : (personal ? `你用${modes[personal.mode]}以自己的說話回答了「${questionLabel(personal.key)}」。` : state.lastRetry ? "你已回到題目再試，可以用下面的參考答法準備下一次回答。" : "你已練習走過面試流程，熟習了題目和追問的次序。");
+    : (personal ? `你用${modes[personal.mode]}以自己的說話回答了「${questionLabel(personal.key)}」。` : "你已練習走過面試流程，熟習了題目和追問的次序。");
   return {target, good};
 }
-function retryComparison() {
-  return `<div class="report-card"><h3>剛才重練 · ${questionLabel(state.lastRetry[0].key)}</h3>
-    ${state.lastRetry.map(entry => {
-      const original = state.answers.get(entry.key);
-      return `<div class="retry-review"><h4>${questionLabel(entry.key)}</h4>
-        ${original ? `<p class="hint">第一次回答</p>${original.prompt !== entry.prompt ? reportPrompt(original) : ""}${reportAnswer(original)}` : ""}
-        <p class="hint">重練回答</p>${reportPrompt(entry)}${reportAnswer(entry)}</div>`;
-    }).join("")}</div>`;
-}
 function reportReview(entries, sample) {
-  const hasAudio = entries.some(entry => entry.clip) || state.lastRetry?.some(entry => entry.clip);
+  const hasAudio = entries.some(entry => entry.clip);
   const closing = sample ? null : state.answers.get("closing");
   return `<details class="panel report-review">
     <summary>${hasAudio ? "逐題回顧及錄音" : "逐題回顧"}</summary>
-    ${state.lastRetry && !state.lastRetry.some(entry => entry.key === "motive") ? retryComparison() : ""}
     ${entries.map(entry => `<details class="review">
       <summary>${questionLabel(entry.key)} · ${modes[entry.mode] || (entry.mode === "pending" ? "未練習" : "已略過")}</summary>
       <div class="review-inner">
         ${reportPrompt(entry)}
         ${entry.clip || entry.text ? reportAnswer(entry) : ""}
         ${entry.key === "closing" && closing && closing.mode !== "skip"
-          ? `<p class="note" lang="${closing.english ? "en" : "zh-HK"}">${closingWords(closing)}</p>` : ""}
+          ? `<p class="note" lang="${closing.language}">${closingWords(closing)}</p>` : ""}
         ${entry.mode === "choice" ? "" : `<p>${escapeHTML(entry.skill)}</p>`}
         <p class="hint">${escapeHTML(entry.next)}</p>
-        <button class="outline small" data-retry="${entry.key}">${retryButtonText(entry.key)}</button>
+        ${entry.example ? `<details><summary>${entry.onlyStrategy ? "答題思路" : "參考答法"}</summary><p lang="${entry.language}">${escapeHTML(entry.example)}</p></details>` : ""}
       </div>
     </details>`).join("")}
   </details>`;
 }
 function latestMotive(entries) {
-  return state.motiveRetry || entries.find(entry => entry.key === "motive");
+  return entries.find(entry => entry.key === "motive");
 }
 function motivationSummary(entry) {
   if (!entry || ["skip","pending"].includes(entry.mode)) {
-    return {good:"你已熟習今局面試嘅流程。",next:"報讀動機未練習。先試用自己嘅說話答一次。",challenge:false};
+    return {good:"你已熟習今局面試嘅流程。",next:"報讀動機未練習。先試用自己嘅說話答一次。"};
   }
   const [example, link] = state.selfReview;
   let good = "你已用自己嘅說話完成報讀動機題。";
   let next = "揀一件真實經歷，講一個具體細節，再解釋嗰個細節點樣連到想學嘅內容。";
   if (example && link) {
     good = "按你嘅自評，你講咗一個具體親身例子，亦解釋咗同課程嘅關係。";
-    next = "自選換一條同課程嘅動機題，用另一個親身例子再試。";
+    next = "下一局可以用另一個親身例子，再練習點樣連結課程。";
   } else if (example) {
     good = "按你嘅自評，你講咗一個具體親身例子。";
     next = "重練時，試加一句解釋嗰個細節點解令你想喺課程學某一項能力。";
@@ -2541,24 +2459,22 @@ function motivationSummary(entry) {
     good = "按你嘅自評，你解釋咗經歷同想讀嘅課程有咩關係。";
     next = "重練時，試加一個具體細節，講你做過或者親身留意到咩。";
   }
-  return {good,next,challenge:example && link};
+  return {good,next};
 }
-function feedbackCards(target, good, next, challenge = false) {
+function feedbackCards(target, good, next) {
   return `<div class="report-cards">
     <section class="panel"><h2>做得好嘅地方</h2><p>${escapeHTML(good)}</p></section>
-    <section class="panel"><h2>${challenge ? "下一個挑戰" : "最值得改善嘅地方"}</h2><p>${escapeHTML(next)}</p></section>
+    <section class="panel"><h2>最值得改善嘅地方</h2><p>${escapeHTML(next)}</p></section>
   </div>
   <section class="report-card reference-answer">
     <div class="reference-heading"><h2>${target.onlyStrategy ? "答題思路" : "參考答法"}</h2><p class="hint">${questionLabel(target.key)}</p></div>
-    <blockquote lang="${target.english ? "en" : "zh-HK"}">${escapeHTML(target.example)}</blockquote>
+    <blockquote lang="${target.language}">${escapeHTML(target.example)}</blockquote>
     <details><summary>重看題目</summary>${reportPrompt(target)}</details>
   </section>`;
 }
-function reportActions(target, challenge) {
-  return `<button class="cta" data-retry="${target.key}" data-highlight>重練呢題 →</button>
-    ${challenge ? '<button class="quiet" data-action="new-motive">換一條動機題 →</button>' : ""}
-    <button class="quiet" data-action="switch-course">換課程</button>
-    <button class="back" data-start="${state.run}" data-entry="again">再練一局</button>`;
+function reportActions() {
+  return `<button class="quiet" data-action="switch-course">換課程</button>
+    <button class="cta" data-start-course="${state.course}" data-next-set>再練一局</button>`;
 }
 function motivationSelfReview(entry, sample) {
   if (sample) return "";
@@ -2572,53 +2488,41 @@ function motivationSelfReview(entry, sample) {
     <details><summary>${entry.clip ? "回聽錄音" : "重讀答案"}</summary>${reportAnswer(entry)}</details>
   </section>`;
 }
-function compareMotive(first, latest) {
-  if (!first || (!first.clip && !first.text) || first === latest) return "";
-  return `<details class="panel report-review">
-    <summary>比較兩次回答</summary>
-    <div class="comparison">
-      <div><h3>第一次回答</h3>${reportAnswer(first)}</div>
-      <div><h3>重練回答</h3>${reportAnswer(latest)}</div>
-    </div>
-  </details>`;
-}
 function showReport() {
-  const sample = state.answers.size === 0 && !state.lastRetry;
+  const sample = state.answers.size === 0;
   const entries = reportEntries(sample);
   const motive = latestMotive(entries);
-  const {target, good} = reportHighlights(state.lastRetry || entries);
+  const {target, good} = reportHighlights(entries);
   const shown = motive || target;
-  const summary = motive ? motivationSummary(motive) : {good,next:target.improvement,challenge:false};
+  const summary = motive ? motivationSummary(motive) : {good,next:target.improvement};
   if (sample && motive) summary.good = "示例報告可預覽點樣檢查答題重點。";
   const count = sample ? route().length : answeredCount();
   const subtitle = `${escapeHTML(officialCourse().title)} · 題組 ${"AB"[state.questionSet]}`;
   return `<header class="report-intro">
     <div><h1>面試報告</h1><p class="sub">${subtitle}</p></div>
-    <span class="tag">${sample ? "示例報告" : state.lastRetry ? "重練完成" : `已回答 ${count} / ${route().length}`}</span>
+    <span class="tag">${sample ? "示例報告" : `已回答 ${count} / ${route().length}`}</span>
   </header>
   ${sceneStage("exit",{className:"campus-strip campus-report"})}
-  <div id="report-feedback">${feedbackCards(shown,summary.good,summary.next,summary.challenge)}</div>
+  <div id="report-feedback">${feedbackCards(shown,summary.good,summary.next)}</div>
   ${motive ? motivationSelfReview(motive,sample) : ""}
-  <div class="report-actions" id="report-actions">${reportActions(shown,summary.challenge)}</div>
-  ${motive ? compareMotive(state.answers.get("motive"),motive) : ""}
+  <div class="report-actions" id="report-actions">${reportActions()}</div>
   ${reportReview(entries,sample)}`;
 }
 function updateMotivationFeedback() {
   const motive = latestMotive(reportEntries(false));
   if (!motive) return;
   const summary = motivationSummary(motive);
-  document.querySelector("#report-feedback").innerHTML = feedbackCards(motive,summary.good,summary.next,summary.challenge);
-  document.querySelector("#report-actions").innerHTML = reportActions(motive,summary.challenge);
+  document.querySelector("#report-feedback").innerHTML = feedbackCards(motive,summary.good,summary.next);
 }
 function showCourseSwitch() {
   return `<section aria-label="換課程">
     ${stepButton(6,"← 返回面試報告","back")}
     ${sceneStage("campus",{className:"campus-strip"})}
     ${hasAnswerRecords() ? '<p class="hint">開始新一局後，今局嘅答案、錄音同自評會清除。</p>' : ""}
-    ${choicesOfProgramme(true)}
+    ${choicesOfProgramme()}
   </section>`;
 }
-const renderPage = [home, setup, notice, preparation, checkIn, interview, showReport, showCourseSwitch];
+const renderPage = {0:home, 2:notice, 3:preparation, 4:checkIn, 5:interview, 6:showReport, 7:showCourseSwitch};
 
 function presentScreenScene() {
   sceneView.show(screen,{
@@ -2654,7 +2558,6 @@ function playScreenMotion(effect, complete, destination) {
 }
 
 function go(page) {
-  closeWaitingRoom();
   sceneView.cancel();
   cancelRecording();
   haltTimer(true);
@@ -2679,6 +2582,8 @@ function updateResponse(focusSelector) {
   if (focusSelector) document.querySelector(focusSelector)?.focus({preventScroll:true});
 }
 function reflectionFor(key) {
+  const added = extraQuestion(key);
+  if (added) return added.answer.next;
   if (parentOf(key)) return "先直接回應這條追問，再補一個例子或具體行動。";
   switch (key) {
     case "intro": return "開場有沒有說清一項自己的特質？試用一段親身經歷支持它。";
@@ -2691,7 +2596,7 @@ function reflectionFor(key) {
 }
 function entryFor(key, skip) {
   const selected = !skip && response.mode === "choice" ? response.choice : undefined;
-  const questionDetails = {key, english:isEnglish(key), prompt:currentPrompt(key), preceding:parentEntry(key), ...reportGuidance(key,selected)};
+  const questionDetails = {key, english:isEnglish(key), language:questionLanguage(key), prompt:currentPrompt(key), preceding:parentEntry(key), ...reportGuidance(key,selected)};
   if (skip) return {...questionDetails, mode:"skip", text:"", skill:"你略過了這一題。", next:"可以先用選擇題試一種應對方式。"};
   if (response.mode === "choice") {
     const {skill,next} = content(key).choices[response.choice];
@@ -2713,41 +2618,16 @@ function submit(skip = false) {
   return playScreenMotion("nod",() => saveAnswer(key,entry));
 }
 function saveAnswer(key, entry) {
-  if (key === "motive") {
-    state.selfReview = [false,false];
-    state.motiveRetry = state.retry ? entry : null;
-  }
-  if (state.retry) {
-    const retry = state.retry;
-    retry.answers.set(key,entry);
-    retry.answers.delete(followOf(key));
-    retry.index++;
-    if (retry.index < retry.keys.length) {
-      go(5);
-    } else {
-      state.lastRetry = [...retry.answers.values()];
-      finish();
-    }
-  } else {
-    if (state.answers.has(key)) state.lastRetry = null;
-    state.answers.set(key,entry);
-    state.answers.delete(followOf(key));
-    if (state.index === route().length - 1) {
-      finish();
-    } else {
-      state.index++;
-      go(5);
-    }
-  }
-}
-function finish() {
-  state.retry = null;
-  go(6);
+  if (key === "motive") state.selfReview = [false,false];
+  state.answers.set(key,entry);
+  state.answers.delete(followOf(key));
+  if (state.index === route().length - 1) return go(6);
+  state.index++;
+  go(5);
 }
 function previousQuestion() {
-  const session = state.retry || state;
-  if (session.index <= 0) return;
-  session.index--;
+  if (state.index <= 0) return;
+  state.index--;
   go(5);
 }
 
@@ -2785,13 +2665,15 @@ function readQuestion() {
   const status = document.querySelector("#speech-status");
   const english = isEnglish(question());
   const voices = "speechSynthesis" in window ? window.speechSynthesis.getVoices() : [];
-  const voice = voices.find(item => item.localService && (english ? /^en\b/i.test(item.lang) : /^(yue|zh[-_]HK)/i.test(item.lang)));
+  const languagePattern = english ? /^en\b/i : state.lang === "cmn"
+    ? /^(?:cmn\b|zh(?:-Hans)?[-_](?:CN|TW|SG)\b)/i : /^(yue|zh[-_]HK)/i;
+  const voice = voices.find(item => item.localService && languagePattern.test(item.lang));
   if (!voice) {
-    status.textContent = (english ? "“Of course. The question was…” " : "「可以。我再問一次。」") + content(question())[english ? "en" : "zh"];
+    status.textContent = (english ? "“Of course. The question was…” " : "「可以。我再問一次。」") + currentPrompt(question());
     return;
   }
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(content(question())[english ? "en" : "zh"]);
+  const utterance = new SpeechSynthesisUtterance(currentPrompt(question()));
   utterance.voice = voice;
   utterance.lang = voice.lang;
   status.textContent = "正在朗讀…";
@@ -2800,7 +2682,6 @@ function readQuestion() {
   window.speechSynthesis.speak(utterance);
 }
 function openDialog(heading, body, wide = false) {
-  closeWaitingRoom(true);
   if (!dialog.open) pageBeforeDialog = document.activeElement;
   const restoreFocus = pageBeforeDialog;
   dialog.classList.toggle("admission-dialog",wide);
@@ -2811,7 +2692,6 @@ function openDialog(heading, body, wide = false) {
 }
 dialog.addEventListener("close",() => {
   if (dialog.open) return;
-  closeWaitingRoom(true);
   pendingExit = undefined;
   if (screen.contains(pageBeforeDialog) || document.querySelector(".top").contains(pageBeforeDialog)) pageBeforeDialog.focus({preventScroll:true});
 });
@@ -2826,20 +2706,6 @@ function validatePack() {
   ].filter(Boolean).join("");
   document.querySelector("#pack-result").textContent = state.check;
 }
-function changeRun(run) {
-  if (run !== state.run) {
-    state.run = run;
-    state.index = 0;
-    state.answers.clear();
-    state.lastRetry = null;
-    state.selfReview = [false,false];
-    state.motiveRetry = null;
-  }
-}
-function setCourse(value) {
-  if (state.course === value) return;
-  Object.assign(state,{course:value,documents:new Set(),read:false,verified:false,venue:"",check:"",note:"",index:0,lastRetry:null,answers:new Map(),arrival:"desk",documentResolution:"",selfReview:[false,false],motiveRetry:null});
-}
 function switchMode(mode) {
   if (mode !== "mic") cancelRecording();
   response.mode = mode;
@@ -2852,13 +2718,7 @@ document.addEventListener("click", event => {
   const data = target.dataset;
   if (data.skipTransition !== undefined) return sceneView.skip();
   if (screenMotion) return;
-  if (data.start) {
-    const course = data.course === undefined ? state.course : Number(data.course);
-    const set = data.set === undefined ? undefined : Number(data.set);
-    if (data.start === "quick" && data.entry === "direct") return startDirectCourse(course);
-    return exitWithConfirmation(() => start(data.start,course,data.entry,set,data.single));
-  }
-  if (data.waitingCourse !== undefined) return openWaitingRoom(Number(data.waitingCourse));
+  if (data.startCourse !== undefined) return startCourse(Number(data.startCourse),data.nextSet !== undefined);
   if (data.catalogPage !== undefined) {
     catalogue.page = Number(data.catalogPage);
     updateCourseResults();
@@ -2876,54 +2736,15 @@ document.addEventListener("click", event => {
       return exitWithConfirmation(() => { clearPractice(); go(Number(data.step)); });
     }
     if (data.step === "0") { clearPractice(); return go(0); }
-    state.retry = null;
+
     if (state.page === 4 && Number(data.step) === 3) state.arrival = "desk";
     if (state.page === 3 && data.step === "4") return playScreenMotion("walk",() => go(4),"reception");
     return go(Number(data.step));
-  }
-  if (data.course !== undefined) {
-    setCourse(Number(data.course)); render();
-    document.querySelector(`[data-course="${data.course}"]`)?.focus({preventScroll:true});
-    return;
-  }
-  if (data.questionSet !== undefined) {
-    const number = Number(data.questionSet);
-    if (state.questionSet !== number) {
-      state.questionSet = number;
-      state.index = 0;
-      state.answers.clear();
-      state.lastRetry = null;
-      state.selfReview = [false,false];
-      state.motiveRetry = null;
-    }
-    render();
-    document.querySelector(`[data-question-set="${number}"]`)?.focus({preventScroll:true});
-    return;
-  }
-  if (data.run) {
-    changeRun(data.run); render();
-    document.querySelector(`[data-run="${data.run}"]`)?.focus({preventScroll:true});
-    return;
   }
   if (data.venue) {
     state.venue = data.venue; render();
     document.querySelector(`[data-venue="${data.venue}"]`)?.focus({preventScroll:true});
     return;
-  }
-  if (data.retry) {
-    const recent = data.highlight !== undefined
-      ? (data.retry === "motive" ? state.motiveRetry : state.lastRetry?.find(entry => entry.key === data.retry))
-      : null;
-    const selected = recent || state.answers.get(data.retry)
-      || reportEntries(state.answers.size === 0 && !state.lastRetry).find(entry => entry.key === data.retry);
-    state.retry = {
-      keys:sequenceForRetry(data.retry), index:0, answers:new Map(),
-      initialParent:parentOf(data.retry) ? selected?.preceding : undefined,
-      motiveBefore:data.retry === "motive" && selected && !["skip","pending"].includes(selected.mode) && (selected.text || selected.clip) ? selected : null,
-      goal:data.retry === "motive" && !state.selfReview.every(Boolean)
-        ? motivationSummary(selected).next : selected?.improvement
-    };
-    return go(5);
   }
   if (data.mode) return switchMode(data.mode);
   if (data.answer !== undefined) {
@@ -2932,8 +2753,8 @@ document.addEventListener("click", event => {
   }
   switch(data.action) {
     case "flow":
-      return openDialog("流程總覽", `<ol class="steps">${screens.map(([label,info],i) =>
-        `<li><button class="dialog-step" data-step="${i}" ${state.page === i ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></button></li>`).join("")}</ol>`);
+      return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
+        `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "change-catalog-group":
       return changeCatalogGroup(catalogue.field,"");
     case "clear-recent-courses":
@@ -3013,9 +2834,6 @@ document.addEventListener("click", event => {
       if (next) return next();
       return;
     }
-    case "new-motive":
-      if (!state.selfReview.every(Boolean)) return;
-      return exitWithConfirmation(() => start("quick",state.course,"challenge",1-state.questionSet,"motive"));
     case "verify": return validatePack();
     case "show-documents":
     case "explain-missing":
@@ -3023,10 +2841,9 @@ document.addEventListener("click", event => {
       state.arrival = "waiting";
       return playScreenMotion("walk",() => go(4),"waiting");
     case "called": state.arrival = "invited"; return go(4);
-    case "begin": return go(state.full ? 2 : 5);
     case "enter":
       state.index = 0;
-      state.retry = null;
+
       return playScreenMotion("door",() => go(5));
     case "previous": return previousQuestion();
     case "speak":
@@ -3035,9 +2852,12 @@ document.addEventListener("click", event => {
     case "think": {
       haltTimer();
       const key = question();
-      document.querySelector("#speech-status").textContent = isEnglish(key)
-        ? "「May I have a moment to think?」 “Of course. Take your time.”"
-        : "「可唔可以俾我幾秒諗一諗？」老師答「可以，諗好先開始。」";
+      const replies = {
+        en:"「May I have a moment to think?」 “Of course. Take your time.”",
+        "cmn-Hant":"「可以讓我想一想嗎？」老師回答：「可以，準備好再開始。」",
+        "zh-HK":"「可唔可以俾我幾秒諗一諗？」老師答「可以，諗好先開始。」"
+      };
+      document.querySelector("#speech-status").textContent = replies[questionLanguage(key)];
       return;
     }
     case "timer": return toggleTimer();
@@ -3068,28 +2888,12 @@ window.addEventListener("storage",event => {
 document.addEventListener("input",event => {
   const target = event.target;
   const field = target.dataset.field;
-  if (field === "library-language") libraryLanguage = target.value;
   if (target.hasAttribute("data-catalog-search")) {
     catalogue.search = target.value;
     catalogue.page = 1;
     updateCourseResults();
   }
   if (field === "note") state.note = target.value;
-  if (field === "formal") state.formal = target.checked;
-  if (field === "full") {
-    state.full = target.checked;
-    state.settingsOpen = true;
-    render();
-    screen.querySelector('[data-field="full"]').focus({preventScroll:true});
-  }
-  if (field === "lang" && state.lang !== target.value) {
-    state.lang = target.value;
-    state.index = 0;
-    state.answers.clear();
-    state.lastRetry = null;
-    state.selfReview = [false,false];
-    state.motiveRetry = null;
-  }
   if (target.dataset.self !== undefined) {
     state.selfReview[Number(target.dataset.self)] = target.checked;
     updateMotivationFeedback();
@@ -3106,7 +2910,6 @@ document.addEventListener("input",event => {
 });
 document.addEventListener("toggle",event => {
   if (event.target.matches("[data-course-card]")) state.read = event.target.open;
-  if (event.target.matches("[data-setup-options]")) state.settingsOpen = event.target.open;
 },true);
 
 window.addEventListener("pagehide", cancelRecording);
