@@ -1609,7 +1609,7 @@ let timerHandle;
 let timerRemaining;
 let pageBeforeDialog;
 let pendingExit;
-const catalogue = {institution:"", subject:"", search:"", page:1};
+const catalogue = {institution:"", subject:"", level:"", search:"", page:1};
 const cataloguePageSize = 15;
 const catalogueRows = admissionExamples.map((course,index) => {
   const {subject:broadSubject,level} = courseClassification[index];
@@ -1887,15 +1887,21 @@ function groupedBy(rows, field) {
 function matchesCatalogueSubject(row, value) {
   return !value || value === "area:" + row.area || value === "subject:" + row.subject;
 }
+function catalogueScope(except) {
+  const {institution,subject,level} = catalogue;
+  return catalogueRows.filter(row =>
+    (except === "institution" || !institution || row.institution === institution)
+    && (except === "subject" || matchesCatalogueSubject(row,subject))
+    && (except === "level" || !level || row.level === level)
+  );
+}
 function catalogueInstitutionOptions() {
-  const rows = catalogueRows.filter(row => matchesCatalogueSubject(row,catalogue.subject));
   return catalogOption("","所有院校",catalogue.institution) +
-    groupedBy(rows,"institution").map(([institution,courses]) =>
+    groupedBy(catalogueScope("institution"),"institution").map(([institution,courses]) =>
       catalogOption(institution,`${institution} · ${courses.length}`,catalogue.institution)).join("");
 }
 function catalogueSubjectOptions() {
-  const rows = catalogue.institution ? catalogueRows.filter(row => row.institution === catalogue.institution) : catalogueRows;
-  const areas = new Map(groupedBy(rows,"area"));
+  const areas = new Map(groupedBy(catalogueScope("subject"),"area"));
   return catalogOption("","所有學科",catalogue.subject) + subjectAreas.map(area => {
     const courses = areas.get(area);
     if (!courses) return "";
@@ -1905,6 +1911,13 @@ function catalogueSubjectOptions() {
         subject === area ? "" : catalogOption("subject:" + subject,`${subject} · ${items.length}`,catalogue.subject)).join("")}
     </optgroup>`;
   }).join("");
+}
+function catalogueLevelOptions() {
+  const order = {"學士":0,"副學士":1,"高級文憑":2};
+  const levels = groupedBy(catalogueScope("level"),"level")
+    .sort(([left],[right]) => (order[left] ?? 3) - (order[right] ?? 3));
+  return catalogOption("","所有程度",catalogue.level) +
+    levels.map(([level,courses]) => catalogOption(level,`${level} · ${courses.length}`,catalogue.level)).join("");
 }
 function courseButton(row, meta) {
   return `<button class="course" data-start-course="${row.index}" aria-label="${escapeHTML(row.title)} · 開始標準面試">
@@ -1928,13 +1941,11 @@ function catalogueSearch(value) {
 }
 function filteredCourses() {
   const words = catalogueSearch(catalogue.search).split(" ").filter(Boolean);
-  if (!catalogue.institution && !catalogue.subject && !words.length) {
-    return '<p class="hint catalog-count" role="status">揀院校、細分學科，或者搜尋課程。</p>';
+  if (!catalogue.institution && !catalogue.subject && !catalogue.level && !words.length) {
+    return '<p class="hint catalog-count" role="status">揀院校、細分學科、課程程度，或者搜尋課程。</p>';
   }
-  const matches = catalogueRows.filter(row =>
-    (!catalogue.institution || row.institution === catalogue.institution)
-    && matchesCatalogueSubject(row,catalogue.subject)
-    && words.every(word => row.searchText.includes(word))
+  const matches = catalogueScope().filter(row =>
+    words.every(word => row.searchText.includes(word))
   ).sort((left,right) => left.title.localeCompare(right.title,"zh-HK")
     || left.institution.localeCompare(right.institution,"zh-HK"));
   const pages = Math.ceil(matches.length / cataloguePageSize);
@@ -1965,6 +1976,12 @@ function catalogueContents() {
         <label for="catalog-subject">細分學科</label>
         <select id="catalog-subject" class="select" data-catalog-filter="subject">
           ${catalogueSubjectOptions()}
+        </select>
+      </div>
+      <div class="catalog-field">
+        <label for="catalog-level">課程程度</label>
+        <select id="catalog-level" class="select" data-catalog-filter="level">
+          ${catalogueLevelOptions()}
         </select>
       </div>
       <label class="catalog-field catalog-search">搜尋課程
@@ -2900,7 +2917,7 @@ document.addEventListener("click", event => {
       return;
     }
     case "switch-course":
-      if (!catalogue.institution && !catalogue.subject) {
+      if (!catalogue.institution && !catalogue.subject && !catalogue.level) {
         Object.assign(catalogue,{institution:officialCourse().institution,page:1});
       }
       if (catalogue.search) {
