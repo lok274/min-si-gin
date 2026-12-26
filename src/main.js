@@ -1547,8 +1547,7 @@ function ensureCourseQuestions(index) {
 
 const screens = [
   [0, "主畫面", "揀課程後由面試通知開始。"],
-  [2, "面試通知", "閱讀報到時間、地點、文件和語言，準備和面試途中均可重開。"],
-  [3, "面試準備", "勾選模擬文件、查看課程資料，也可以記下想分享的經歷。"],
+  [2, "面試通知", "閱讀報到時間、地點、文件和語言，然後前往接待處。"],
   [4, "校園報到", "核對房間，向職員出示文件。之後到等候區，等職員叫號。"],
   [5, "面試室", "選項一按即進下一題。打字和錄音可先確認，亦可返回上一題改答。"],
   [6, "面試報告", "答完即睇一個優點、一個改進重點和一個參考答法。可展開逐題回顧。"]
@@ -1590,12 +1589,10 @@ const closingQuestion = bankQuestion(
   ]
 );
 const state = {
-  page:0, course:2, lang:practiceLanguage(admissionExamples[2]), documents: new Set(),
-  note: "", read: false, verified: false, venue: "", check: "",
+  page:0, course:2, lang:practiceLanguage(admissionExamples[2]), venue:"",
   index: 0, draw: null, answers: new Map(),
-  arrival:"desk", documentResolution:"", selfReview:[false,false]
+  arrival:"desk", selfReview:[false,false]
 };
-const totalDocuments = ["面試通知", "學生證", "學生學習概覽", "最近一期成績表", "私人平板電腦"];
 const modes = {choice:"選擇題", type:"打字", mic:"錄音"};
 const pad = n => String(n).padStart(2,"0");
 const screen = document.querySelector("#screen");
@@ -1836,8 +1833,7 @@ function startCourse(chosenCourse) {
     Object.assign(state, {
       course:chosenCourse, draw:null,
       lang:practiceLanguage(admissionExamples[chosenCourse]),
-      documents:new Set(), note:"", read:false, verified:false, check:"", venue:"",
-      answers:new Map(), index:0, arrival:"desk", documentResolution:"", selfReview:[false,false]
+      venue:"", answers:new Map(), index:0, arrival:"desk", selfReview:[false,false]
     });
     go(2);
   };
@@ -1846,7 +1842,7 @@ function startCourse(chosenCourse) {
 function clearPractice() {
   cancelRecording();
   response = undefined;
-  Object.assign(state,{draw:null,answers:new Map(),index:0,selfReview:[false,false],note:""});
+  Object.assign(state,{draw:null,answers:new Map(),index:0,selfReview:[false,false]});
 }
 function hasAnswerRecords() {
   return [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
@@ -1865,9 +1861,6 @@ function title(kicker, heading, sub = "") {
 }
 function stepButton(number, text, style = "cta") {
   return `<button class="${style}" data-step="${number}">${text}</button>`;
-}
-function bar(back, next, text) {
-  return `<div class="actions">${stepButton(back,"← 返回","back")}${stepButton(next,text + " →")}</div>`;
 }
 function catalogOption(value,label,chosen) {
   return `<option value="${escapeHTML(value)}" ${value === chosen ? "selected" : ""}>${escapeHTML(label)}</option>`;
@@ -2184,28 +2177,12 @@ function noticeBody() {
 function notice() {
   return `${title("面試通知","你收到一封電郵")}
   ${sceneStage("study",{className:"campus-strip"})}
-  <article class="panel">${noticeBody()}<p class="note">本局使用虛擬文件。在準備畫面勾選即可。</p></article>
-  ${bar(0,3,"準備面試")}`;
-}
-function preparation() {
-  return `${title("面試準備","整理文件和想法","帶齊通知列出的文件，再想一個你願意分享的經歷。")}
-  ${sceneStage("study",{className:"campus-strip"})}
-  <div class="split"><section class="panel"><h2>揀選文件</h2>
-  <button class="outline small" data-action="notice">重看面試通知</button>
-  <div class="checks">${totalDocuments.map(doc => `<label><input type="checkbox" data-doc="${doc}" ${state.documents.has(doc) ? "checked" : ""}>${doc}</label>`).join("")}</div>
-  <button class="quiet small" data-action="verify">核對所需文件</button><p id="pack-result" class="prep-note hint" aria-live="polite">${state.check}</p>
-  </section><section class="panel"><h2>課程資料卡</h2>
-  <details ${state.read ? "open" : ""} data-course-card><summary>查看${escapeHTML(programme().title)}課程資料</summary><p>${escapeHTML(programme().info)}</p></details>
-  <div class="admission-entry">${admissionButton(state.course)}</div>
-  <label class="group-label prep-note" for="note">我的經歷提示</label>
-  <textarea id="note" maxlength="240" data-field="note" placeholder="例如一次小組合作，你負責做甚麼？">${escapeHTML(state.note)}</textarea>
-  <p class="hint">自選填寫。面試時可重開查看。</p></section></div>
-  ${bar(2,4,"前往報到")}`;
+  <article class="panel">${noticeBody()}<p class="note">報到時可以直接出示模擬文件。</p></article>
+  <div class="actions">${stepButton(0,"← 返回","back")}${stepButton(4,"前往報到 →")}</div>`;
 }
 function checkIn() {
   const rooms = ["A 座 305 室", "B 座 204 室", "C 座 302 室"];
   const correct = state.venue === programme().shortRoom;
-  const missing = programme().docs.filter(doc => !state.documents.has(doc));
   let heading = "你到達接待處";
   let speaker = "接待職員";
   let line = "你好，你嚟邊一間房面試？可以睇返通知。";
@@ -2213,16 +2190,11 @@ function checkIn() {
   if (state.venue && !correct) line = "呢間房係另一個面試。麻煩再睇一睇通知上嘅樓座同房號。";
   if (correct) {
     line = "係呢度。麻煩出示面試通知同通知要求嘅文件。";
-    controls = missing.length
-      ? `<p class="note warn">袋內欠缺${missing.join("、")}。你可以先整理，或向職員說明情況。</p>
-      <button class="outline" data-step="3">返回整理文件</button><button class="choice" data-action="explain-missing">唔好意思，我未帶齊文件。請問可以點樣補交？</button>`
-      : `<button class="cta" data-action="show-documents">出示文件 →</button>`;
+    controls = `<button class="cta" data-action="show-documents">出示文件 →</button>`;
   }
   if (state.arrival === "waiting") {
     heading = "在面試室外等候";
-    line = state.documentResolution === "explained"
-      ? "多謝你先講聲。今次我會記低欠交文件，請面試後按補交指示處理。你先坐低等叫號。"
-      : "已經幫你報到。你係 A017，坐低等叫號就得。";
+    line = "已經幫你報到。你係 A017，坐低等叫號就得。";
     controls = `<div class="note">面試場次　${programme().slot} · A017</div>
       <button class="quiet" data-action="called">等到職員叫號 →</button>`;
   }
@@ -2245,7 +2217,7 @@ function checkIn() {
     <div class="directions">${controls}</div>
     <button class="outline small prep-note" data-action="notice">重看面試通知</button>
   </section>
-  <div class="actions">${stepButton(3,"← 返回準備","back")}</div>`;
+  <div class="actions">${stepButton(2,"← 返回面試通知","back")}</div>`;
 }
 function defaultResponse() {
   const key = question();
@@ -2644,7 +2616,7 @@ function showCourseSwitch() {
     ${choicesOfProgramme()}
   </section>`;
 }
-const renderPage = {0:home, 2:notice, 3:preparation, 4:checkIn, 5:interview, 6:showReport, 7:showCourseSwitch};
+const renderPage = {0:home, 2:notice, 4:checkIn, 5:interview, 6:showReport, 7:showCourseSwitch};
 
 function presentScreenScene() {
   sceneView.show(screen,{
@@ -2818,16 +2790,6 @@ dialog.addEventListener("close",() => {
   if (screen.contains(pageBeforeDialog) || document.querySelector(".top").contains(pageBeforeDialog)) pageBeforeDialog.focus({preventScroll:true});
 });
 
-function validatePack() {
-  const missing = programme().docs.filter(doc => !state.documents.has(doc));
-  const extras = [...state.documents].filter(doc => !programme().docs.includes(doc));
-  state.verified = true;
-  state.check = [
-    missing.length ? "還欠「" + missing.join("、") + "」。" : "通知要求的文件已選齊。",
-    extras.length ? "「" + extras.join("、") + "」可留在背包外。" : ""
-  ].filter(Boolean).join("");
-  document.querySelector("#pack-result").textContent = state.check;
-}
 function switchMode(mode) {
   if (mode !== "mic") cancelRecording();
   response.mode = mode;
@@ -2859,8 +2821,10 @@ document.addEventListener("click", event => {
     }
     if (data.step === "0") { clearPractice(); return go(0); }
 
-    if (state.page === 4 && Number(data.step) === 3) state.arrival = "desk";
-    if (state.page === 3 && data.step === "4") return playScreenMotion("walk",() => go(4),"reception");
+    if (state.page === 2 && data.step === "4") {
+      Object.assign(state,{arrival:"desk",venue:""});
+      return playScreenMotion("walk",() => go(4),"reception");
+    }
     return go(Number(data.step));
   }
   if (data.venue) {
@@ -2945,7 +2909,6 @@ document.addEventListener("click", event => {
       return openDialog("面試通知",noticeBody());
     case "reference":
       return openDialog("面試資料卡",`<h3>${escapeHTML(programme().title)}</h3><p>${escapeHTML(programme().info)}</p>
-        ${state.note.trim() ? `<h3 class="prep-note">我的經歷提示</h3><p class="answer-quote">${escapeHTML(state.note)}</p>` : ""}
         <button class="outline small prep-note" data-action="notice">查看面試通知</button>`);
     case "close": return dialog.close();
     case "confirm-exit": {
@@ -2954,10 +2917,7 @@ document.addEventListener("click", event => {
       if (next) return next();
       return;
     }
-    case "verify": return validatePack();
     case "show-documents":
-    case "explain-missing":
-      state.documentResolution = data.action === "explain-missing" ? "explained" : "checked";
       state.arrival = "waiting";
       return playScreenMotion("walk",() => go(4),"waiting");
     case "called": state.arrival = "invited"; return go(4);
@@ -3013,7 +2973,6 @@ document.addEventListener("input",event => {
     catalogue.page = 1;
     updateCourseResults();
   }
-  if (field === "note") state.note = target.value;
   if (target.dataset.self !== undefined) {
     state.selfReview[Number(target.dataset.self)] = target.checked;
     updateMotivationFeedback();
@@ -3022,15 +2981,7 @@ document.addEventListener("input",event => {
     response[field] = target.value;
     document.querySelector('[data-action="submit"]').disabled = !canSubmit();
   }
-  if (target.dataset.doc) {
-    if (target.checked) state.documents.add(target.dataset.doc);
-    else state.documents.delete(target.dataset.doc);
-    if (state.verified) validatePack();
-  }
 });
-document.addEventListener("toggle",event => {
-  if (event.target.matches("[data-course-card]")) state.read = event.target.open;
-},true);
 
 window.addEventListener("pagehide", cancelRecording);
 go(0);
