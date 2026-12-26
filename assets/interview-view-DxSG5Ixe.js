@@ -1,0 +1,19 @@
+import{a as e,b as t,t as n,x as r}from"./interview-review-CXN89bYx.js";function i(e){let t={"&":`&amp;`,"<":`&lt;`,">":`&gt;`,'"':`&quot;`,"'":`&#39;`};return String(e).replace(/[&<>"']/g,e=>t[e])}var a=i,o=e=>e.sources.map(([e,t])=>`<a href="${a(t)}" target="_blank" rel="noopener noreferrer">${a(e)} ↗</a>`).join(``);function s(e,t,n){let r=e.schedule.dates[t],i=(r.end??r.date)<n;return`<div class="review-date"><div><time datetime="${a(r.date)}">${a(r.date)}</time>${r.end?` 至 `+a(r.end):``}<br>${a(r.label)}</div>${i?`<span class="hint">已過</span>`:`<button class="back small" data-reminder="${e.index}" data-event="${t}">加入日曆</button>`}</div>`}var c=`日期按香港時間列出。下載 .ics 後匯入日曆，內附前一天提醒。公開日程可能更改，請以個人通知為準。`;function l(e){let i=t(),o=r(e,i),l=[...new Set(o.map(({row:e})=>e.institution))];return`<p class="hint">只列有確實日期的申請限期和暫定場次。只公布月份的安排可在課程詳情查看。核對日期 ${n}。</p>
+    <p class="hint">${c}</p>
+    ${o.length?`<label class="library-language">按院校查看
+      <select class="select" data-calendar-school><option value="">所有院校</option>
+      ${l.map(e=>`<option value="${a(e)}">${a(e)}</option>`).join(``)}</select></label>
+      <p role="status" class="hint" data-calendar-count>共 ${o.length} 項日程</p>`:``}
+    ${o.length?o.map(({row:e,position:t})=>`<article class="review-block" data-school="${a(e.institution)}"><p class="hint">${a(e.institution)}</p>
+       <button class="path-text" data-library="${e.index}">${a([e.code,e.title].filter(Boolean).join(` · `))} →</button>
+       ${s(e,t,i)}</article>`).join(``):`<p class="note">目前沒有已公布確實日期的未來場次。</p>`}`}function u(e){let{kind:t,tags:n}=e.schedule;if([`none`,`changed`,`assessment`].includes(t))return``;let[r,i]=n.includes(`group`)?[`collaboration`,`練習小組回應`]:n.includes(`portfolio`)?[`experience`,`練習講解創作經歷`]:n.includes(`audition`)?[`intro`,`練習試演前自我介紹`]:n.includes(`written`)||n.includes(`test`)?[`evidence`,`練習材料分析`]:[];return r?`<button type="button" class="outline small" data-practise-this="${e.index}" data-topic="${r}" data-set="base-0" data-round="0">${i} →</button> <span class="hint">模擬練習</span>`:``}function d(e,n=t()){let{schedule:r}=e;return e.archived||e.intake||!r.checkedOn?``:e.year&&Number(e.year.slice(0,4))<Number(n.slice(0,4))-+(n.slice(5,7)<`09`)?`此學年的收生期已過，申請下一屆前請核對新通告。`:r.dates.length&&r.dates.every(e=>(e.end??e.date)<n)?`所列日期已過。若仍未收到通知，請向院校查詢後續安排。`:Date.parse(n)-Date.parse(r.checkedOn)>=12096e5?`距離上次核對已滿兩星期，報名前請先重看院校通告。`:``}function f(e,t){let{schedule:n}=e;if(e.archived||e.intake)return``;let r=d(e,t),i=n.kind===`none`?`請確認其他評核、入學資格及申請期限，另留意選修科及語文要求。`:n.kind===`assessment`?`核對測試時段、服裝、裝備及須帶文件。如有健康或無障礙需要，請提前聯絡院校。`:`按課程編號、申請途徑及年級核對日期、形式、面試語言、甄選要求、要帶的文件及提交限期。未列明的細節請先向學系確認。`;return(r?`<p class="hint"><strong>`+a(r)+`</strong></p>`:``)+`<details data-review-details><summary>甄選、準備及核對紀錄</summary>`+n.info.map(([e,t])=>`<p class="hint"><strong>`+a(e)+`</strong>　`+a(t)+`</p>`).join(``)+`<p class="hint"><strong>自行核對</strong>　`+a(i)+`</p>`+(n.revision?`<p class="hint"><strong>`+a(n.checkedOn)+` 更新</strong>　`+a(n.revision)+`</p>`:``)+`</details>`}function p(n,r){let{schedule:i,intake:l}=n,d=l?.successor&&r.find(e=>!e.archived&&!e.intake&&e.institution===n.institution&&e.title===l.successor),p=t();return`<section class="review-block" data-interview="${i.kind}" aria-label="面試資料">
+    <h4>面試資料 · ${a(e(i))}</h4>
+    <p>${a(i.note)}</p>
+    ${f(n,p)}
+    ${d?`<button class="path-text" data-library="${d.index}">查看現行課程 · ${a(d.title)} →</button>`:``}
+    ${n.formerTitles?`<p class="hint">舊名錄曾列作「${n.formerTitles.map(a).join(`」、「`)}」。</p>`:``}
+    ${i.dates.map((e,t)=>s(n,t,p)).join(``)}
+    ${i.dates.length?`<p class="hint">${c}</p>`:``}
+    <p class="hint">${i.checkedOn?`核對日期 `+i.checkedOn:`歷年紀錄，只供參考`} · ${o(i)}</p>
+    ${u(n)}
+  </section>`}export{i as n,p as r,l as t};

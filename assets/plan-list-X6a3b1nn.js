@@ -1,0 +1,35 @@
+import{_ as e,b as t,f as n,g as r,m as i,p as a,u as o,v as s}from"./interview-review-CXN89bYx.js";import{n as c}from"./interview-view-DxSG5Ixe.js";var l=e=>r.map((t,n)=>`<option value="${n}" ${n===e?`selected`:``}>${t}</option>`).join(``),u=(e,t)=>e?`<span class="plan-tag">${o(e,t)}</span>`:``;function d(t,n,a,o){let s=t.index,d=i(t,a);return`<article class="plan-card application" data-application="${s}">
+    <div class="plan-row"><span class="plan-tag">${r[n.stage]}</span>
+      <small>${c([t.institution,t.code,t.year||`學年待核實`].filter(Boolean).join(` · `))}</small></div>
+    <h3>${c(t.title)}</h3>
+    <p>${c(t.schedule.label)}${d?` · 公開日程 ${c(d.date)}${d.end?` 至 `+c(d.end):``} ${c(d.label)}`:``}</p>
+    <div class="plan-dates">
+      <label class="plan-field">申請進度<select data-edit="stage">${l(n.stage)}</select></label>
+      <label class="plan-field">個人申請限期<input type="date" min="2000-01-01" max="2099-12-31" data-edit="deadline" value="${n.deadline}">${u(n.deadline,a)}</label>
+      <label class="plan-field">獲邀面試日期<input type="date" min="2000-01-01" max="2099-12-31" data-edit="date" value="${n.date}">${u(n.date,a)}</label>
+    </div>
+    <details class="plan-check" ${o?`open`:``}><summary>準備清單 · ${n.done.length} / ${e.length} <progress max="${e.length}" value="${n.done.length}"></progress></summary>
+      ${e.map((e,t)=>`<label><input type="checkbox" data-task="${t}" ${n.done.includes(t)?`checked`:``}>${e}</label>`).join(``)}
+    </details>
+    <div class="plan-row">
+      <button class="outline small" data-plan-details>課程及面試</button>
+      <button class="outline small" data-plan-route>升學路線</button>
+      <button class="back small" data-quick="${s}">5 分鐘短練</button>
+      <button class="back small plan-remove" data-unsave>移除</button>
+    </div></article>`}function f(e,r){let{store:i,rows:f,state:p}=r,m=new Map(f.map(e=>[e.index,e])),h=r.index==null?p.stageFilter??``:``,g=r.index,_=(e,t)=>{let r=e.flatMap(([e,t])=>t.stage>=5?[]:[...t.stage<2?[[e,t.deadline,`申請`]]:[],...t.stage<4?[[e,t.date,`面試`]]:[]]).filter(([,e])=>e&&n(e,t)>=0).sort((e,t)=>e[1].localeCompare(t[1]))[0];return`<div><small>我的升學清單</small><h3>${e.length} 個選擇</h3></div>
+       <div>${r?`<small>最近的個人${r[2]}日期 · ${r[1]} · ${o(r[1],t)}</small><br><button class="path-text" data-nearest="${r[0]}">${c(m.get(r[0]).title)} →</button>`:`<strong>先揀課程，再定下一步</strong><p>在課程詳情選「加入清單」，收到通知後填寫個人日期。</p>`}</div>`},v=(n=``,r=null)=>{let a=t(),o=[...i.records.entries()],s=o.filter(([,e])=>h===``||e.stage===Number(h)).sort(([e],[t])=>Number(t===g)-Number(e===g));e.innerHTML=`<div class="plan-overview">${_(o,a)}</div>
+    <p class="plan-note">${i.shared?`共用模式只在此分頁暫存。交機前請按「清除資料並交機」。`:i.remember?`此瀏覽器會記住收藏、進度及日期。任何使用者均可查看。`:`只保留在本分頁，重載即清除。可選擇在私人裝置記住清單。`} 個人日期按香港日曆倒數。公開日程不代表已獲邀。</p>
+    ${i.shared?``:`<div class="plan-row plan-controls">
+      <label><input type="checkbox" data-remember ${i.remember?`checked`:``}> 在這部私人裝置記住清單</label>
+      <button class="back small" data-export-plan ${o.length?``:`disabled`}>下載備份</button>
+      <button class="back small" data-import-plan>匯入備份</button>
+      <input type="file" hidden accept="application/json,.json" data-import-file>
+      </div><p class="hint">備份為未加密 JSON，僅含課程、進度、日期及準備清單。匯入會保留現有項目。</p>`}
+    ${i.shared?`<button class="outline small" data-hand-over>清除資料並交機</button>`:``}
+    <div class="plan-row">
+      <label class="plan-field">篩選進度<select data-filter-stage><option value="">所有進度</option>${l(h===``?-1:Number(h))}</select></label>
+      <button class="outline small" data-add-course>搜尋課程</button>
+      <button class="back small plan-remove" data-empty-plan ${o.length||i.warning||i.remember?``:`disabled`}>清除清單</button>
+    </div>
+    <p role="status" class="plan-feedback">${c([i.warning,n].filter(Boolean).join(` `))}</p>
+    <div class="plan-list">${s.map(([e,t])=>d(m.get(e),t,a,g===e)).join(``)||(o.length?`此進度下未有課程。`:`<div class="plan-card"><h3>未決定讀甚麼？</h3><p>由喜歡的活動開始，找出值得了解的課程。</p><button class="cta small" data-find-match>試試選科助手 →</button></div>`)}</div>`,r&&e.querySelector(r)?.focus({preventScroll:!0})};e.onchange=async n=>{let a=n.target,o=a.dataset;if(a.hasAttribute(`data-remember`)){if(!a.checked&&!confirm(`會刪除此裝置的備存清單，保留分頁內的項目。繼續？`)){a.checked=!0;return}if(a.checked&&i.warning&&!confirm(`裝置上的清單可能不同，確定以本分頁清單取代？`)){a.checked=!1;return}i.setRemember(a.checked,!!(a.checked&&i.warning)),v(``,`[data-remember]`);return}if(a.hasAttribute(`data-import-file`)&&!i.shared){let t=a.files[0];if(!t)return;try{if(t.size>16e4)throw Error();let n=await t.text();if(!e.isConnected)return;let{added:a,missing:o,duplicates:s}=i.merge(n);r.refresh(),h=p.stageFilter=``,v(`已加入 ${a} 項，略過 ${s} 項重複及 ${o} 項無法對應的課程。`,`[data-import-plan]`)}catch{v(`無法匯入。請使用本網站的 JSON 備份，合併後上限為 50 項。`,`[data-import-plan]`)}return}if(a.hasAttribute(`data-filter-stage`)){h=p.stageFilter=a.value,v(``,`[data-filter-stage]`);return}let c=a.closest(`[data-application]`);if(!c)return;let l=Number(c.dataset.application),d=i.records.get(l);if(!d)return;let f=o.edit;if(f){if(f!==`stage`&&(a.validity.badInput||a.value&&!s(a.value))){a.reportValidity();return}if(i.update(l,{[f]:f===`stage`?Number(a.value):a.value}),f!==`stage`){let n=t();a.parentElement.querySelector(`.plan-tag`)?.remove(),a.insertAdjacentHTML(`afterend`,u(a.value,n)),e.querySelector(`.plan-overview`).innerHTML=_([...i.records],n),e.querySelector(`.plan-feedback`).textContent=i.warning;return}h!==``&&(h=p.stageFilter=``)}else if(o.task!==void 0){let e=new Set(d.done);a.checked?e.add(Number(o.task)):e.delete(Number(o.task)),i.update(l,{done:[...e]})}else return;let m=`[data-application="${l}"] `+(f?`[data-edit="${f}"]`:`[data-task="${o.task}"]`),g=a.getBoundingClientRect().top,y=c.querySelector(`details`).open;v();let b=e.querySelector(m);b.closest(`article`).querySelector(`details`).open=y,b.focus({preventScroll:!0}),e.closest(`dialog`).scrollTop+=b.getBoundingClientRect().top-g},e.onclick=n=>{let o=n.target.closest(`button`);if(!o)return;let s=o.dataset,c=Number(o.closest(`[data-application]`)?.dataset.application);if(s.handOver!==void 0&&i.shared&&confirm(`清除此分頁的升學清單、DSE 成績及選科偏好，然後交機？`))return r.handover();if(s.addCourse!==void 0&&r.search(),s.nearest!==void 0&&r.openPlan(Number(s.nearest)),s.planDetails!==void 0&&r.openCourse(c),s.planRoute!==void 0&&r.openPath(c),s.findMatch!==void 0&&r.openMatch(``),s.unsave!==void 0&&confirm(`確定移除這個課程及相關進度？`)&&(i.remove(c),r.refresh(),v(`已移除。`,`[data-filter-stage]`)),s.emptyPlan!==void 0&&confirm(`清除本清單、申請進度及日期？此操作無法復原。`)&&(i.clear(),r.refresh(),v(`已清除分頁清單。`,`[data-filter-stage]`)),s.importPlan!==void 0&&!i.shared&&e.querySelector(`[data-import-file]`).click(),s.exportPlan!==void 0&&!i.shared){let e=URL.createObjectURL(new Blob([a(i.records)],{type:`application/json`})),n=document.createElement(`a`);n.href=e,n.download=`Min-Si-Gin-Plan-`+t()+`.json`,n.click(),setTimeout(()=>URL.revokeObjectURL(e),3e4)}},v()}export{f as renderList};
