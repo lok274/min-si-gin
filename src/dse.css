@@ -1,0 +1,17 @@
+.dse-pane { overflow-wrap:anywhere }
+.dse-pane .dse-pair { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(0,1fr); gap:10px; min-width:0 }
+.dse-pane .dse-pair select { width:100%; min-width:0; padding-inline:6px; font-size:16px }
+.dse-pane .dse-tick { display:flex; gap:8px; align-items:center; min-height:44px; margin-top:8px }
+.dse-pane .dse-tick input { width:20px; height:20px; flex:none }
+.dse-pane h4 { margin:.7em 0 .3em; line-height:1.5 }
+.dse-pane p { margin:.55em 0 }
+.dse-pane .dse-gaps, #dse-error:not(:empty) { color:var(--danger); font-weight:700 }
+.dse-pane .dse-comparison { background:var(--light); border-left:3px solid var(--teal); padding:8px 12px; margin-block:10px }
+.dse-pane article[data-dse-result="pass"] .plan-tag { background:var(--lime);color:var(--strong) }
+.dse-pane article[data-dse-result="fail"] .plan-tag { background:#fce7dd;color:#743613 }
+.dse-pane details summary { padding-block:10px; cursor:pointer; color:var(--strong); font-weight:650 }
+.dse-pane details :is(a,button) { display:block; text-align:left; height:auto; padding-block:8px; white-space:normal }
+.dse-pane details a { color:var(--strong); text-decoration:underline; text-underline-offset:3px }
+.dse-pane [hidden] { display:none !important }
+.dse-pane :is(#dse-heading,[data-dse-result]) { scroll-margin-top:16px }
+@media (max-width:365px) { .dse-pane .dse-pair {grid-template-columns:minmax(0,1fr)} }

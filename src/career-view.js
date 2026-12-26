@@ -65,6 +65,7 @@ export function profileView(index,list,keyword) {
         ${roleTitle(role)}
         <p>${esc(role.task)}</p>
         <button class="path-text" data-career-start="${index}" data-occupation="${i}" aria-label="用${esc(role.title)}練報讀動機">練報讀動機 →</button>
+        ${row.intake||row.archived?"":`<button class="path-text" data-planner="role" data-index="${index}" data-occupation-title="${esc(role.title)}">工作與薪酬</button>`}
         <button class="path-text" data-career-related="${esc(role.title)}" aria-label="保留學年，按${esc(role.title)}搜尋全部課程">同職業課程</button>
       </section>`).join("")}
     <p class="hint">「同職業課程」保留所選學年，改用該職業取代其他搜尋條件。</p>

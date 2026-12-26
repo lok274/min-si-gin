@@ -1,0 +1,1578 @@
+{
+  "version": 1,
+  "checkedOn": "2026-12-26",
+  "sources": [
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114105-higher-diploma-in-software-engineering/",
+      "digest": "cbdd593953c6c2931e7c58aca2d580485f30394ab5d1a5e001948d39f8cd1d55",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/admission-s6/application-procedures-s6-round-1-261105-270228/",
+      "digest": "77e5ba8f8547cf2a6ffcf6ecb120c44339fddaceb1f3612ddbee6ff6d4026362",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/admission-s6/",
+      "digest": "f5f9b0f0d5e12cf8acb1b4a8e58efde473d22c90371694f2cb03cf3d7976defe",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/e-flipbook/FTS6-Prospectus-2027/154/",
+      "digest": "b8005593cf1e36bb74fbcde44de06dc2f0c4d08d96b40167dd9ff52aecaaf809",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.jupas.edu.hk/tc/programme/cityuhk/JS1102/",
+      "digest": "d8b2570b42d4837294c5d3e7736bf0a78388310c693458741bec0e750912df5a",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.cityu.edu.hk/admo/interview-arrangements-local-jupas-applicants?field_tags=3",
+      "digest": null,
+      "lastSuccess": null,
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.jupas.edu.hk/tc/programme/hkbu/JS2940/",
+      "digest": "91fae64615e1cc7b6566485adb6042188bda36725b277ef1058938b50a872ef4",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://admissions.hkbu.edu.hk/admissions/hkdse.html",
+      "digest": "7faa897653bdb5be9b8c89f496517fac73b6acbcff49a5470c6ecdf8ffcfafad",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.jupas.edu.hk/tc/programme/hkbu/JS2950/",
+      "digest": "ce8dca37d7f4dd04ab4f6591b82fe084245db74dc7b0af87cdd000286bfc4d5d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://admissions.hkbu.edu.hk/programmes/transdisciplinary-individualised-pathway-programmes/bachelor-of-arts-science-and-technology-hons-in-individualised-major-year1.html",
+      "digest": "213602b4f5398b6212446c44ecf454e335c48d211695c81a624795ef19edd402",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114037-higher-diploma-in-real-estate-and-property-management/",
+      "digest": "d641b80ba640c3cadc3cc135d0c80498e993188d80c9e722eb822d6b6590b1f6",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114037j-higher-diploma-in-real-estate-and-property-management-medium-of-instruction-chinese-cantonese/",
+      "digest": "21e42d20d325910d5d22b9df20b1e6454cba27315aaa4383d567a7c5c0a2bc9d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114037k-higher-diploma-in-real-estate-and-property-management-medium-of-instruction-chinese-putonghua/",
+      "digest": "17832c5ad7641a1e59c61d45129d32f6ed25841ceadcfb2b644b4fca3d501778",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114044-higher-diploma-in-human-resources-and-talent-analytics/",
+      "digest": "a9f3a467a001c5900d2bfe68f139ecd8b759ff6a110af168216099c27ed387f6",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114048-higher-diploma-in-banking-and-financial-analysis/",
+      "digest": "a0a8bc210a3d241fa5e9228cce8e880efb39770d7a55adb86d4f648ef48d47ec",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114051-higher-diploma-in-artiste-and-cultural-management/",
+      "digest": "9f6fff0303bf80de6b0f2a9e4e758571b74318907b1236d6359811784b88bb1e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114054-higher-diploma-in-management-for-disciplined-services/",
+      "digest": "f060d4686e6b2329fece4e314b8da9ee53687b9add3a1906e26f14727b0a8c6b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114055k-higher-diploma-in-business-with-e-commerce-medium-of-instruction-chinese-putonghua/",
+      "digest": "2e616a9946f1f64493b8e5f13efccae55a95de077b37c194d0e3e371950f9e54",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114056-higher-diploma-in-aviation-and-logistics/",
+      "digest": "9f8e7441f130ac9b062f98568eb00c55059af39b305cc55af92757637c92d086",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114056k-higher-diploma-in-aviation-and-logistics-medium-of-instruction-chinese-putonghua/",
+      "digest": "e741970b65eafcf52f33f6d23f1e22cb93e00969c546bf0536d4b2840a2ab4d4",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114057-higher-diploma-in-aviation-inflight-and-passenger-services/",
+      "digest": "a1f46488b45cbf9916a03ec23ef2b7492e91db35aaebb20331f75a87d9b7ff95",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114058k-higher-diploma-in-aviation-services-and-transport-studies-medium-of-instruction-chinese-putonghua/",
+      "digest": "3efbf91a739bc7ca62d109dd9f3ab16cff028e4db4f5ece77d73b42dceaa5a42",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114059-higher-diploma-in-business-administration-and-management/",
+      "digest": "7672afc826f4476c9e616017fd9589c3aa1edcce7a808e5aa0f23651320ae5d6",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114062-higher-diploma-in-professional-accountancy/",
+      "digest": "709c7aa93cac6281cb52c2a12e22922c45ec2613682a50a3694490350bdb45e3",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114064-higher-diploma-in-retail-and-e-commerce-management/",
+      "digest": "328489815a81679ed383b6ae0e2f3b73ff667d4783b7bfdc1278c40f5c736bdb",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114065-higher-diploma-in-marketing-and-media-communications/",
+      "digest": "1f45924a5bfd2d930ae14592aeac1a1548dfdcdb6ad58cdc261cc60a3e402aa5",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "作品集"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114066-higher-diploma-in-public-relations-and-brand-media/",
+      "digest": "1029d43272f96ec50b754cf86ee4cfec5ef10204403c9c26210da91c72d23c73",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114107-higher-diploma-in-airport-operations-management/",
+      "digest": "7410ef8fc82650958eac329c74ebb408ad7f58885b5ba63e83066c3206a8a10c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ba114107k-higher-diploma-in-airport-operations-management-medium-of-instruction-chinese-putonghua/",
+      "digest": "c8c3cb3ffbebd766378e9d3639263736faaeb2eb160554566846193c2cac6f1f",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ce114301-higher-diploma-in-child-care-and-education/",
+      "digest": "1a79778be83d6948518c79fc729db370068515c636d0ebdcb6fb96776e983ab2",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ce114305-higher-diploma-in-special-child-care-and-inclusive-education/",
+      "digest": "7d5cff0203d20f9f17ae084f8080368e503b64bea869a03bcb43df485627dd57",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ce114308-higher-diploma-in-play-based-learning/",
+      "digest": "c04eba775ebc73cf64af55f9467b129fe009f84b00a6d0d357a3c534868e9a59",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ce114309-higher-diploma-in-health-and-social-care/",
+      "digest": "a29aa2e33a3f43d694d81a51e8b9afa5fa40bdc8e3e7326ac8f76a7864d991c4",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ce114310-higher-diploma-in-social-services-for-silver-market/",
+      "digest": "c223f1c75d25b2760264a06130572cab9ed07ef495cb995e786a5133c5404e61",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de110512-higher-diploma-in-architecture-interior-and-landscape-design-subject-group/",
+      "digest": "5926fa2164a56788b347e7238f8de0db29d02a711cd13f2e0db747c28eada795",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de110512k-higher-diploma-in-architecture-interior-and-landscape-design-subject-group-medium-of-instruction-chinese-putonghua-landscape-architecture-only/",
+      "digest": "56fa488bc9f33848013e5c0cbc631dbf6d23070444d2e2200155f1cfefa75207",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de110513-higher-diploma-in-product-furniture-and-jewellery-design-subject-group/",
+      "digest": "bc13289e32340a7985e2e8ff8cba98d05ff59e0bc1318eaa4c42a89eb2da720b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114101-higher-diploma-in-advertising-design/",
+      "digest": "fb7d1df467b223e5b2688fa2bd01dbeccfe43ca3bf9357de37aa99acb7b5c305",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114105-higher-diploma-in-visual-arts-and-culture/",
+      "digest": "6c9784c73900a9f45a0bbca38460af607ebef3905b254eec27cacacef4f26b6b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114110-higher-diploma-in-animation-and-visual-effects/",
+      "digest": "087c267391d036f968be8a73096d4138df70596e219fc8420d8fa3d8a27842ea",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114111-higher-diploma-in-film-television-and-photography/",
+      "digest": "d32df7e48a66074563b0c418e25a1db18961d705f7c0d15c89ed6c728d7afb42",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114112-higher-diploma-in-illustration/",
+      "digest": "a14b62735a6309b6776f9fceddd6682e36f996827c8ca854616734975feb4b5e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114113-higher-diploma-in-user-experience-design/",
+      "digest": "d7949f677aab8254663529a61bfe25bd3af671ea5440372984d6eb322c8cfbb8",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114116-higher-diploma-in-visual-communication-design/",
+      "digest": "9ee2b02f64f1959b0bd2ed7db4b5a3e4dd3eb2fd42dc00e201a943ec02e43bb3",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114202-higher-diploma-in-music-production/",
+      "digest": "264708c46598af2a2f74a9f677e71e0a1c0f264259cffffa2f1007bc2e964327",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114203-higher-diploma-in-digital-media-production/",
+      "digest": "44b366e8bb40a40a1f43c0ee9cd90d93e2087b8e3112df2753e9a36c2b255d56",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "作品集"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114303-higher-diploma-in-fashion-image-design/",
+      "digest": "5dc783f4869795ed44ec2bd36b91ab94a93a9e4d7a0b61fb1c25e59eaa4729a4",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "作品集"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114305-higher-diploma-in-fashion-media-design/",
+      "digest": "fb714f3934a101edf01cc6488522704608abedf18edd3f72e176f06a5bb21524",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114306-higher-diploma-in-costume-design-for-performance/",
+      "digest": "161174ac74b6f3950de4ba04021813f87ceaaa932dcae716072048cc914f2689",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114308-higher-diploma-in-fashion-design/",
+      "digest": "651e66dee3d8cd7701d2411b87b1a20ccc744dd95e94b5bcc098d64bc21a2e19",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114309-higher-diploma-in-digital-fashion-branding-and-buying/",
+      "digest": "9f3d0902ed456011612c370a24a6b18d61404cc7bad5047894df0e6c689c039a",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/de114511-higher-diploma-in-design-for-event-exhibition-and-performance/",
+      "digest": "4b53bd417bbd4c5a49665d4a567b97111645dbe37885b07d32ca8024bb4435a6",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "作品集"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114101-higher-diploma-in-civil-engineering/",
+      "digest": "6d0f2b4ba45d414bb45f340150885f9f2a9686933ac545705984de600dfa2e54",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114105-higher-diploma-in-building-studies/",
+      "digest": "c909f149ac3217debfff4daeab76f096857887c4d0adf7116e6679c5d0eacffb",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114111-higher-diploma-in-surveying/",
+      "digest": "fd3f205ac4621d6d1e2ab504c5c5f1b4bc52f3c0f195a010f88a123d27eb5f97",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114128-higher-diploma-in-architectural-studies/",
+      "digest": "9d48620234231086f1d7dea5fabd645f526f5ee561701b8cbc06ea907e363c50",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114142-higher-diploma-in-architectural-technology-and-design/",
+      "digest": "284e0e55f13610042e1a43f8355b7c50f4fb009645626b34533ac07c6550d023",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114142k-higher-diploma-in-architectural-technology-and-design-medium-of-instruction-chinese-putonghua/",
+      "digest": "c05d8e90f3a39dbbd63831eaf76ec1337febcac5d0a81aa5edd118e88d1ba195",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114143-higher-diploma-in-geospatial-science-and-land-surveying/",
+      "digest": "9069c69bfa8fc62740b5318c471997d569c5adf7338ed9afc50db8007bb0883c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114401-higher-diploma-in-electrical-engineering/",
+      "digest": "8a72f9ddae85347050457ad383c21696350ef2ff918bc76465a8a657b2f4e987",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114403-higher-diploma-in-computer-and-electronic-engineering/",
+      "digest": "adc043e481f8661dd05fab7bf1a07a2c73bf2b3555229f508e997485fc24355a",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114405-higher-diploma-in-computer-and-data-engineering/",
+      "digest": "a1725df3461d0481d0da47042a7867fb1c7d803d0bb5222afff80b17a7b407dd",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114701-higher-diploma-in-mechanical-engineering/",
+      "digest": "e3061e1f9b3d6e6aabd0ac44a089f3c7f3820a14560571c7fe237348b726653b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114702-higher-diploma-in-building-services-engineering/",
+      "digest": "aa2aff0ed9f9ede49e30e7793f4fac1a180662352eac5062f2688fc43348e0ba",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114704-higher-diploma-in-aircraft-maintenance-engineering/",
+      "digest": "6803ee81631633346bb58373bcf081580b04935b80c9b42360045db215e4fe45",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114705-higher-diploma-in-automotive-engineering/",
+      "digest": "711a691447c755516c8f997a958dce51294c0919eb3f36bf0222df9e2cd48899",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114712-higher-diploma-in-maritime-studies/",
+      "digest": "2aac88f6672d6cead6f653e93fdae39be2b4536ba8db664011f0785969163c47",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "筆試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114728-higher-diploma-in-artificial-intelligence-and-robotics/",
+      "digest": "355295bc52df7bede706a3d251db351481fe7e65a87f1b0a3dcf57cc9b9701c3",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/eg114738-higher-diploma-in-aviation-systems-and-operations/",
+      "digest": "94f2d51e844984572e4ea81c4f794bbb5643b308c575169c1c1d1346fc65141b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as110114-higher-diploma-in-sustainability-and-environmental-management-subject-group/",
+      "digest": "79b0c1cf68f55bc948624f5c63aa997ce7381225dac9656000049f60646dbbbf",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114103-higher-diploma-in-analytical-science/",
+      "digest": "7d7a9ae3c298f40d12476e804f3cdcdfb9b24b512e5bc048a78a98a352c1e55f",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114104-higher-diploma-in-biotechnology/",
+      "digest": "73a9285ab4205996e7a52c984a8166e203225d45d4458352845c45a3768e05fb",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114109-higher-diploma-in-conservation-and-tree-management/",
+      "digest": "1f1efe44ee58b771c4e0557b38ed5ec727563be035589cf668f005b5c8609bdb",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114109j-higher-diploma-in-conservation-and-tree-management-medium-of-instruction-chinese-cantonese/",
+      "digest": "725bc464823edb6fe4b7b647cdd0957ba59ad1d93e4a9f1a3ace308b87c05e39",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114111-higher-diploma-in-occupational-safety-and-emergency-operations/",
+      "digest": "84587d032bf9eb83d46a206c64d704d2fff77ff5ed791f9e993d29c2947ffe41",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114113-higher-diploma-in-pet-care-and-wellness/",
+      "digest": "6150b6b3f44f7f042f9c17937adfafcf76236084e2dec803ae758f0a66bc10ec",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114202-higher-diploma-in-pharmaceutical-science/",
+      "digest": "421489525d174f070daad3c4cbc546f2388fdd1921464506bc5c7b9ea845de2c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114204-higher-diploma-in-health-studies/",
+      "digest": "123d6c8ade51b55d6d270e8d6326a3517bf204485a1f8d6e2692452d27093d8e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114205-higher-diploma-in-biomedical-science/",
+      "digest": "243c73ecc82ba226667902572cde2e31bf802caf7d986b583fd8984927e6b1fa",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114206-higher-diploma-in-rehabilitation-services/",
+      "digest": "c3da4cb332b09b3e40e3eae7f8ad0fa8915925075ad7daa943491bc2db5e1257",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114206j-higher-diploma-in-rehabilitation-services-medium-of-instruction-chinese-cantonese/",
+      "digest": "6d9595752d21f1e6c15cc8d0cbb5b62e011dc73c11b8dd67c746a2e44492f69f",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114208-higher-diploma-in-applied-nutritional-studies/",
+      "digest": "c6cc85beb30ae0547cb09415b93404585b6f5093b51b2d19c5b479c3e8317706",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114210-higher-diploma-in-medical-centre-operations/",
+      "digest": "7cf4adc81b8a1dc4a76a9b59aa6bccb1e7f67fa8bfecd100019d247d25857375",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114211-higher-diploma-in-beauty-and-personal-care-products/",
+      "digest": "1fd6a81b61a0569a682a4bf6601a39bc5ae18ee1938b538eb46282a6034bf8dd",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114213-higher-diploma-in-food-technology-and-safety/",
+      "digest": "2245cb129b76236e9e49646014c8b5aa0336945294712f5579231a85d9ef7b29",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114216-higher-diploma-in-dispensing-studies/",
+      "digest": "39f78050d42ba664e08697cc4c6758a453488d792a8618d997b5f20763f6ea04",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114217-higher-diploma-in-fitness-and-exercise-nutrition/",
+      "digest": "ae329193e0df4e54f89acacba6791c7595d71c998d6850c9c9268ada37156e80",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/as114219j-higher-diploma-in-chinese-medicine-professional-and-operation-medium-of-instruction-chinese-cantonese/",
+      "digest": "001715e115ea86111e9a7bfb4e3f5ce1c42b3db6fc1696fa6e7453dab51e2176",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114061-higher-diploma-in-event-marketing-and-business-promotion/",
+      "digest": "ad2b1888b95ee7f9f225022ccc63b02233f1c345371c355f5cf9b453565b1f1b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114061k-higher-diploma-in-event-marketing-and-business-promotion-medium-of-instruction-chinese-putonghua/",
+      "digest": "2c9c10ee8ce44b4eb0bd12af8b2f79e1e79f63fbe9491c3b9f26070425e67fb9",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114112-higher-diploma-in-tourism-and-mega-event-management/",
+      "digest": "efca070be4682d5d52b3550b85a6d1b686d54211d242cadc9040904de1d3675d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114113-higher-diploma-in-leisure-and-recreation-management/",
+      "digest": "78a57e0d27732dc36cc8f55db1d2ea4891f876b946c0512cd009ee0d17b287d5",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114118-higher-diploma-in-international-hospitality-and-tourism-management/",
+      "digest": "f0af24f3b1e4f3a449d6780e8b4b47ea557dbfbfba1c1d80bb0d1081cb9a87b2",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114118k-higher-diploma-in-international-hospitality-and-tourism-management-medium-of-instruction-chinese-putonghua/",
+      "digest": "faac662bc1a692f48982ce92390bfc3ad7a9628fb67eeac3d70c95e8957c2514",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114119-higher-diploma-in-global-hotel-management/",
+      "digest": "6b29f6f828c225b9f2b32444b77454efe5f5c19f011196e3f7a93b3891cbcf86",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114281-higher-diploma-in-international-wine-and-beverage-management/",
+      "digest": "196d905f70618c2a711f13779aa714ea5f2e79b4ad025f26d6c8adf07faec0fd",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114300-higher-diploma-in-baking-and-pastry-arts/",
+      "digest": "0fd2045727c41d604d50214b9e32d385702f5a1cf1a4bf6f775b28dac4e75d93",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114360-higher-diploma-in-culinary-arts-international-cuisine-classic-european-cuisine-stream/",
+      "digest": "6a145f78df25184dbcb00f101c57b4dc76c500a8f45505e1d1f18bd15df45fcb",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114360j-higher-diploma-in-culinary-arts-medium-of-instruction-chinese-cantonese-chinese-cuisine-stream-only/",
+      "digest": "68d8f1b3a2c4319305d44889e4531471885d1c42e600951b070e6807839e5bed",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ht114360k-higher-diploma-in-culinary-arts-medium-of-instruction-chinese-putonghua-international-cuisine-stream-only/",
+      "digest": "9550be23c568aa366678a79eac8ada951caad1c0ef9a0a0245887ce7eec789c8",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114103-higher-diploma-in-telecommunications-and-networking/",
+      "digest": "d7c298b3a9365e17b50fc1fb29aa51b3cfb4bd4cf5064427f10ba7e237fc3c32",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114105k-higher-diploma-in-software-engineering-medium-of-instruction-chinese-putonghua/",
+      "digest": "160bbcf11f508329142299b928a60829ce0c993c06d32046a207493154cb6f44",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114107-higher-diploma-in-game-software-development/",
+      "digest": "a951b1ff97e7e147146881b08e6fdfc7f694f971b492ef83c2eb72ce9ec1ce95",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114115-higher-diploma-in-cloud-and-data-centre-administration/",
+      "digest": "f7448db673527a25b2254583441955e1be69a75f3a57f3848347a9052c4e0d0e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114118-higher-diploma-in-ai-and-mobile-applications-development/",
+      "digest": "f9359c175063c4c71c5ba6394f42a2f99b22353b52653eb87c1afea1b423b902",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114122-higher-diploma-in-cybersecurity/",
+      "digest": "300127a48b9b7d3b9cf76e4a72138fe26fcc6a17dddcc8334f8721579fc59f5c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114122j-higher-diploma-in-cybersecurity-medium-of-instruction-chinese-cantonese/",
+      "digest": "72f4315c98bf2b94682b535480ae6dab5841a0c7b8fa329197c03cbc62c8ca65",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114124-higher-diploma-in-ai-and-smart-technology/",
+      "digest": "27b93c84cfce4bb1013d64561aad043aa12d195c81bbed8e14060b4eb7d102aa",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114126-higher-diploma-in-data-science-and-ai/",
+      "digest": "82cdcd398fd2626bf38d7b441f9e3bd6c339671656ee4ff0357748026b995ea9",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114127-higher-diploma-in-applied-ai/",
+      "digest": "eae2adc6c09332d977dcab21185bda12e378dcfe58e1da4849f413fd6cc8eadd",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114206-higher-diploma-in-games-and-animation/",
+      "digest": "2bc0e59af38414a2341744a476a1fe04dbd860e8a610f51def497acf5c59d95d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114206k-higher-diploma-in-games-and-animation-medium-of-instruction-chinese-putonghua/",
+      "digest": "a27aa0a94aea3829f1fe0619454544f56235e52c02094c9c79ff17da42bd8f41",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114214-higher-diploma-in-digital-media-technology/",
+      "digest": "54fe446934b92fc0f02b5e35c83c484ea4d6dec20216ad3ddff991b2ed34d0f4",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114214k-higher-diploma-in-digital-media-technology-medium-of-instruction-chinese-putonghua/",
+      "digest": "12602ed1709af1409fa0bde896fac6f14a61e448ea6fa6602eb8dae05fafb20d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114216-higher-diploma-in-mega-event-entertainment-technology/",
+      "digest": "deb5a0737804cd6462dce36738a59f9f9fd842d02e078675f71955eabec4bc5b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/it114216j-higher-diploma-in-mega-event-entertainment-technology-medium-of-instruction-chinese-cantonese/",
+      "digest": "a56fd7eb923ec712edf831a5c6c05a8760addff91707f469abe899627b30c763",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-construction-environment-and-engineering/bachelor-of-engineering-honours-aircraft-engineering/",
+      "digest": "070801c6b43f6e1f557b27db5e1a76ea66ee4291bb47de2ce8038168cd43ad3c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/st125104-bachelor-of-engineering-honours-in-aircraft-engineering/",
+      "digest": "18b43965dc2aeef31494039b0fc95e0f741199f706b2e98333e7af3a89d7db72",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/admission/general-entrance-requirements-year-1-entry/",
+      "digest": "c4e67bbee33b58c1ef2398eaeeddfd453ed7f7136df79e4928fa6e9fa20bfdab",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-construction-environment-and-engineering/bachelor-of-engineering-honours-electric-vehicle-design-technology/",
+      "digest": "ecd404404558cb2b271fd5296b81b406f2959c4709e2c12181d7d25f8ff637c2",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/st125111k-bachelor-of-engineering-honours-in-electric-vehicle-design-and-technology-medium-of-instruction-chinese-putonghua/",
+      "digest": "0cdbc3c44e1742048682480eb88e0d3518a3722ee2c011ea87c4d166698f2c7e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-construction-environment-and-engineering/bachelor-of-science-honours-green-engineering-and-sustainability/",
+      "digest": "d7345c9d1c09cc9118dd9663fadb9ff977ffcaa9d99773de7d62b046c136157b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/st125206-bachelor-of-science-honours-in-green-engineering-and-sustainability/",
+      "digest": "b716b729adbecbf0672cd09452a88830c0f46c4b47279595a59443fd2f6bcfee",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-design-and-architecture/bachelor-of-science-honours-in-global-logistics-technology/",
+      "digest": "302e0f2789c5843b955b2f80beedc9785f9ff31768eb2d4083015730219f9ba1",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ds125115-bachelor-of-science-honours-in-global-logistics-technology/",
+      "digest": "6cdd9fcb0db81ce1d852ae56da225a7fb63d11c82179a6b411b14cb44526e531",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-digital-innovation-and-technology/bachelor-of-science-honours-in-multimedia-technology-and-innovation/",
+      "digest": "7f00e0364c43fa30532f1880d2561150247eaa93675754f55d5c2d286bccf7ac",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ds125108-bachelor-of-science-honours-in-multimedia-technology-and-innovation/",
+      "digest": "c12f1fda6ad5572b76c99a22ff469e2a21c3f9548cf9dfa16cfab013cb9f8dc9",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-digital-innovation-and-technology/bachelor-of-science-honours-information-and-communications-technology/",
+      "digest": "e88107eea9b20070f8fd7865c2d740b669dddb95c47666412629d924cb38bfaf",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ds125109-bachelor-of-science-honours-in-information-and-communications-technology/",
+      "digest": "fb29d5789b5213dce93aef6a754aa8f53791de4e76a067b4ee5f8fd3c2f8e2df",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-digital-innovation-and-technology/bachelor-of-arts-honours-music-technology/",
+      "digest": "2eb339cfb1518c3c2ee13c6acb87a27fb0ad18e05816958ddd4a91529f98f769",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ds125113k-bachelor-of-arts-honours-in-music-technology-medium-of-instruction-chinese-putonghua/",
+      "digest": "d6adbfc5c7789765db0262132b86fbcdffa45a94d8e597d127d0744abc09de00",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-digital-innovation-and-technology/bachelor-of-science-honours-in-artificial-intelligence-and-enterprise-management/",
+      "digest": "c8ddcc751d92ca9162654e863620d4296f30840a23189c0431d52f4cb0441cfe",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/ds125116-bachelor-of-science-honours-in-artificial-intelligence-and-enterprise-management/",
+      "digest": "607b6cbfbe9c141a134f76520e7058810f33854bd09e32030b0a50797545cbf1",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-food-and-health-sciences/bachelor-of-science-honours-chinese-medicinal-pharmacy/",
+      "digest": "5c5f9897a121690c5e39a8c9b206abe678057f59be1ee4e4cc3d4713eb972a28",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/st125204-bachelor-of-science-honours-in-chinese-medicinal-pharmacy/",
+      "digest": "16785e8d35ad1e10c059e264e8aaea0a1dfd71229887a7d663b0adb0f06ae2b9",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-food-and-health-sciences/bachelor-of-science-honours-in-nutrition-and-healthcare-management/",
+      "digest": "a6b72015b6568be7485586b7e6b9161df5f7f312dad0bd0d8e4d7dfad09bd26c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/st125205-bachelor-of-science-honours-in-nutrition-and-healthcare-management/",
+      "digest": "2f8b20f6a838a9a91ec4ec55bcc5699649b307acddfecfc618c006c663783836",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/tc/departments/department-of-food-and-health-sciences/bachelor-of-science-honours-chinese-medicinal-pharmacy-cantonese/",
+      "digest": "ec44fee0f453f0e6a39a0ae5dd9aea199738b7198a92da29e009590801fc7440",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/st125207j-bachelor-of-science-honours-in-chinese-medicinal-pharmacy-medium-of-instruction-chinese-cantonese/",
+      "digest": "f0c0df5fcdb1aa0b2b3f4ea1c9a315b792b103f07c1e525c4b66a5e6a26d0bf5",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-hospitality-and-business-management/bachelor-of-arts-honours-hotel-operations-management/",
+      "digest": "ff2d3e0a76dc85c3f63433d7f005e4957ecbea02e00d426d06bcac042a042d88",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/mh125104-bachelor-of-arts-honours-in-hotel-operations-management/",
+      "digest": "db6c6a127f4f9d825e5756b124b23786d4650195af62ffd1a43c1d9a1253a8f4",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-hospitality-and-business-management/bachelor-of-arts-honours-public-relations-and-international-events-management/",
+      "digest": "023cf7e765db146fc068cef4eea1db8d26486e592b3f14ae6b25efd1a045f46c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/mh125108-bachelor-of-arts-honours-in-public-relations-and-international-events-management/",
+      "digest": "78dc1a989d17f51e35c6f9827b2a819d1cdfa20b2f7aa6f0076a32e550e5bbb0",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/sc/departments/department-of-hospitality-and-business-management/%E9%85%92%E5%BA%97%E8%90%A5%E8%BF%90%E7%AE%A1%E7%90%86-%E8%8D%A3%E8%AA%89%E6%96%87%E5%AD%A6%E5%A3%AB/",
+      "digest": "838131c4892af532bfb3763c16ebbf1a4e08dfe4db47fad6de9c39283a20c6f9",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/mh125109k-bachelor-of-arts-honours-in-hotel-operations-management-medium-of-instruction-chinese-putonghua/",
+      "digest": "170cedbe275965055c6f80bb9047543be3f83a81e2157de27d2d1a73474ede66",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://thei.edu.hk/departments/department-of-hospitality-and-business-management/%E5%85%AC%E5%85%B1%E5%85%B3%E7%B3%BB%E5%8F%8A%E5%9B%BD%E9%99%85%E9%A1%B9%E7%9B%AE%E7%AE%A1%E7%90%86-%E8%8D%A3%E8%AA%89%E6%96%87%E5%AD%A6%E5%A3%AB/",
+      "digest": "9378a304c2d24d55c1cf81e699852f905325420b0c3ffeca3af9f30925d54b9e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.vtc.edu.hk/admission/tc/programme/mh125110k-bachelor-of-arts-honours-in-public-relations-and-international-events-management-medium-of-instruction-chinese-putonghua/",
+      "digest": "7e20444e5d84411ac69f970e73b63d435db3803f339e471b7b3d38ee259d52d2",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkcc-polyu.edu.hk/filemanager/tc/content_91/PolyU%20HKCC%20Guide%20to%20Enrolment%202027-28.pdf",
+      "digest": "74d599cb2dddd9381857e5ed55d26bcbf461d3699d3ba55f121ebfa3a41be6b4",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "PDF"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/higher-diploma-health-sciences",
+      "digest": "fa57eee7c072d132ac767d9ddbef3b1ca07cb95616802465b7367af7d510384e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/admissions/associate-degree-higher-diploma-programme-admissions",
+      "digest": "71c5f4c0948998f34bc6c8a427c049126a4dc33447228cee38a94ad49d1fa882",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/higher-diploma-nutrition-and-food-management",
+      "digest": "e71a1a9da62483cef9c47921c70835244cf3ee345876ddd8b722ea84cbb41d32",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/higher-diploma-accounting",
+      "digest": "2640106552c25463eb339ba32b3b171e62d855cd49cf2541a171b8bfb2d0deb8",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/higher-diploma-tourism-and-hospitality-management",
+      "digest": "f17402d73df8c62ef2e09efe81cc24a04a4ba8acf0cb427ae9098cd496d54f07",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/higher-diploma-art-tech-design",
+      "digest": "44539d50ec34aadffc24f273e0d4be1ce60cd45fdd0197bdc9dd758b24ef3907",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-science-environmental-conservation-studies",
+      "digest": "742dd1262ba024c302e6ce5253c4f4abab08b04c8f9556f5bfc92b5531c06e96",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-science-geography-and-resources-management",
+      "digest": "7bdabb69774cc7fcea7330384657d1898a0787151e8727221487e0bf725d2af1",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-science-life-science",
+      "digest": "d1e526e5a98498cfa991b9e0fdb81986d71e5deea9733573ead44d2c9fa682af",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-arts-chinese-professional-purposes",
+      "digest": "17a8f0c02d802bbe8920017b2d79ac2fe91e8516008edbb0fd4ba49bfe2e512d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-arts-cultural-studies",
+      "digest": "29b086bed4fcd53113686084118c3e0248ff813b0a8b4d6ee669a2ec5471ee64",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-arts-professional-communication-and-english-studies",
+      "digest": "92adb469cfe35def18a2d0ad7b58e29e006ee1e0a98ef159d11190aff695b609",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-business-business-administration",
+      "digest": "5cef184049e65793773627688c404dc43659d0d70567f4552b85e94b6df5577d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-business-financial-management",
+      "digest": "4bc637c091bfb5e6667c3ecedbdd0de443977a6446bbbc2c85d1049fa5dd21d0",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-business-marketing",
+      "digest": "a5b638519207e71e95f4f66c0027938c1a5fb8f7a429ca46572a3138428b95a2",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-communication-creative-communication",
+      "digest": "1f585ab02f9e079fba6fbf732aa1de6ea623b9099b5ce28d7949b74d87ee13e0",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-communication-creative-digital-media-design",
+      "digest": "15b45ea03b647aaa8f3c4b92ba946e2f65ab0513482c2613e0a14f2909c7abbc",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-communication-film-television-and-digital-media-studies",
+      "digest": "79e18da289c3b5abcbdeee988defbc9d52e5ee16ae5fb8a1f4957af5bf258f55",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-communication-media-communication",
+      "digest": "f96ae1f259c8abd0e1f1145d8c45d1bd53ad93fdbcb65d4a678aaa0b19c3493c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-communication-news-and-cultural-communications",
+      "digest": "9b2d78446c3b3c9777bfd0dba05149950751ba467e6655790f36b5de1d11269e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-social-sciences-history-and-hong-kong-studies",
+      "digest": "1c6ac2454f9e4137cc6990b24898e078757067f8500ff6906e1056c82690165b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-social-sciences-practical-philosophy",
+      "digest": "cc373dffcc92b6530725e605e7ee9b4139a598b6829abe40a46fb267db10c79d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-social-sciences-psychology",
+      "digest": "9da23472c82e30e8a6304aba32c246d2d7a2e3a48ca8e4910d07774c8312eb05",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-social-sciences-society-and-wellness-studies",
+      "digest": "456b451aae71935f7aee3bfca0f366de5ac76ef8d839f1ac39a14cbde69febd7",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkbucie.edu.hk/tc/programmes/associate-social-sciences-sociology-and-digital-society",
+      "digest": "5bc106a35872d9d3dfb7e049706a28ed055b2268158b2820a219e8436b6802fd",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www2.hkuspace.hku.hk/cc/cht/admission/application-procedures/",
+      "digest": "56fba9bc392a0ceb27af6d09a2604b11f3fa0cf6b9f9e1edea64314e18d94cb0",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www2.hkuspace.hku.hk/cc/cht/admission/tuition-fee-and-other-fees",
+      "digest": "659e0423da7f309f4f489a079fbb8e37e024cbe6ed267ba8882f6ab93b023f21",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://scs-hd.scs.cuhk.edu.hk/tc/programmes/languages-history/index.html",
+      "digest": "5dd906bade8ad138a877f2e1989730f6d451051f14e11cd8f4a5f7bcbf4b64db",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.scs.cuhk.edu.hk/cuscs/commfiles/HDP.pdf",
+      "digest": "5c6175b3e3d35b4390b1dc5f467ba8a49d9742c55bea18417acfef914d9e5d1a",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "PDF"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/s-21538/",
+      "digest": "90cfdbe635efe0ddc1bba58b88069e86913fc792b57d4ebb4840f35ebccc99ad",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21547/s-21564/",
+      "digest": "efbbf8f1461cf0e211e5b099e0e185a99c3b209da74ff1e2061afdc115fff89c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21547/s-21552/",
+      "digest": "7e407805d3eeb451d9d9c08b501a15a5f769f9954088efbd88bf43a986ae5166",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21547/s-21559/",
+      "digest": "05c29f331e61d8adbde455c1ad382fd764fff975492ccbf663489f80cd6cb35f",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21547/s-21562/",
+      "digest": "cd9a8dee4612a34633011e7f5916d943a082e8abba6583713fe9faf641e2f98b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21582/s-21992/",
+      "digest": "ccd0f540928988d54f8f03eec1e20ce58a1165cff8a429cfb90a6f188da08569",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21582/s-21993/",
+      "digest": "a7749b174d5fb69f195aa8de0612499a9754eb3537c7d5cf275691fc9e2f7753",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21567/s-21995/",
+      "digest": "20cce21f77660c01942488651ff02a8880b1aa6decb35ee393093f00385a2b3e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21567/s-21994/",
+      "digest": "753d82c507da0bd1905b59476485f33dbbac8ffa8974538c276c13685208b7d6",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21595/s-21597/",
+      "digest": "7c337937c17025290362a295a5e0944f337c2279d811a6e4251bfbab23ace908",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21614/s-21981/",
+      "digest": "cd4aa47271af8e2864685feb83b3bfad22d9e02a041d95f052e3789c45cdd5fd",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21603/s-21975/",
+      "digest": "8f9b119f94ea7f81c1880d863b7b4dd0ca85837a4d9a4410f5125a31f28edada",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21603/s-21976/",
+      "digest": "0dc2fb2aa0be7bc49b218d0b229f165a00e236dadb0f73ba37b92b0e1d8ed076",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21595/s-21977/",
+      "digest": "b9a1ca8a4821479abace198be4515d66b3c568624b4d0b1d684a4dd55799b17c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21595/s-23259/",
+      "digest": "896a5a3852989a2208650a0bdb45028309c84e9b4a8ef14149c6e49c1e5b8cf5",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21600/s-22566/",
+      "digest": "d34eacfccff5efff0bce93461c5a20241ae05dd73f5a7685348ed8b8a85deb07",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21614/s-23177/",
+      "digest": "2074dc1ff44144f368fcf88e8efa08ea2431cb4e143db3776407e5147f301000",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21614/s-23178/",
+      "digest": "2684d11e7de927530e6011c87288820f477b8f85cec3d8449842a499caf9619c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21620/s-21623/",
+      "digest": "5e9fee4ea7763d51276b7b97c556749bba35051a25b6ede3f66b76830c3b2022",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21620/s-21581/",
+      "digest": "5e9264c9fd18340b7b748632b89be6dbea196ba602d4ca03c7a4853b91db320d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21595/s-21979/",
+      "digest": "2c1bed844b77c3555e4e5dee0fd1c7706f0bcd23c3d200f0b5f268b0360cd781",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21620/s-22849/",
+      "digest": "c7473c2c0a9d9ae10cad508572d910c5754da96d7b4120889208acd280f4029b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21547/s-21565/",
+      "digest": "3747cb40657fb332440e1e4b06898d2a6386741f25420414216f8d62ddaefdc7",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/study-at-uowchk/admission-requirements/",
+      "digest": "9cdf32585d650523af2d29c98de224dbe4b46b43a932de801654f0f93af670a1",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21547/s-21557/",
+      "digest": "c3a0402149e2b563df7ce0e95c11650def08342a314cd1c8f1e51288d1c8800b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/study-at-uowchk/find-programmes/programmes-by-study-area/languages-and-communication/bachelor-of-arts-honours-in-chinese-language-literature-and-communication/",
+      "digest": "67b29a2fa7df4b5a883825fffd5495d7b2f310291fefb909144a5cc5ff8d366f",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21582/s-21991/",
+      "digest": "1c1402fe1e6bf50a98efc3ec8ef565b202d839e3dc7ff878186d9a55b4768c63",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/study-at-uowchk/find-programmes/programmes-by-study-area/accountancy-and-finance/bachelor-of-business-administration-honours-in-finance/",
+      "digest": "84a3b07430fb7dde17273bbd7bf80d965df42e9c1972b72a088d64017768991a",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://www.uowchk.edu.hk/s-21476/s-21868/find-programmes/s-21546/s-21620/s-22786/",
+      "digest": "b158c1f7509932b0cd0aa22e8204b4c52ab4cf6dd651ad27fd7c3e0e157702a1",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.gcc.edu.hk/application-procedure/",
+      "digest": "ff8e9dd973b7685a5c3cf57861b1804f4edc91ecf9015adcda0571d7b1734dfd",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.hkct.edu.hk/en/programmes/design-and-media-production/Bachelor-Degree-graphic-design",
+      "digest": "2d9b193aa2dc84de7993cb682ed0b1c557bda63088b1667702c5ada0feeb4743",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://www.hkct.edu.hk/tc/admission/application",
+      "digest": "0aaf45af6bf6e01f127b94c9275f9d7b3ed27b8868682a8407365715e7cafd1e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://uao.hksyu.edu/zh/application/FAQ",
+      "digest": "ef713d7b88b748e4999d2681051a60952e272e057bf209b17aa99bcb0e7ae7c9",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://uao.hksyu.edu/zh/student-admission/local",
+      "digest": "4ff5fa080392ec3524a21de0262504802848794d1334be52c269b83658891d9e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://scs-hd.scs.cuhk.edu.hk/tc/admission/local-applicants/index.html",
+      "digest": "ad1568993ba9b264a8ed2ca27358f055c5d1c8b32a78624bdf5d996917131a96",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://admission.hsu.edu.hk/undergraduate-admissions/year-1-entry/hkdse-self-financing/assessment/",
+      "digest": "15dc997676826e631400b233111a93c6ee4650030a48c38b5bb675f49eb41109",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://ic.hkuspace.hku.hk/apply/",
+      "digest": "e3ec615e3fa645ccf07ac81c75d9c1d5e302078f3fe584374920ec47efe5ffc4",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.twc.edu.hk/en/Administration_Units/reg/our_service/prospective_students/application_procedure",
+      "digest": "bd5c4a97c771bb054c6e7d0fad8b5efc2d13b8d01795ea5875eabb0d9bc21116",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.chuhai.edu.hk/%E9%A6%99%E6%B8%AF%E4%B8%AD%E5%AD%B8%E6%96%87%E6%86%91-0",
+      "digest": "4ec97dab84780b5280f2984019651b3aafe9f1264a5dd0d1117feba706ca73d5",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.chuhai.edu.hk/%E6%A6%AE%E8%AD%BD%E5%AD%B8%E5%A3%AB%E5%AD%B8%E4%BD%8D",
+      "digest": "e74f58fc6728db36d33dc91b77c07d18c4e2f3f88e6655cfcbdfa313bac105f2",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkmu.edu.hk/lipace/tc/important-dates-for-application-diploma-sub-degree-programmes/",
+      "digest": null,
+      "lastSuccess": null,
+      "excerpt": ""
+    },
+    {
+      "url": "https://speed-polyu.edu.hk/tc/faqs",
+      "digest": "ad6aa91b0de47480ab3c79f5276cdc0dddea96f5f4ea69fd73e354d4a675d671",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.sfu.edu.hk/tc/admission/admission/sub-degree/index.html",
+      "digest": "ce317d30cca8faa98df99c611ae2ccf856cf7a50ecd1102cf620081ff3f69b1a",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://sfu.edu.hk/tc/admission/admission/index.html",
+      "digest": "83b7cbdc5c1ca03ef179049e2257875ec63ca426fc0e345ef5cdef37bd23f91a",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.hkct.edu.hk/tc/programmes/languages-and-communication/higher-diploma-korean-corporate-communication",
+      "digest": "c5a231bc985cb4bab4a95ec27d0202ba08cee1f90545498886a4217820bf3681",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.hkac.edu/hd-in-health-and-rehabilitation",
+      "digest": "27c8e0322eb5a3e2a15294620cd0083217f0f5770a0486552abf310855c2bbe2",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://wbb.hkust.edu.hk/admissions.html",
+      "digest": "da30d168e3a6dd73bf00ebca965ad6eddab55e9c25225421c491c520b76eaba7",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://prog-crs.hkust.edu.hk/ugprog/2026-27/WBB",
+      "digest": "6f132d525da06201da09048f584ec7e94096f428bfa4183bef50de56fa169821",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.ln.edu.hk/cht/orm/rim-sf/admission",
+      "digest": "a397c96ca592b6855cfa218d2bf9ff623e5b8e3d02a1cbeb043f847433036b3c",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.hkit.edu.hk/en/admission/",
+      "digest": "b097c60d016dd0f18961985d2326cc927568f17309c181916063cbd67eb860ff",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://sfu.edu.hk/en/admission/admission/download-additional-information-sheet/index.html",
+      "digest": "bbe05cbf4f19a2781aa4b6329b025e7f341e78882017f4187c27738b03fe5511",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://coc.cymca.edu.hk/portfolio-posts/%E7%A4%BE%E6%9C%83%E5%B7%A5%E4%BD%9C%E9%AB%98%E7%B4%9A%E6%96%87%E6%86%91-%E5%85%A8%E6%97%A5%E5%88%B6/",
+      "digest": "83bd56bd12ca462b8e9a83ec2f6cc797e1842083326c3599a73eb1b723d16e5f",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://www.hkas.edu.hk/wp-content/uploads/HDFA-Catalogue-2025.pdf",
+      "digest": "cc5c7f027977336a200edd6e0119a395c6ee993910d92c608b259329a6d708b9",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "PDF"
+    },
+    {
+      "url": "https://www.sce.hkbu.edu.hk/tc/programme/higher-diploma-in-data-science/",
+      "digest": "23e168971578af80b7951fe920eb324ec4be27dae1733603a0dff20d4226af83",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.twc.edu.hk/tc/Programmes/beece/faq_and_other_information",
+      "digest": "5a0348081293592b233415bf94af93c83fa298f59444348cf8283ccd4960ec08",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.twc.edu.hk/tc/Programmes/hdece/faq_and_other_information",
+      "digest": "54c7bae544b6fb0d994a155f4f57991fe6bd3519f94f1d8c2f5096d434fecdd5",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.twc.edu.hk/tc/Programmes/bssap/faq_and_other_information",
+      "digest": "4a653c27bfa9efb32b1e0559e9f5ad7b3f42b643d1bcfc2a6d0e7bc0b6018340",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.hkct.edu.hk/index.php/tc/programmes/humanities-and-social-sciences/higher-diploma-social-work",
+      "digest": "7f541c424fd9821a83f1bdf3bd79b62db26603272a3547e56e5eae228bfc8171",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.ln.edu.hk/admissions/ug/page/detail/274",
+      "digest": "92dd7fcb6d4b42d6d7589c55692bdef2961487219948f3725ecabc5d7dd41eb8",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.ny.edu.hk/home/en/application-procedures-eng/",
+      "digest": null,
+      "lastSuccess": null,
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkct.edu.hk/tc/programmes/languages-and-communication/higher-diploma-japanese-corporate-communication",
+      "digest": "4c68cb70e8c6ee8a2e9c0a991d9c8610668b3d7a2bfaabfd1c0e5e54de3b6a1b",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://www.sce.hkbu.edu.hk/tc/programme/higher-diploma-in-management/",
+      "digest": "b2236ffc2aa4e33634048473623ca8b5d39c9d4d3dfc1da78a0eddc9fe5c5222",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.sfu.edu.hk/tc/admission/admission/ug-first-year/index.html",
+      "digest": "a0e896735708e6db33ee0119f1649e133d212d50e71e14083f6171c7dcb9f50e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.yccece.edu.hk/en/admissions/apply-now?enquiry=open",
+      "digest": "01a580ab6d0316321617327b0e22ac5e3c53c92d11440bcefa7e73ce3941d0d0",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.yccece.edu.hk/en/higher-diploma-in-early-childhood-education?category=admission-requirement",
+      "digest": "43a1859221946c32268409b2b2cf47ab35bfaceded9eb8025e9146aae34c39ad",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.ln.edu.hk/life/admissions/ad-hd-diploma-programmes/key-dates",
+      "digest": "3132904be203661bbbf2a687b201f1267e0e31e6a46274ed5b48b0ff56b870f1",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.ln.edu.hk/cht/announcement/20251208/strategic-spin-off-of-lingnan-institute-of-further-education-life-programmes",
+      "digest": "e9eb90e75252963fe6eb87963a8d35dba2816ad38308487e5f759d4d3eb86949",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkct.edu.hk/tc/programmes/design-and-media-production/higher-diploma-interior-design",
+      "digest": "1f59c114ef6b8d5aa7e78b86028fb4bb7b582a843e3641d2d1ea257a6e297e34",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://www.yccece.edu.hk/en/bachelor-of-education-honours-in-early-childhood-education?category=admission-requirement",
+      "digest": "597c4b5b0d64a70322ae92c8e54be2bf247e2dc8664d7bd2d58ba81a52f339a6",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.hkit.edu.hk/en/programmes/hd/HDBA/index.php?info=applynow",
+      "digest": "21a2dbafe374852dabde966cf1e2c0ca2cbdeea128009730b9e1eaac5f9d51a2",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.ny.edu.hk/home/bachelor-of-social-work-honours-cht/",
+      "digest": null,
+      "lastSuccess": null,
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.sce.hkbu.edu.hk/tc/programme/bachelor-education-honours-early-childhood-education/",
+      "digest": "0fb5bc81d42915d324d912a18a73ebef6835a580984876682b9d1417e164bdbe",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.ln.edu.hk/econ/bgeb/admission/admission-information",
+      "digest": "194b7fed60017292d9e750160092d13120e02612a764ca1713b9adbb3dba5f0a",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    },
+    {
+      "url": "https://www.ln.edu.hk/psy/bpsy/adm/requirements",
+      "digest": "9fba770c30b67d328324299328e85543d533e06af14adca7df6745a9be320f57",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.hkct.edu.hk/tc/programmes/design-and-media-production/higher-diploma-in-music-production-for-creative-industries",
+      "digest": "04f9d5c37acbf1e728064170d509e2e180055f03865e1ba09e1cf326582d543e",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、作品集"
+    },
+    {
+      "url": "https://chuhai.edu.hk/%E5%BB%BA%E7%AF%89%E5%AD%B8%E9%AB%98%E7%B4%9A%E6%96%87%E6%86%91",
+      "digest": "b2978b9735a665f66a8a2360eb67eba70305f9cc4d38eced837566458aa4ddea",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.twc.edu.hk/tc/Programmes/hdpsy/faq_and_other_information",
+      "digest": "342b5b2a9c09aa497833c3f56228de4451504fe6ba2737cdf9f8644ba2b5d0ed",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.sce.hkbu.edu.hk/tc/programme/bachelor-of-nursing-honours/",
+      "digest": "2f03a44fa618761816a7d7147eb7c3800f5c5578c6dd7c0011d101a29cf6eb4a",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.hkct.edu.hk/tc/programmes/information-technology/higher-diploma-industrial-internet-of-things",
+      "digest": "19d55cdc214d559f032a389de8ef7958662f4c610c5228f57e3d366e5e895df6",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.hkas.edu.hk/wp-content/uploads/BAFA-Booklet.pdf",
+      "digest": "f6635d06d480e891072faf133f0b7c318d1ef1d42db277adff2f16722d53ab1d",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "PDF"
+    },
+    {
+      "url": "https://coc.cymca.edu.hk/wp-content/uploads/2024/04/hdsccbm_final_gold.pdf",
+      "digest": "5c95949cbe7745871cc58afa585d12a6aa9f274e28df371031b9a080d6999c49",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "PDF"
+    },
+    {
+      "url": "https://www.sce.hkbu.edu.hk/tc/programme/higher-diploma-in-early-childhood-education/",
+      "digest": "de353c22c689e5d0289f0e6bcdbff30cf7d4f7670a7647f4156baeaba3c19542",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://www.hkac.edu/hd-in-enrolled-nursing-general",
+      "digest": "beeaad7109550174f221d2d0d3795e63d196ac05d208283b431b0904d48bcc47",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試"
+    },
+    {
+      "url": "https://admissions.hkmu.edu.hk/ug/online-application/",
+      "digest": "2f3d21765cfc97be5309b96c5934c51601b91d0c709c217bdeb4625bf39102b7",
+      "lastSuccess": "2026-12-26",
+      "excerpt": "面試、筆試"
+    },
+    {
+      "url": "https://admissions.hkmu.edu.hk/tc/ug/student-finance/government-subsidies/",
+      "digest": "8f75efe799af6ce7510daf81e33c9d1b08212fb44b19b445936697b0b65a1437",
+      "lastSuccess": "2026-12-26",
+      "excerpt": ""
+    }
+  ]
+}

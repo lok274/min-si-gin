@@ -1,0 +1,168 @@
+import { grades, subjects, readGrades, evaluateDse, labels, alternatives } from "./dse.js";
+import { parseCatalogueQuery, matchesQuery } from "./catalogue-search.js";
+
+const initial = () => ({status:"all",level:"",query:"",limit:8,checked:false,
+  input:{zh:"",en:"",math:"",csd:"",ext:"",extGrade:"",electives:[["",""],["",""],["",""]]}});
+const gradeItems=grades.map(g=>[g,g==="U"?"U（不予評級）":g]);
+const clearButton='<button type="button" class="back small" data-dse-reset>清除成績</button>';
+
+export function renderDse(root,ctx) {
+  const esc=ctx.escapeHTML;
+  const s=ctx.state.dse ??= initial();
+  const input=s.input;
+  const rowByIndex=new Map(ctx.rows.map(r=>[r.index,r]));
+  const target=rowByIndex.get(ctx.index);
+  const preset=target?.code || target?.title || "";
+  if (target) Object.assign(s,{query:preset,history:false,status:"all",level:"",limit:8});
+  const field=(id,title,value,items,placeholder="未填")=>`<label class="plan-field" for="dse-${id}">${title}
+    <select id="dse-${id}" class="select" autocomplete="off">
+    ${placeholder?`<option value="">${placeholder}</option>`:""}${items.map(([val,label])=>
+      `<option value="${esc(val)}"${val===value?" selected":""}>${esc(label)}</option>`).join("")}</select></label>`;
+  const option=(index)=>`<div class="dse-pair">${field("subject-"+index,"選修 "+index,input.electives[index-1][0],Object.entries(subjects),"未選科目")}
+    ${field("grade-"+index,"等級 "+index,input.electives[index-1][1],gradeItems)}</div>`;
+  root.innerHTML=`<div class="dse-pane">
+    <h3>用預計成績揀課程</h3>
+    <p class="plan-note">以 2027/28 本地 DSE 一般途徑試算。只比對單次考試甲類科目及 M1／M2。應用學習、其他語言、替代資格、特殊及彈性取錄須另向院校查詢。</p>
+    ${target?`<p class="plan-note">正在查核 ${esc(target.institution)} · ${esc(target.title)}。配對後可清除搜尋查看其他課程。</p>`:""}
+    <form autocomplete="off" class="plan-card" id="dse-form">
+      <div class="plan-grid">
+        <div class="dse-pair">${field("zh","中國語文",input.zh,gradeItems)}${field("en","英國語文",input.en,gradeItems)}</div>
+        <div class="dse-pair">${field("math","數學必修",input.math,gradeItems)}${field("csd","公民科",input.csd,[["pass","達標"],["fail","未達標"]])}</div>
+        ${option(1)}${option(2)}${option(3)}
+        <div class="dse-pair">${field("ext","數學延伸",input.ext,[["M1","M1"],["M2","M2"]],"未選單元")}
+        ${field("ext-grade","延伸等級",input.extGrade,gradeItems)}</div>
+      </div>
+      <label class="dse-tick"><input type="checkbox" id="dse-complete" ${input.complete?"checked":""}>已填齊所有選修及延伸科目</label>
+      <p class="plan-note">未勾選時，欠缺的選修科會列為待核實。成績只留在目前分頁，重載即清除。共用電腦請在交機前清除成績。</p>
+      <div id="dse-error" role="alert"></div>
+      <div class="plan-row"><button class="cta small" type="submit" data-dse-check>配對課程</button>${clearButton}</div>
+    </form>
+    <div id="dse-results"></div></div>`;
+  const loc=id=>root.querySelector("#dse-"+id);
+  const value=id=>loc(id).value;
+  const results=loc("results");
+  const form=loc("form");
+  let all=[];
+  function remember() {
+    for (const key of ["zh","en","math","csd","ext"]) input[key]=value(key);
+    input.extGrade=value("ext-grade");
+    input.electives=[1,2,3].map(i=>[value("subject-"+i),value("grade-"+i)]);
+    input.complete=loc("complete").checked;
+    loc("error").textContent="";
+    results.replaceChildren();
+    s.checked=false;
+  }
+  const formatTotal=n=>Number(n.toFixed(2));
+  function comparison(score) {
+    if (!score) return "";
+    const delta=score.total===null?null:formatTotal(score.total-score.average);
+    return `<div class="dse-comparison"><strong>${score.total===null?"試算資料未齊":"試算 "+score.total+" 分"}</strong>
+      <p>2026/27 錄取平均 ${score.average} 分${delta===null?"":delta===0?" · 與平均相同":" · 比平均"+(delta>0?"高 ":"低 ")+Math.abs(delta)+" 分"}</p>
+      <p>${score.method}。${score.items.length?score.items.map(i=>i.name+" "+i.points+(i.factor===1?"":" × "+i.factor)).join(" ＋ "):"請填妥中英數及至少兩科有數字等級的選修或延伸。"}</p>
+      <p>只按已填科目估算。歷屆平均分僅供參考，並非取錄線。</p></div>`;
+  }
+  const open=(row,caption)=>`<button type="button" class="back small" data-dse-open="${row.index}">${esc(caption)}</button>`;
+  function card(result) {
+    const {row,status,problems,pending,conditions,score}=result;
+    const links=[...row.sources.filter(([,url],i)=>i===0||/jupas.edu.hk\/tc\/programme|entry-requirements|admission-score-for/.test(url)),
+      ...(row.review?.sources??[]),...(score?.sources??[])];
+    const refs=[...new Map(links.map(([title,url])=>[url,title])).entries()];
+    const related=status==="pass"?[]:alternatives(row,all);
+    return `<article class="plan-card" data-dse-result="${status}">
+      <div class="plan-row"><span class="plan-tag">${labels[status]}</span><small>${esc(row.year||"學年待核實")} · ${esc(row.level)}</small></div>
+      <h4>${esc([row.code,row.title].filter(Boolean).join(" · "))}</h4>
+      <p>${esc(row.institution)} · ${esc(row.route)}</p>
+      ${problems.length?`<p class="dse-gaps">${esc(problems.join("　"))}</p>`:""}
+      ${pending.length?`<p>${esc(pending.join("　"))}</p>`:""}
+      ${conditions.length?`<p class="plan-note">${esc(conditions.join(" · "))}</p>`:""}
+      ${comparison(score)}
+      <div class="plan-row">
+        ${open(row,"課程詳情")}
+        <button type="button" class="outline small" data-dse-save="${row.index}">${ctx.isSaved(row.index)?"查看清單":"加入清單"}</button>
+        <button type="button" class="back small" data-dse-path="${row.index}">升學路線</button>
+      </div>
+      ${related.length?`<details><summary>同學科範疇內符合已核對科目要求的其他選擇</summary>${related.map(({row:r})=>open(r,[r.institution,r.code,r.title].filter(Boolean).join(" · "))).join("")}</details>`:""}
+      <details><summary>核對條件及來源</summary>
+        <p>${esc(row.review?.note??"請覆核其他資格、甄選、語言及面試要求。")}</p>
+        ${refs.map(([url,title])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>`).join("")}</details>
+    </article>`;
+  }
+  function display() {
+    const query=parseCatalogueQuery(s.query);
+    const rows=all.filter(({row,status,score})=>(s.status==="all"||s.status===status)&&
+      (!s.level||row.level===s.level)&&(!s.history||score)&&(target && s.query===preset?row.index===target.index:matchesQuery(row,query)));
+    loc("count").textContent="篩選結果共 "+rows.length+" 個課程";
+    loc("cards").innerHTML=rows.length?rows.slice(0,s.limit).map(card).join(""):
+      '<p class="plan-note">沒有符合目前篩選的課程。試試移除科目配對狀態或改用課程編號。</p>';
+    loc("more").hidden=rows.length<=s.limit;
+  }
+  function calculate(goToResults) {
+    const profile=readGrades(input);
+    if (profile.errors.length) {
+      loc("error").textContent=profile.errors.join(" ");
+      return;
+    }
+    const order={pass:0,fail:1,review:2};
+    all=ctx.rows.filter(r=>!r.archived&&!r.intake).map(r=>evaluateDse(r,profile))
+      .sort((a,b)=>order[a.status]-order[b.status]||Number(!!b.score)-Number(!!a.score)||a.row.index-b.row.index);
+    s.checked=true;
+    const count=key=>all.filter(r=>r.status===key).length;
+    results.innerHTML=`<h3 id="dse-heading" tabindex="-1">科目要求初步配對</h3>
+      <p class="plan-note">比較 ${all.length} 個跨學年選項。符合最低要求不代表取錄。未達要求亦可另查其他報讀途徑。資料整理於 2026 年 12 月 26 日。</p>
+      <div class="plan-grid">
+        ${field("status","配對狀態",s.status,[["all","全部 "+all.length],["pass","符合 "+count("pass")],["fail","未達 "+count("fail")],["review","待核實 "+count("review")]],"")}
+        ${field("level","課程程度",s.level,["學士","副學士","高級文憑"].map(x=>[x,x]),"所有程度")}
+        <label class="plan-field" for="dse-query">搜尋院校、課程或編號<input type="search" id="dse-query" value="${esc(s.query)}" autocomplete="off" placeholder="例如 JS3648"></label>
+        <label class="dse-tick"><input type="checkbox" id="dse-history" ${s.history?"checked":""}>只看可比較歷屆平均的課程</label>
+      </div>
+      <p id="dse-count" role="status"></p>
+      <div id="dse-cards" class="plan-list"></div>
+      <button class="outline small" type="button" id="dse-more">再看 8 個課程</button>`;
+    function filter(){
+      Object.assign(s,{status:value("status"),level:value("level"),query:value("query"),history:loc("history").checked,limit:8});
+      display();
+    }
+    for(const id of ["status","level","history"])loc(id).onchange=filter;
+    loc("query").oninput=filter;
+    loc("more").onclick=()=>{
+      const previous=s.limit;
+      s.limit+=8;
+      display();
+      const next=loc("cards").children[previous];
+      next?.querySelector("button")?.focus({preventScroll:true});
+      next?.scrollIntoView({block:"start",behavior:"instant"});
+    };
+    display();
+    if (goToResults) {
+      loc("heading").focus({preventScroll:true});
+      loc("heading").scrollIntoView({block:"start",behavior:"instant"});
+    }
+  }
+  form.onchange=remember;
+  form.onsubmit=event=>{
+    event.preventDefault();
+    remember();
+    Object.assign(s,{status:"all",level:"",query:preset,history:false,limit:8});
+    calculate(true);
+  };
+  root.querySelector("[data-dse-reset]").onclick=()=>{
+    ctx.state.dse=initial();
+    renderDse(root,ctx);
+    loc("zh").focus();
+  };
+  results.onclick=event=>{
+    const button=event.target.closest("button");
+    if (!button) return;
+    const {dseOpen,dseSave,dsePath}=button.dataset;
+    const index=Number(dseOpen??dseSave??dsePath);
+    if (!rowByIndex.has(index)) return;
+    if (dseOpen!==undefined) ctx.openCourse(index);
+    else if (dsePath!==undefined) ctx.openPath(index);
+    else if (ctx.isSaved(index)) ctx.openPlan(index);
+    else {
+      ctx.saveCourse(index);
+      if (ctx.isSaved(index)) button.textContent="查看清單";
+    }
+  };
+  if (s.checked) calculate(false);
+}

@@ -10,7 +10,7 @@ const guidance = [
   ["香港專業進修學校",["物聯網工程高級文憑"],"2027/28","港專同名課程頁所列 2027 年 9 月入學須通過面試。原名錄是上一學年，報名前須核實當屆開辦機構和申請途徑。","https://www.hkct.edu.hk/tc/programmes/information-technology/higher-diploma-industrial-internet-of-things"],
   ["香港三育書院",["健康與復康服務高級文憑"],"未列明","健康與復康服務課程要求通過入學面試，並展示粵語及英語能力。核對面試語言及當屆時段。","https://www.hkac.edu/hd-in-health-and-rehabilitation"],
   ["香港三育書院",["登記護士（普通科）高級文憑"],"未列明","普通科登記護士課程列明須通過入學面試。個人場次和招生年度須另查。","https://www.hkac.edu/hd-in-enrolled-nursing-general"],
-  ["香港科技專上書院",[],"未列明","HKIT 中學文憑畢業生入學頁未能確認所有課程的面試安排。合作大學及銜接學位須向課程部查核，不沿用高級文憑安排。","https://www.hkit.edu.hk/tchk/admission/admission-main/students-dse/index.php"],
+  ["香港科技專上書院",[],"未列明","HKIT 招生頁未能確認所有課程的面試安排。合作大學及銜接學位須向課程部查核，不沿用高級文憑安排。","https://www.hkit.edu.hk/en/admission/"],
   ["香港科技專上書院",["工商管理高級文憑"],"未列明","申請程序提及面試或註冊時核對文件，未明訂每名申請人均須面試。","https://www.hkit.edu.hk/en/programmes/hd/HDBA/index.php?info=applynow"],
   ["青年會專業書院",["社會工作高級文憑"],"2026/27","2026 年 9 月全日制社會工作高級文憑須通過入學面試，有社會服務經驗者優先獲面試機會。","https://coc.cymca.edu.hk/portfolio-posts/%E7%A4%BE%E6%9C%83%E5%B7%A5%E4%BD%9C%E9%AB%98%E7%B4%9A%E6%96%87%E6%86%91-%E5%85%A8%E6%97%A5%E5%88%B6/"],
   ["青年會專業書院",["精品咖啡及咖啡店管理高級文憑"],"未列明","咖啡課程舊章程曾列須通過入學面試，但其所載資歷有效期只至 2026 年 8 月。現屆開辦狀況和面試均須再查。","https://coc.cymca.edu.hk/wp-content/uploads/2024/04/hdsccbm_final_gold.pdf#page=2"],
@@ -54,7 +54,7 @@ export function collegeDetails(row) {
   // Course-level current guidance takes priority over an institution-wide procedure.
   if (school === "港專學院" && row.year === "2027/28" && row.review) return;
   if (school === "港專學院" && row.title === "平面設計（榮譽）文學士")
-    return {note:"此為三年級銜接途徑，須提交作品集及參加英語面試。請先確認入學年級及適用學年。",sources:[["港專平面設計入學要求",row.source],...sources]};
+    return {note:"此為三年級銜接途徑，須提交作品集及參加英語面試。請先確認入學年級及適用學年。",sources:[["港專平面設計入學要求","https://www.hkct.edu.hk/en/programmes/design-and-media-production/Bachelor-Degree-graphic-design"],...sources]};
   if (school === "港專學院" && row.title.includes("融合教育"))
     return {note:"只核實 2026/27 須面試。2027/28 須向院校確認。",sources};
   if (school === "宏恩基督教學院" && /基督教事工|幼兒教育|社會工作|轉化型商業管理/.test(row.title))

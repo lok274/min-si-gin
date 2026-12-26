@@ -1,3 +1,5 @@
+import { applyNotice } from "./interview-notices.js";
+import { enrichInterview } from "./interview-evidence.js";
 import { interviewStatus } from "./programmes.js";
 import { pendingIntake } from "./intake-changes.js";
 import { jupasDetails } from "./interview-jupas.js";
@@ -27,8 +29,9 @@ export function interviewReview(row, original) {
     return {kind:"changed",label,note,tags:[],dates:[],checkedOn,sources:[["院校課程異動公告",url]]};
   }
   const jupas = row.route.includes("JUPAS");
-  const supplement = row.archived ? null : pendingIntake(row) ??
+  const raw = row.archived ? null : pendingIntake(row) ??
     (jupas ? jupasDetails(row) : diplomaDetails(row) ?? directDetails(row) ?? collegeDetails(row));
+  const supplement = enrichInterview(row, raw);
   const fallback = interviewStatus(row.interview || original);
   const kind = supplement?.conflict ? "conflict" : supplement?.kind ??
     Object.keys(kinds).find(k => kinds[k] === fallback) ?? "unknown";
@@ -42,8 +45,9 @@ export function interviewReview(row, original) {
     ? "未查到本課程的確實面試要求，請向院校核實。沒有公布安排不代表毋須面試。"
     : original);
   const label = row.code?.startsWith("8C113-") && kind==="required" ? "首志願須面試" : kinds[kind];
-  return {kind,label,tags,dates:supplement?.dates ?? [],note,sources,
-    checkedOn:row.archived ? null : checkedOn};
+  return applyNotice(row,{kind,label,tags,dates:supplement?.dates ?? [],note,sources,
+    checkedOn:row.archived ? null : checkedOn,info:supplement?.info??[],
+    revision:supplement?.revision,monitor:Boolean(supplement?.monitor)},kinds,formats);
 }
 
 export function scheduleCaption(schedule) {

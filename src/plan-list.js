@@ -1,0 +1,143 @@
+import {encodePlans,stages,tasks,maxPlans,validDay,countdown,nextEvent,daysUntil} from "./plan-records.js";
+import {hongKongDay} from "./interview-calendar.js";
+import {escapeHTML as esc} from "./interview-view.js";
+
+const filters=selected=>stages.map((s,i)=>`<option value="${i}" ${i===selected?"selected":""}>${s}</option>`).join("");
+const remaining=(day,today)=>day?`<span class="plan-tag">${countdown(day,today)}</span>`:"";
+function card(row,item,today,pinned){
+  const i=row.index, event=nextEvent(row,today);
+  return `<article class="plan-card application" data-application="${i}">
+    <div class="plan-row"><span class="plan-tag">${stages[item.stage]}</span>
+      <small>${esc([row.institution,row.code,row.year||"學年待核實"].filter(Boolean).join(" · "))}</small></div>
+    <h3>${esc(row.title)}</h3>
+    <p>${esc(row.schedule.label)}${event?` · 公開日程 ${esc(event.date)}${event.end?" 至 "+esc(event.end):""} ${esc(event.label)}`:""}</p>
+    <div class="plan-dates">
+      <label class="plan-field">申請進度<select data-edit="stage">${filters(item.stage)}</select></label>
+      <label class="plan-field">個人申請限期<input type="date" min="2000-01-01" max="2099-12-31" data-edit="deadline" value="${item.deadline}">${remaining(item.deadline,today)}</label>
+      <label class="plan-field">獲邀面試日期<input type="date" min="2000-01-01" max="2099-12-31" data-edit="date" value="${item.date}">${remaining(item.date,today)}</label>
+    </div>
+    <details class="plan-check" ${pinned?"open":""}><summary>準備清單 · ${item.done.length} / ${tasks.length} <progress max="${tasks.length}" value="${item.done.length}"></progress></summary>
+      ${tasks.map((task,j)=>`<label><input type="checkbox" data-task="${j}" ${item.done.includes(j)?"checked":""}>${task}</label>`).join("")}
+    </details>
+    <div class="plan-row">
+      <button class="outline small" data-plan-details>課程及面試</button>
+      <button class="outline small" data-plan-route>升學路線</button>
+      <button class="back small" data-quick="${i}">5 分鐘短練</button>
+      <button class="back small plan-remove" data-unsave>移除</button>
+    </div></article>`;
+}
+
+export function renderList(root,ctx) {
+  const {store,rows,state}=ctx;
+  const byIndex=new Map(rows.map(r=>[r.index,r]));
+  let filter=ctx.index!=null?"":state.stageFilter??"";
+  let expanded=ctx.index;
+  const overview=(list,today)=>{
+    const dates=list.flatMap(([i,it])=>it.stage>=5?[]:[...(it.stage<2?[[i,it.deadline,"申請"]]:[]),...(it.stage<4?[[i,it.date,"面試"]]:[])])
+      .filter(([,date])=>date&&daysUntil(date,today)>=0).sort((a,b)=>a[1].localeCompare(b[1]));
+    const first=dates[0];
+    return `<div><small>我的升學清單</small><h3>${list.length} 個選擇</h3></div>
+       <div>${first?`<small>最近的個人${first[2]}日期 · ${first[1]} · ${countdown(first[1],today)}</small><br><button class="path-text" data-nearest="${first[0]}">${esc(byIndex.get(first[0]).title)} →</button>`:"<strong>先揀課程，再定下一步</strong><p>在課程詳情選「加入清單」，收到通知後填寫個人日期。</p>"}</div>`;
+  };
+  const draw=(msg="",focus=null)=>{
+    const today=hongKongDay();
+    const list=[...store.records.entries()];
+    const shown=list.filter(([,it])=>filter===""||it.stage===Number(filter)).sort(([a],[b])=>Number(b===expanded)-Number(a===expanded));
+    root.innerHTML=`<div class="plan-overview">${overview(list,today)}</div>
+    <p class="plan-note">${store.shared?"共用模式只在此分頁暫存。交機前請按「清除資料並交機」。":store.remember?"此瀏覽器會記住收藏、進度及日期。任何使用者均可查看。":"只保留在本分頁，重載即清除。可選擇在私人裝置記住清單。"} 個人日期按香港日曆倒數。公開日程不代表已獲邀。</p>
+    ${!store.shared?`<div class="plan-row plan-controls">
+      <label><input type="checkbox" data-remember ${store.remember?"checked":""}> 在這部私人裝置記住清單</label>
+      <button class="back small" data-export-plan ${list.length?"":"disabled"}>下載備份</button>
+      <button class="back small" data-import-plan>匯入備份</button>
+      <input type="file" hidden accept="application/json,.json" data-import-file>
+      </div><p class="hint">備份為未加密 JSON，僅含課程、進度、日期及準備清單。匯入會保留現有項目。</p>`:""}
+    ${store.shared?'<button class="outline small" data-hand-over>清除資料並交機</button>':""}
+    <div class="plan-row">
+      <label class="plan-field">篩選進度<select data-filter-stage><option value="">所有進度</option>${filters(filter===""?-1:Number(filter))}</select></label>
+      <button class="outline small" data-add-course>搜尋課程</button>
+      <button class="back small plan-remove" data-empty-plan ${list.length||store.warning||store.remember?"":"disabled"}>清除清單</button>
+    </div>
+    <p role="status" class="plan-feedback">${esc([store.warning,msg].filter(Boolean).join(" "))}</p>
+    <div class="plan-list">${shown.map(([i,item])=>card(byIndex.get(i),item,today,expanded===i)).join("")||
+      (list.length?"此進度下未有課程。":'<div class="plan-card"><h3>未決定讀甚麼？</h3><p>由喜歡的活動開始，找出值得了解的課程。</p><button class="cta small" data-find-match>試試選科助手 →</button></div>')}</div>`;
+    if(focus)root.querySelector(focus)?.focus({preventScroll:true});
+  };
+  root.onchange=async e=>{
+    const el=e.target,data=el.dataset;
+    if(el.hasAttribute("data-remember")){
+      if(!el.checked&&!confirm("會刪除此裝置的備存清單，保留分頁內的項目。繼續？")){el.checked=true;return;}
+      if(el.checked&&store.warning&&!confirm("裝置上的清單可能不同，確定以本分頁清單取代？")){el.checked=false;return;}
+      store.setRemember(el.checked, Boolean(el.checked&&store.warning));
+      draw("","[data-remember]");return;
+    }
+    if(el.hasAttribute("data-import-file")&&!store.shared){
+      const file=el.files[0];if(!file)return;
+      try{
+        if(file.size>160000)throw Error();
+        const text=await file.text();
+        if(!root.isConnected)return;
+        const {added,missing,duplicates}=store.merge(text);
+        ctx.refresh();
+        filter=state.stageFilter="";
+        draw(`已加入 ${added} 項，略過 ${duplicates} 項重複及 ${missing} 項無法對應的課程。`,"[data-import-plan]");
+      }catch{draw("無法匯入。請使用本網站的 JSON 備份，合併後上限為 "+maxPlans+" 項。","[data-import-plan]");}
+      return;
+    }
+    if(el.hasAttribute("data-filter-stage")){filter=state.stageFilter=el.value;draw("","[data-filter-stage]");return;}
+    const article=el.closest("[data-application]");if(!article)return;
+    const i=Number(article.dataset.application);
+    const item=store.records.get(i);
+    if(!item)return;
+    const key=data.edit;
+    if(key){
+      if(key!=="stage"&&(el.validity.badInput||el.value&&!validDay(el.value))){el.reportValidity();return;}
+      store.update(i,{[key]:key==="stage"?Number(el.value):el.value});
+      if(key!=="stage"){
+        // Leave the native date field and its editing caret in place.
+        const today=hongKongDay();
+        el.parentElement.querySelector(".plan-tag")?.remove();
+        el.insertAdjacentHTML("afterend",remaining(el.value,today));
+        root.querySelector(".plan-overview").innerHTML=overview([...store.records],today);
+        root.querySelector(".plan-feedback").textContent=store.warning;
+        return;
+      }
+      if(filter!=="")filter=state.stageFilter="";
+    }else if(data.task!==undefined){
+      const done=new Set(item.done);
+      if(el.checked)done.add(Number(data.task));else done.delete(Number(data.task));
+      store.update(i,{done:[...done]});
+    }else return;
+    const focus=`[data-application="${i}"] `+(key?`[data-edit="${key}"]`:`[data-task="${data.task}"]`);
+    const prev=el.getBoundingClientRect().top;
+    const wasOpen=article.querySelector("details").open;
+    draw();
+    const next=root.querySelector(focus);
+    next.closest("article").querySelector("details").open=wasOpen;
+    next.focus({preventScroll:true});
+    root.closest("dialog").scrollTop+=next.getBoundingClientRect().top-prev;
+  };
+  root.onclick=event=>{
+    const el=event.target.closest("button");
+    if(!el)return;
+    const d=el.dataset, i=Number(el.closest("[data-application]")?.dataset.application);
+    if(d.handOver!==undefined&&store.shared&&confirm("清除此分頁的升學清單、DSE 成績及選科偏好，然後交機？"))return ctx.handover();
+    if(d.addCourse!==undefined)ctx.search();
+    if(d.nearest!==undefined)ctx.openPlan(Number(d.nearest));
+    if(d.planDetails!==undefined)ctx.openCourse(i);
+    if(d.planRoute!==undefined)ctx.openPath(i);
+    if(d.findMatch!==undefined)ctx.openMatch("");
+    if(d.unsave!==undefined&&confirm("確定移除這個課程及相關進度？")){
+      store.remove(i);ctx.refresh();draw("已移除。","[data-filter-stage]");
+    }
+    if(d.emptyPlan!==undefined&&confirm("清除本清單、申請進度及日期？此操作無法復原。")){
+      store.clear();ctx.refresh();draw("已清除分頁清單。","[data-filter-stage]");
+    }
+    if(d.importPlan!==undefined&&!store.shared)root.querySelector("[data-import-file]").click();
+    if(d.exportPlan!==undefined&&!store.shared){
+      const url=URL.createObjectURL(new Blob([encodePlans(store.records)],{type:"application/json"}));
+      const a=document.createElement("a");a.href=url;a.download="Min-Si-Gin-Plan-"+hongKongDay()+".json";a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }
+  };
+  draw();
+}

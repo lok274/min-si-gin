@@ -1,3 +1,4 @@
+import { planner } from "./planner.js";
 import { calendarView, escapeHTML, interviewPanel } from "./interview-view.js";
 import { downloadReminder } from "./interview-calendar.js";
 import { scheduleCaption } from "./interview-review.js";
@@ -61,6 +62,23 @@ const invitation = readLesson(entryParams);
 const sharedEntrance = entryParams.get("shared")==="1" || entryParams.has("lesson");
 let notes;
 let sharedDevice = sharedEntrance;
+const planning=planner({dialog,shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
+  handover:()=>{
+    if(!sharedDevice)return;
+    catalogueOrigin=null;
+    resetPaths();
+    Object.assign(catalogue,initialCatalogue);
+    expandedFilters=null;
+    clearPractice();
+    go(0);
+  },
+  search:()=>{
+    dialog.close();
+    Object.assign(catalogue,initialCatalogue);
+    expandedFilters=null;
+    refreshCatalogue();
+  }
+});
 const competencyChecks = new Map();
 const comparisons = new Map();
 let viewedComparison;
@@ -722,12 +740,14 @@ function openLibrary(index) {
   const scenarioSets = [variants,interviewVariants(index,language,1),interviewVariants(index,language,2)];
   const alreadyOpen = dialog.open;
   openDialog("院校資料及題庫", `
+    ${planning.back()}
     ${courseSwitcher(index,"library-course")}
     <article class="admission-card">
       <p class="admission-school">${courseIdentifier(official)}</p>
       <h3>${escapeHTML(official.title)}</h3>
       <p class="course-cohort">${escapeHTML(cohortLabel(official))} · ${escapeHTML(scheduleCaption(catalogueRows[index].schedule))}</p>
       ${libraryActions(index)}
+      ${planning.tools(index)}
       <button class="outline small library-careers" data-careers="${index}">畢業出路及升學方向 →</button>
       ${interviewPanel(catalogueRows[index],catalogueRows)}
       ${fundingDetails(official)}
@@ -796,6 +816,7 @@ function openAdmissions(index) {
   const alreadyOpen = dialog.open;
   openDialog("真實課程 DSE 入讀要求", `
     <p class="admission-context">資料適用於本地 HKDSE 申請人。個別資格及計分方法請參閱院校官方資料。</p>
+    ${planning.back()}
     ${courseSwitcher(index,"admission-course")}
     <article class="admission-card" aria-label="${escapeHTML(example.title)}">
       <header>
@@ -805,6 +826,7 @@ function openAdmissions(index) {
         <p class="hint">${[cohortLabel(example),example.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
       </header>
       ${libraryActions(index)}
+      ${planning.tools(index)}
       <button class="outline small library-careers" data-careers="${index}">畢業出路及升學方向 →</button>
       <button class="back small" data-library="${index}">院校資料及題庫</button>
       ${interviewPanel(catalogueRows[index],catalogueRows)}
@@ -874,7 +896,7 @@ function expireRecentUndo() {
 function privacyHint() {
   if (sharedEntrance) return "學校共用入口已啟用。重新整理後仍不會讀取或寫入最近課程和抽題紀錄。";
   return sharedDevice ? "本分頁暫停讀寫最近課程及抽題紀錄。重載後模式會重設。"
-    : "本機只記住課程及抽題編號。";
+    : "預設只記住最近課程及抽題編號。可在「我的清單」另選儲存升學進度。";
 }
 function clearDevice() {
   resetPaths();
@@ -882,21 +904,22 @@ function clearDevice() {
   cancelRecentUndo();
   recentDraws.clear();
   recentCourseIds = [];
-  let cleared = true;
+  let cleared = planning.clear();
   try { clearHistory(localStorage); } catch { cleared = false; }
   refreshRecentPractices();
-  updateRecentFeedback(cleared ? "已清除本機所有面試見課程及抽題紀錄。" :
+  updateRecentFeedback(cleared ? "已清除本機所有面試見課程及抽題紀錄。升學規劃已重設。" :
     "已清除分頁紀錄，但未能確認本機儲存。請檢查瀏覽器網站資料。")?.focus();
 }
 function home() {
   return `<section class="hero">
   <div class="hero-copy"><p class="eyebrow">為香港中四至中六學生而設</p>
   <h1>升學面試模擬器</h1>
-  <p class="sub">揀課程、睇出路，試短練或完整模擬面試。</p>
+  <p class="sub">由選科到面試，按興趣搵課程、睇出路、練對答。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
+  ${planning.entry()}
   <div class="privacy-controls">
     <label><input type="checkbox" id="shared-device" ${sharedDevice ? "checked" : ""} ${sharedEntrance ? "disabled" : ""}> 共用電腦模式</label>
-    ${sharedEntrance ? "" : `<button class="back small" data-action="clear-device">清除此裝置的練習紀錄</button>`}
+    ${sharedEntrance ? "" : `<button class="back small" data-action="clear-device">清除此裝置的練習及升學紀錄</button>`}
   </div>
   <p class="hint" id="privacy-hint">${privacyHint()}</p>
   ${sharedEntrance ? "" : '<a class="school-entry" href="?shared=1">學校共用入口 ↗</a>'}
@@ -1528,6 +1551,7 @@ function go(page) {
   cancelRecentUndo();
   const startedPractice = page === 5 && state.page !== 5;
   state.page = page;
+  if (sharedDevice && (page===0 || page===9)) planning.reset();
   if (sharedDevice && (page===0 || page===9) && from>=5) {
     catalogueOrigin=null;
     resetPaths();
@@ -1735,6 +1759,7 @@ document.addEventListener("click", event => {
   const data = target.dataset;
   if (data.skipTransition !== undefined) return sceneView.skip();
   if (screenMotion) return;
+  if (data.planner || data.bookmark!==undefined || data.planBack!==undefined) return planning.action(data);
   if (Object.keys(data).some(key=>key.startsWith("career") || key==="job")) return careerAction(target);
   if (data.interviewCalendar!==undefined) {
     openDialog("面試日程及限期",calendarView(catalogueRows),true);
@@ -1845,7 +1870,7 @@ document.addEventListener("click", event => {
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "clear-device":
-      return openDialog("清除本機練習紀錄？", `<p>將清除本瀏覽器內所有面試見最近課程和抽題紀錄，清除後無法撤銷。</p>
+      return openDialog("清除本機練習及升學紀錄？", `<p>將清除本瀏覽器內所有面試見最近課程和抽題紀錄，以及升學清單、申請進度和本分頁的成績配對。清除後無法撤銷。</p>
         <div class="actions"><button data-action="close" class="quiet">取消</button>
         <button class="cta" data-action="confirm-clear-device">確認清除</button></div>`);
     case "confirm-clear-device":
@@ -2035,6 +2060,7 @@ document.addEventListener("change",event => {
   }
   if (event.target.id === "shared-device") {
     sharedDevice = sharedEntrance || event.target.checked;
+    planning.reset();
     resetPaths();
     Object.assign(catalogue,initialCatalogue);
     expandedFilters=null;

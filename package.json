@@ -13,7 +13,9 @@
     "catalogue:export": "node scripts/export-catalogue.mjs",
     "check": "npm test && npm run check:practice && npm run check:training && npm run check:classroom && npm run check:careers && npm run build",
     "check:careers": "node scripts/check-careers.mjs",
-    "check:classroom": "node scripts/check-classroom.mjs"
+    "check:classroom": "node scripts/check-classroom.mjs",
+    "update:interviews": "node scripts/update-interviews.mjs",
+    "watch:interviews": "node scripts/update-interviews.mjs --watch"
   },
   "dependencies": {
     "qrcode-generator": "2.0.4",
