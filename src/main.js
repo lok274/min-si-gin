@@ -912,9 +912,9 @@ function clearDevice() {
 }
 function home() {
   return `<section class="hero">
-  <div class="hero-copy"><p class="eyebrow">為香港中四至中六學生而設</p>
+  <div class="hero-copy"><p class="eyebrow">為香港中一至中六學生而設</p>
   <h1>升學面試模擬器</h1>
-  <p class="sub">由選科到面試，按興趣搵課程、睇出路、練對答。</p>
+  <p class="sub">由初中選科到升學面試，一步步搵方向。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   ${planning.entry()}
   <div class="privacy-controls">

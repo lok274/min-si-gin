@@ -59,7 +59,7 @@ export function renderList(root,ctx) {
     </div>
     <p role="status" class="plan-feedback">${esc([store.warning,msg].filter(Boolean).join(" "))}</p>
     <div class="plan-list">${shown.map(([i,item])=>card(byIndex.get(i),item,today,expanded===i)).join("")||
-      (list.length?"此進度下未有課程。":'<div class="plan-card"><h3>未決定讀甚麼？</h3><p>由喜歡的活動開始，找出值得了解的課程。</p><button class="cta small" data-find-match>試試選科助手 →</button></div>')}</div>`;
+      (list.length?"此進度下未有課程。":'<div class="plan-card"><h3>未決定讀甚麼？</h3><p>由喜歡的活動開始，找出值得了解的課程。</p><button class="cta small" data-find-match>按興趣探索課程 →</button></div>')}</div>`;
     if(focus)root.querySelector(focus)?.focus({preventScroll:true});
   };
   root.onchange=async e=>{

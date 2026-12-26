@@ -1,0 +1,66 @@
+.junior {color:var(--text);font-size:15px;line-height:1.65}
+.junior .jr-steps {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.junior .jr-steps button {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:7px 2px 10px;background:none;
+  border:none;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);font-weight:700}
+.jr-steps button[aria-current] {color:var(--strong);border-color:var(--teal)}
+.jr-steps span {display:inline-grid;place-items:center;border-radius:100%;width:23px;height:23px;background:#e5ebdc;font-size:13px}
+.jr-steps button[aria-current] span {color:white;background:var(--teal)}
+.junior .jr-lead {padding:18px 22px 22px;border-radius:16px;background:linear-gradient(118deg,#e1edda,#faf2d7)}
+.jr-lead .plan-row {margin-top:0}
+.junior .jr-lead h3 {font-size:clamp(20px,3.7vw,26px);margin-top:15px}
+.jr-lead p {max-width:44em}
+.jr-lead .cta {margin-top:7px}
+.junior .jr-title {margin:6px 0}
+.junior .jr-guide {font-size:14px;margin-left:auto}
+.jr-basics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.jr-basics div {border-radius:12px;background:#fffefa;padding:14px;border:1px solid var(--line)}
+.jr-basics b,.jr-actions button {color:var(--strong)}
+.jr-basics p {font-size:14px;margin-bottom:0}
+.junior .jr-basket {display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;
+   background:var(--lime);color:var(--strong);padding:12px 16px;border-radius:12px}
+.jr-basket div {font-size:14px}
+.junior .jr-try {background:#f9f1d9;border-left:3px solid #b1802d;border-radius:4px;padding:10px}
+.junior .jr-card h4,.junior [data-j-combination] h4 {font-size:18px}
+.jr-actions {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.junior .jr-actions button {padding-inline:4px}
+.jr-feedback {display:block;margin-top:6px}
+.jr-item {border:1px solid #bcd2b3;background:#edf3dc;border-radius:12px;margin:4px 5px 4px 0;padding-inline:10px;font-weight:700;color:var(--strong)}
+.jr-item:hover {background:#f8e3c7}
+.jr-slots {margin:18px 0 8px}
+.jr-slots label {display:grid;grid-template-columns:minmax(0,1fr) minmax(116px,45%);align-items:center;gap:10px;font-size:14px;margin-top:8px}
+.junior .jr-slots select {font-size:14px;padding-inline:5px}
+.junior .jr-warning p,.junior [data-j-result=missing] {background:#fef0d6;color:#593a0c;padding:9px 11px;font-size:14px;border-radius:8px}
+.jr-reference {margin:16px 0 18px;padding:18px;background:#fffefa;border:1px solid var(--line);border-radius:14px}
+.jr-reference .plan-field {margin:10px 0}
+.jr-tasks label {display:flex;align-items:flex-start;gap:8px;min-height:42px;padding-block:7px;cursor:pointer}
+.jr-tasks input {margin-top:5px;flex:none}
+.jr-tasks span {color:var(--teal);margin-left:7px}
+.jr-foot {display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.jr-foot small {flex:1 1 250px}
+@media(max-width:730px){
+  .junior {font-size:14px}
+  .jr-basics {grid-template-columns:minmax(0,1fr);gap:7px}
+  .jr-basics div {padding:9px 12px}
+  .jr-basics p {margin-top:2px}
+  .junior .jr-lead,.jr-reference {padding:13px}
+  .junior .jr-steps button {font-size:13px;gap:4px}
+  .junior .jr-basket {padding:10px 12px}
+  .junior .jr-basket .cta {width:100%}
+  .jr-steps span {width:18px;height:18px;font-size:11px}
+}
+@media(max-width:365px){
+  .junior .jr-steps span {display:none}
+  .junior .jr-lead .outline {padding-inline:9px}
+  .jr-slots label {grid-template-columns:minmax(0,1fr);gap:2px}
+}
+
+@media screen and (min-height:560px){
+  .junior .jr-steps {position:sticky;top:var(--jr-sticky-top);z-index:1;background:var(--paper)}
+  .junior .jr-page :is(input,select,button,a,summary) {scroll-margin-block-start:58px}
+}
+@media print {
+  body.printing-lesson > .jr-print {font-size:10pt}
+  .jr-print div {min-height:25mm;padding:3mm}
+  .jr-print p {margin:2mm 0}
+  .jr-print h2 {margin:4mm 0 1mm}
+}

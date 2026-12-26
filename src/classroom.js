@@ -150,6 +150,10 @@ export function printObservation(lesson,role,values=["",""]) {
     <p>請留意同學能否做到以下兩點</p><p>${twoChecks(lesson.short.topic).map(x=>esc(x)).join("　／　")}</p>
     <p>毋須填寫姓名或分數。先記下聽到的具體例子，再給一個下次可試的做法。</p>
     ${observation.map((label,i)=>`<h3>${i+1}　${label}</h3><div>${esc(values[i].replace(/\s+/g," "))}</div>`).join("")}`;
+  printWorksheet(sheet);
+}
+
+export function printWorksheet(sheet) {
   document.body.append(sheet);
   document.body.classList.add("printing-lesson");
   try {window.print();} finally {

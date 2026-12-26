@@ -51,7 +51,8 @@ export function renderMatch(root,ctx){
   const chips=(key,options)=>options.map(([v,title])=>`<label class="plan-chip"><input type="checkbox" name="${key}" value="${esc(v)}" ${choices[key].includes(v)?"checked":""}>${esc(title)}</label>`).join("");
   const options=(key,opts)=>opts.map(o=>`<option value="${o}" ${choices[key]===o?"selected":""}>${o==="unknown"?"學年待核實":o}</option>`).join("");
   root.innerHTML=`<form class="plan-card guide" autocomplete="off">
-    <h3>哪些事令你想深入了解？</h3>
+    <h3>想探索哪些大專課程？</h3>
+    <button type="button" class="path-text" data-planner="junior">準備升中四？先認識高中選修科 →</button>
     <p>可多選，亦可只填職業目標。選擇只留在這個分頁。</p>
     <fieldset><legend>感興趣的活動</legend>${chips("areas",Object.entries(fields).map(([k,v])=>[k,v[0]]))}</fieldset>
     <fieldset><legend>我擅長</legend>${chips("skills",strengths.map((v,i)=>[i,v]))}</fieldset>

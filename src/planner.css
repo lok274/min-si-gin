@@ -1,5 +1,5 @@
 .planner-nav {
-  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px;
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px;
   padding:5px; border-radius:14px; background:#e5ebdc;
 }
 .planner-home { margin:14px 0 10px; background:#e1e8d9 }
@@ -84,8 +84,13 @@ dialog.admission-dialog:has(.planner) {width:min(960px,calc(100% - 24px));max-he
   .planner-nav b{top:2px;right:1px;font-size:10px;min-width:14px;padding-inline:3px}
   .planner .plan-chip{padding-inline:8px}
 }
-@media(max-width:365px){
-  .planner-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .planner-nav button{grid-column:span 2}
-  .planner-nav button:nth-last-child(-n+2){grid-column:span 3;flex-direction:row}
+@media(max-width:530px){
+  .planner-nav {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .planner-nav button {flex-direction:row;min-height:43px;font-size:13px;padding:6px 3px}
+  .planner-nav svg {width:17px;height:17px;flex:none}
+  .planner-nav b {position:static}
+}
+@media(max-width:370px){
+  .planner-nav button {font-size:12px;gap:3px}
+  .planner-nav button[data-planner="list"] svg {display:none}
 }

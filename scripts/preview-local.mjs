@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL("../dist/",import.meta.url));
 const mime = new Map(Object.entries({
   ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8",
   ".css":"text/css; charset=utf-8", ".json":"application/json; charset=utf-8",
-  ".webp":"image/webp", ".glb":"model/gltf-binary", ".md":"text/plain; charset=utf-8"
+  ".pdf":"application/pdf", ".webp":"image/webp", ".glb":"model/gltf-binary", ".md":"text/plain; charset=utf-8"
 }));
 const files = new Map();
 for (const item of await readdir(root,{recursive:true,withFileTypes:true})) {

@@ -3,8 +3,9 @@ import {catalogueRows} from "./course-library.js";
 import {escapeHTML} from "./interview-view.js";
 import "./planner.css";
 
-const tabs={list:"我的清單",dse:"DSE 配對",match:"選科助手",role:"職業探索",path:"升學路線"};
+const tabs={junior:"初中選科",list:"我的清單",dse:"DSE 配對",match:"課程探索",role:"職業探索",path:"升學路線"};
 const icons={
+  junior:"M2 5c3-1 7-1 10 1 3-2 7-2 10-1v14c-3-1-7-1-10 1-3-2-7-2-10-1z M12 6v14",
   list:"M6 3h12v18l-6-4-6 4z M9 7h6",
   dse:"M4 4h16v16H4z M8 8h8 M8 13h1m3 0h1m3 0h1M8 17h1m3 0h1m3 0h1",
   match:"M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z",
@@ -12,6 +13,7 @@ const icons={
   path:"M4 5h12a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h11M16 16l3 3-3 3"
 };
 const load={
+  junior:()=>import("./junior-view.js").then(m=>m.renderJunior),
   list:()=>import("./plan-list.js").then(m=>m.renderList),
   dse:()=>Promise.all([import("./dse-view.js"),import("./dse.css")]).then(([m])=>m.renderDse),
   match:()=>import("./subject-guide.js").then(m=>m.renderMatch),
@@ -54,12 +56,16 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   async function show(tab,index=null,role=""){
     if(!Object.hasOwn(tabs,tab))return;
     origin={tab,index,role};
-    openDialog("升學規劃",`<div class="planner">
+    openDialog(tab==="junior"?"初中選科":"升學規劃",`<div class="planner">
       <nav class="planner-nav" aria-label="升學規劃工具">${chips(tab)}</nav>
       <p class="plan-feedback" role="status" data-plan-feedback></p>
       <section aria-label="${tabs[tab]}" data-planning="${tab}"><p role="status">正在載入${tabs[tab]}…</p></section></div>`,true);
     const root=dialog.querySelector("[data-planning]");
     const ctx={handover,rows,state,escapeHTML,index,role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
+      exploreAreas(areas){
+        state.match={areas:[...areas],skills:[],styles:[],job:"",year:"",level:"",limit:6,show:true};
+        return show("match");
+      },
       openPlan:i=>show("list",i),openPath:i=>show("path",i),openMatch:title=>show("match",null,title),
       openRole:(i,title)=>show("role",i,title),openDse:i=>show("dse",i),search,
       async practiceRole(i,position){
