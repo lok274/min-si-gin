@@ -1549,7 +1549,7 @@ function ensureCourseQuestions(index) {
 const screens = [
   [0, "主畫面", "揀課程後由面試通知開始。"],
   [2, "面試通知", "閱讀報到時間、地點、文件和語言，然後前往接待處。"],
-  [4, "校園報到", "核對房間，向職員出示文件。之後到等候區，等職員叫號。"],
+  [4, "校園報到", "核對房間並出示文件，領取候考號碼。等候區叫到你嘅號碼先可以入場。"],
   [5, "面試室", "選項一按即進下一題。打字和錄音可先確認，亦可返回上一題改答。"],
   [6, "面試報告", "答完即睇一個優點、一個改進重點和一個參考答法。可展開逐題回顧。"]
 ];
@@ -1589,7 +1589,7 @@ const closingQuestion = bankQuestion(
 const state = {
   page:0, course:2, lang:practiceLanguage(admissionExamples[2]), venue:"",
   index: 0, draw: null, answers: new Map(),
-  arrival:"desk", selfReview:[false,false]
+  queue:null, selfReview:[false,false]
 };
 const modes = {choice:"選擇題", type:"打字", mic:"錄音"};
 const pad = n => String(n).padStart(2,"0");
@@ -1602,6 +1602,10 @@ let recording;
 const playbackURLs = [];
 let timerHandle;
 let timerRemaining;
+let queueTimer;
+const waitingCallInterval = 3000;
+const candidatesAhead = 2;
+const nextTicketByBlock = new Map();
 let pageBeforeDialog;
 let pendingExit;
 const catalogue = {institution:"", subject:"", level:"", search:"", page:1};
@@ -1832,7 +1836,7 @@ function startCourse(chosenCourse) {
     Object.assign(state, {
       course:chosenCourse, draw:null,
       lang:practiceLanguage(admissionExamples[chosenCourse]),
-      venue:"", answers:new Map(), index:0, arrival:"desk", selfReview:[false,false]
+      venue:"", answers:new Map(), index:0, queue:null, selfReview:[false,false]
     });
     go(2);
   };
@@ -1841,7 +1845,7 @@ function startCourse(chosenCourse) {
 function clearPractice() {
   cancelRecording();
   response = undefined;
-  Object.assign(state,{draw:null,answers:new Map(),index:0,selfReview:[false,false]});
+  Object.assign(state,{draw:null,answers:new Map(),index:0,queue:null,selfReview:[false,false]});
 }
 function hasAnswerRecords() {
   return [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
@@ -2208,11 +2212,65 @@ function notice() {
   <div class="actions">${stepButton(0,"← 返回","back")}${stepButton(4,"前往報到 →")}</div>`;
 }
 function interviewRoomLabel({block,room}) { return `${block} 座 ${room} 室`; }
+function issueWaitingTicket(block) {
+  const number = nextTicketByBlock.get(block) ?? 17;
+  nextTicketByBlock.set(block,number + candidatesAhead + 1);
+  return {block,number,issuedAt:performance.now()};
+}
+function waitingCall({block,number,issuedAt}) {
+  const elapsed = Math.max(0,performance.now() - issuedAt);
+  const remaining = Math.max(0,candidatesAhead - Math.floor(elapsed / waitingCallInterval));
+  return {
+    current:block + String(number - remaining).padStart(3,"0"),
+    ticket:block + String(number).padStart(3,"0"),
+    remaining,
+    delay:waitingCallInterval - elapsed % waitingCallInterval
+  };
+}
+function callAnnouncement({current,ticket,remaining}, slot) {
+  return remaining
+    ? `現正叫號 ${current}。你嘅候考號碼係 ${ticket}，前面仲有 ${remaining} 位。`
+    : `${ticket}，輪到你喇。請到 ${interviewRoomLabel(slot)} 面試。`;
+}
+function waitingControls(slot, call) {
+  const greeting = {
+    en:"Good to meet you. Please come in and take a seat. I’m Ms Lee, and this is my colleague Mr Chan.",
+    cmn:"你好，請進來坐。我姓李，旁邊是陳老師。我們先請你介紹自己。",
+    yue:"你好，請入嚟坐。我姓李，旁邊係陳老師。我哋會先請你介紹自己。"
+  };
+  const language = {en:"en",cmn:"cmn-Hant",yue:"zh-HK"};
+  return `<p class="hint">面試場次 <time datetime="${slot.start}">${slot.start}</time> · ${interviewRoomLabel(slot)}</p>
+    <dl class="waiting-board" data-ready="${!call.remaining}">
+      <div class="waiting-current"><dt>現正叫號</dt><dd data-current-call>${call.current}</dd></div>
+      <div class="waiting-ticket"><dt>你嘅候考號碼</dt><dd>${call.ticket}</dd></div>
+    </dl>
+    <p class="waiting-status" role="status" aria-atomic="true" data-call-status>${callAnnouncement(call,slot)}</p>
+    <p class="note" data-door-greeting lang="${language[state.lang] || language.yue}" ${call.remaining ? "hidden" : ""}>${greeting[state.lang] || greeting.yue}</p>
+    <button class="cta waiting-entry" data-action="enter" ${call.remaining ? "disabled" : ""}>入場 →</button>`;
+}
+function updateWaitingCall() {
+  if (state.page !== 4 || !state.queue) return;
+  const call = waitingCall(state.queue);
+  const current = screen.querySelector("[data-current-call]");
+  if (current.textContent !== call.current) {
+    current.textContent = call.current;
+    screen.querySelector("[data-call-status]").textContent = callAnnouncement(call,programme().slot);
+  }
+  if (call.remaining) {
+    queueTimer = setTimeout(updateWaitingCall,call.delay);
+  } else {
+    screen.querySelector(".screen-head h1").textContent = "輪到你入場";
+    screen.querySelector(".waiting-board").dataset.ready = "true";
+    screen.querySelector("[data-door-greeting]").hidden = false;
+    screen.querySelector('[data-action="enter"]').disabled = false;
+    sceneView.setReady(true);
+  }
+}
 function checkIn() {
   const slot = programme().slot;
   const correct = state.venue === interviewRoomLabel(slot);
+  const call = state.queue && waitingCall(state.queue);
   let heading = "你到達接待處";
-  let speaker = "接待職員";
   let line = "你好，你嚟邊一間房面試？可以睇返通知。";
   let controls = interviewSlots.map(interviewRoomLabel).map(room =>
     `<button class="choice" data-venue="${room}" aria-pressed="${state.venue === room}">${room}</button>`).join("");
@@ -2221,28 +2279,16 @@ function checkIn() {
     line = "係呢度。麻煩出示面試通知同通知要求嘅文件。";
     controls = `<button class="cta" data-action="show-documents">出示文件 →</button>`;
   }
-  if (state.arrival === "waiting") {
-    heading = "在面試室外等候";
-    line = "已經幫你報到。你係 A017，坐低等叫號就得。";
-    controls = `<div class="note">面試場次　<time datetime="${slot.start}">${slot.start}</time> · A017</div>
-      <button class="quiet" data-action="called">等到職員叫號 →</button>`;
-  }
-  if (state.arrival === "invited") {
-    heading = "輪到你入場";
-    speaker = "李老師 · 面試主持";
-    const greeting = {
-      en: "Good to meet you. Please come in and take a seat. I'm Ms Lee, and this is my colleague Mr Chan.",
-      cmn: "你好，請進來坐。我姓李，旁邊是陳老師。我們先請你介紹自己。",
-      yue: "你好，請入嚟坐。我姓李，旁邊係陳老師。我哋會先請你介紹自己。"
-    };
-    line = greeting[state.lang] || greeting.yue;
-    const reply = {en:"Hello. Thank you.",cmn:"老師好，謝謝。",yue:"老師好，多謝。"};
-    controls = `<button class="cta" data-action="enter">${reply[state.lang] || reply.yue} →</button>`;
+  if (call) {
+    heading = call.remaining ? "在面試室外等候" : "輪到你入場";
+    line = "";
+    controls = waitingControls(slot,call);
   }
   return `${title("校園報到",heading)}
-  ${sceneStage(state.arrival === "desk" ? "reception" : "waiting",{className:"campus-check-in"})}
+  ${sceneStage(call ? "waiting" : "reception",{className:"campus-check-in"})}
   <section class="panel reception-panel">
-    <p class="eyebrow">${speaker}</p><h2 class="check-in-line" aria-live="polite">${line}</h2>
+    <p class="eyebrow">${call ? "等候區" : "接待職員"}</p>
+    ${line ? `<h2 class="check-in-line" aria-live="polite">${line}</h2>` : ""}
     <div class="directions">${controls}</div>
     <button class="outline small prep-note" data-action="notice">重看面試通知</button>
   </section>
@@ -2652,7 +2698,7 @@ const renderPage = {0:home, 2:notice, 4:checkIn, 5:interview, 6:showReport, 7:sh
 function presentScreenScene() {
   sceneView.show(screen,{
     speaker:state.page === 5 ? interviewerFor(question()) : undefined,
-    ready:state.page === 4 && state.arrival === "invited"
+    ready:state.page === 4 && state.queue !== null && !waitingCall(state.queue).remaining
   });
 }
 
@@ -2683,6 +2729,7 @@ function playScreenMotion(effect, complete, destination) {
 }
 
 function go(page) {
+  clearTimeout(queueTimer);
   sceneView.cancel();
   cancelRecording();
   haltTimer(true);
@@ -2696,6 +2743,7 @@ function go(page) {
     response = defaultResponse();
   }
   render();
+  if (page === 4 && state.queue) updateWaitingCall();
   if (startedPractice) rememberCourse(state.course);
   if (dialog.open) dialog.close();
   else dialog.innerHTML = "";
@@ -2855,7 +2903,8 @@ document.addEventListener("click", event => {
     if (data.step === "0") { clearPractice(); return go(0); }
 
     if (state.page === 2 && data.step === "4") {
-      Object.assign(state,{arrival:"desk",venue:""});
+      if (state.queue) return go(4);
+      state.venue = "";
       return playScreenMotion("walk",() => go(4),"reception");
     }
     return go(Number(data.step));
@@ -2950,11 +2999,16 @@ document.addEventListener("click", event => {
       if (next) return next();
       return;
     }
-    case "show-documents":
-      state.arrival = "waiting";
-      return playScreenMotion("walk",() => go(4),"waiting");
-    case "called": state.arrival = "invited"; return go(4);
+    case "show-documents": {
+      const slot = programme().slot;
+      if (state.page !== 4 || state.queue || state.venue !== interviewRoomLabel(slot)) return;
+      return playScreenMotion("walk",() => {
+        state.queue = issueWaitingTicket(slot.block);
+        go(4);
+      },"waiting");
+    }
     case "enter":
+      if (state.page !== 4 || !state.queue || waitingCall(state.queue).remaining) return;
       state.index = 0;
 
       return playScreenMotion("door",() => go(5));

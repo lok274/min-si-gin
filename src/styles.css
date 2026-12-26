@@ -86,6 +86,38 @@ body[data-page="5"] .frame {
   border-radius: 14px !important;
 }
 
+.waiting-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.waiting-board > div {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.waiting-current {
+  background: var(--strong);
+  color: var(--light);
+}
+
+.waiting-ticket { background: var(--lime); }
+.waiting-board dt { font-size: 13px; }
+.waiting-board dd {
+  margin: 0;
+  font-size: clamp(25px, 6vw, 37px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.waiting-board[data-ready="true"] .waiting-ticket { border-color: var(--teal); }
+.waiting-status { font-weight: 650; }
+.waiting-entry { justify-self: start; }
+
 #screen .report-cards,
 #screen .recent-courses {
   grid-template-columns: 1fr;
