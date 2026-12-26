@@ -2,6 +2,7 @@ import './styles.css';
 import { createSceneView, sceneStage } from './scene-view.js';
 import { catalogueSubject, subjectAreas } from './catalogue-subjects.js';
 import { appliedCase } from './course-cases.js';
+import { citeMaterial, materialFollowUp, materialQuestions } from './interview-materials.js';
 import { typedFollowUp } from './typed-follow-up.js';
 import { additionalQuestions, appliedQuestions, drawPractice, languages, practiceLanguage, practiceQuestionLanguage, practiceSlots, putonghuaQuestions, standardQuestions } from './practice-plan.js';
 
@@ -1575,7 +1576,7 @@ const programs = [
 ];
 
 const questionLabels = {
-  intro:"自我介紹", motive:"報讀動機", experience:"個人經歷", scenario:"學科情境", "study-plan":"學習計劃", evidence:"資料判斷", collaboration:"小組協作", closing:"學生反問", "course-case":"課程專題"
+  intro:"自我介紹", motive:"報讀動機", experience:"個人經歷", scenario:"學科情境", "study-plan":"學習計劃", evidence:"即場材料", collaboration:"小組協作", closing:"學生反問", "course-case":"課程專題"
 };
 const closingQuestion = bankQuestion(
   "多謝你。臨完之前，你有冇問題想問我哋？",
@@ -1780,7 +1781,10 @@ function interviewVariants(index, mode) {
     }
     return {id:"applied-" + set,questions,examples:{},approaches:appliedApproaches};
   });
-  return [...existing,...applied];
+  const classification = catalogueRows[index];
+  return [...existing,...applied].map((variant,set) => ({
+    ...variant,questions:{...variant.questions,...materialQuestions(classification,set)}
+  }));
 }
 
 function beginQuestionDraw() {
@@ -2061,6 +2065,7 @@ function openLibrary(index) {
         const unique = [...new Map(prompts.map(prompt => [prompt[field],prompt])).values()];
         return `<details class="library-set">
           <summary>${questionLabel(key)} · ${unique.length} 條${parent ? "追問例子" : "題目"}</summary>
+          ${key === "evidence" ? renderMaterial(unique[0].material,practiceQuestionLanguage(language,key)) : ""}
           ${unique.map(prompt => libraryPrompt(prompt,language === "cmn")).join("")}
         </details>`;
       }).join("")}
@@ -2305,6 +2310,7 @@ function defaultResponse() {
       : (freeAnswer || "choice"),
     choice: previous?.choice ?? null,
     typed: previous?.mode === "type" ? previous.text : "",
+    materialCitation:previous?.materialCitation ?? "",
     clip: previous?.clip,
     mic: previous?.clip ? "review" : "ready",
     micError: "",
@@ -2452,6 +2458,27 @@ function closingWords(entry) {
   return english ? "Thank you for your time. That brings our interview to a close." : "多謝你今日嚟，面試到呢度結束。";
 }
 
+function renderMaterial(material,language) {
+  const english = language === "en";
+  const field = english ? "en" : "zh";
+  const heading = english ? "Interview handout · simulated" : "即場閱讀 · 模擬材料";
+  const label = english ? "Record" : "資料";
+  return `<figure class="reading-material" lang="${language}">
+    <figcaption><span>${heading}</span><strong>${escapeHTML(material.title[english ? 1 : 0])}</strong></figcaption>
+    <p>${escapeHTML(material.context[english ? 1 : 0])}</p>
+    <dl class="reading-records">${material.records.map(record =>
+      `<div><dt>${label} ${record.id}</dt><dd>${escapeHTML(record[field])}</dd></div>`).join("")}</dl>
+  </figure>`;
+}
+function materialCitationControls(material) {
+  return `<fieldset class="material-citations">
+    <legend>標記引用資料（可選）</legend>
+    <div class="row-buttons">
+      ${material.records.map(record => `<button type="button" class="segment" data-material-citation="${record.id}" aria-pressed="${response.materialCitation === record.id}">資料 ${record.id}</button>`).join("")}
+    </div>
+    <p class="hint">打字可以直接引用材料。錄音時可以先喺度標記你引用嘅一項。</p>
+  </fieldset>`;
+}
 function answerPanel() {
   const key = question();
   let fields;
@@ -2469,13 +2496,14 @@ function answerPanel() {
   return `<div class="row-buttons" role="group" aria-label="回答方式">${Object.entries(modes).filter(([mode]) => mode !== "choice" || !freeQuestion(key)).map(([mode,label]) =>
     `<button class="segment" data-mode="${mode}" aria-pressed="${response.mode === mode}">${label}</button>`).join("")}</div>
   ${fields}
+  ${key === "evidence" ? materialCitationControls(content(key).material) : ""}
   <div class="actions">
     <button class="back" data-action="skip">${key === "motive" ? "略過 · 標為未練習" : "跳過這題"}</button>
     ${response.mode === "choice" ? "" : `<button class="cta" data-action="submit" ${canSubmit() ? "" : "disabled"}>確認回答 →</button>`}
   </div>`;
 }
 function interviewerFor(key) {
-  return ["motive","scenario"].includes(parentOf(key) || key) ? "chan" : "lee";
+  return ["motive","scenario","evidence"].includes(parentOf(key) || key) ? "chan" : "lee";
 }
 function speakerFor(key) {
   return interviewerFor(key) === "chan" ? "陳老師 · 課程導師" : "李老師 · 面試主持";
@@ -2518,7 +2546,7 @@ function interview() {
     <h1 lang="${questionLanguage(key)}">${escapeHTML(currentPrompt(key))}</h1>
     ${parentOf(key) && previousAnswer?.mode === "choice"
       ? `<details><summary>重看上一題揀嘅思路</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
-    ${details.personalized
+    ${details.personalized && previousAnswer?.text
       ? `<details><summary>重看上一題答案</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${key === "motive" ? motivationTools(english) : ""}
     ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML(details.meaning)}</p></details>` : ""}
@@ -2530,6 +2558,7 @@ function interview() {
     </details>
     <p class="hint scene-status" id="speech-status" aria-live="polite">${response.status}</p>
   </div>
+  ${details.material ? renderMaterial(details.material,questionLanguage(key)) : ""}
   <section class="panel response" aria-label="回答問題" id="response-panel">${answerPanel()}</section>`;
 }
 function answeredCount() {
@@ -2580,7 +2609,7 @@ function reportPrompt(entry) {
   return `<p class="review-prompt" lang="${entry.language}">${escapeHTML(entry.prompt)}</p>`;
 }
 function reportHighlights(entries) {
-  const priority = ["scenario","scenario-follow","evidence","collaboration","study-plan","experience","experience-follow","motive","motive-follow","course-case","intro","closing"];
+  const priority = ["scenario","scenario-follow","evidence","evidence-follow","collaboration","study-plan","experience","experience-follow","motive","motive-follow","course-case","intro","closing"];
   const ranked = priority.map(key => entries.find(entry => entry.key === key)).filter(Boolean);
   const target = ranked.find(entry => entry.onlyStrategy || (entry.mode === "skip" && entry.key !== "closing"))
     || ranked.find(entry => entry.mode !== "pending") || ranked[0];
@@ -2600,6 +2629,9 @@ function reportReview(entries, sample) {
       <summary>${questionLabel(entry.key)} · ${modes[entry.mode] || (entry.mode === "pending" ? "未練習" : "已略過")}</summary>
       <div class="review-inner">
         ${reportPrompt(entry)}
+        ${entry.key === "evidence" ? `<details><summary>重看即場材料</summary>
+          ${renderMaterial(content(entry.key).material,entry.language)}</details>` : ""}
+        ${entry.citedMaterial ? `<p class="hint">引用資料 ${entry.citedMaterial.id}${entry.citedMaterial.detail ? " · " + escapeHTML(entry.citedMaterial.detail) : ""}</p>` : ""}
         ${entry.clip || entry.text ? reportAnswer(entry) : ""}
         ${entry.key === "closing" && closing && closing.mode !== "skip"
           ? `<p class="note" lang="${closing.language}">${closingWords(closing)}</p>` : ""}
@@ -2770,15 +2802,21 @@ function reflectionFor(key) {
 function entryFor(key, skip) {
   const selected = !skip && response.mode === "choice" ? response.choice : undefined;
   const questionDetails = {key, english:isEnglish(key), language:questionLanguage(key), prompt:currentPrompt(key), preceding:parentEntry(key), ...reportGuidance(key,selected)};
-  if (skip) return {...questionDetails, mode:"skip", text:"", skill:"你略過了這一題。", next:"可以先用選擇題試一種應對方式。"};
+  if (skip) return {...questionDetails, mode:"skip", text:"", skill:"你略過了這一題。",
+    next:content(key).material ? reflectionFor(key) : "可以先用選擇題試一種應對方式。"};
   if (response.mode === "choice") {
     const {skill,next} = content(key).choices[response.choice];
     return {...questionDetails, mode:"choice", choice:response.choice, text:choiceOutline(key,response.choice), skill, next};
   }
   const text = response.mode === "type" ? response.typed.trim() : "";
+  const material = key === "evidence" ? content(key).material : undefined;
+  const citedMaterial = material ? citeMaterial(material,text,response.materialCitation) : undefined;
   return {
     ...questionDetails, mode:response.mode, text,
-    followUp:text ? typedFollowUp(key,text,questionDetails.language) : undefined,
+    materialCitation:material ? response.materialCitation : undefined,
+    citedMaterial,
+    followUp:material ? (citedMaterial ? materialFollowUp(material,citedMaterial) : undefined)
+      : text ? typedFollowUp(key,text,questionDetails.language) : undefined,
     clip:response.mode === "mic" ? response.clip : undefined,
     skill:response.mode === "mic" ? "回聽錄音，再用下方的提示自評。" : "重讀原答，再用下方的提示自評。",
     next:reflectionFor(key)
@@ -2915,6 +2953,13 @@ document.addEventListener("click", event => {
     return;
   }
   if (data.mode) return switchMode(data.mode);
+  if (data.materialCitation && state.page === 5 && question() === "evidence") {
+    response.materialCitation = response.materialCitation === data.materialCitation ? "" : data.materialCitation;
+    for (const button of screen.querySelectorAll("[data-material-citation]")) {
+      button.setAttribute("aria-pressed",button.dataset.materialCitation === response.materialCitation);
+    }
+    return;
+  }
   if (data.answer !== undefined) {
     response.choice = Number(data.answer);
     return submit();

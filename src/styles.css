@@ -193,6 +193,34 @@ body[data-page="5"] .frame {
 
 .prompt .scene-status:not(:empty) { padding-top: 8px; }
 
+.reading-material {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--light);
+  color: var(--ink);
+}
+
+.reading-material figcaption { display: grid; gap: 2px; margin-bottom: 6px; }
+.reading-material figcaption span { color: var(--muted); font-size: 12px; }
+.reading-material figcaption strong { font-size: 16px; }
+.reading-material p, .reading-records { font-size: 14px; }
+.reading-records { display: grid; gap: 6px; margin: 8px 0 0; }
+.reading-records > div {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 9px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--lime);
+}
+.reading-records dt { font-weight: 750; }
+.reading-records dd { margin: 0; }
+.material-citations { min-width: 0; padding: 0; margin: 12px 0 0; border: 0; }
+.material-citations legend { padding: 0; font-weight: 700; }
+.response .material-citations .row-buttons { margin: 4px 0 0; padding: 0; border: 0; }
+
 @media (max-width: 899px) {
   :root { --scene-gutter: clamp(12px, 4vw, 25px); }
 

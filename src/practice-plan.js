@@ -17,7 +17,7 @@ export function practiceLanguage(course) {
 
 export const standardQuestions = [
   "intro", "motive", "motive-follow", "experience", "experience-follow",
-  "study-plan", "scenario", "scenario-follow", "course-case", "evidence", "collaboration", "closing",
+  "study-plan", "scenario", "scenario-follow", "course-case", "evidence", "evidence-follow", "collaboration", "closing",
 ];
 
 function prompt(zh, en, next, modelZh, modelEn) {
@@ -45,21 +45,6 @@ export function additionalQuestions(course, info, set) {
         "由一個可觀察嘅困難出發，解釋改練習同求助嘅時機。",
         "我會將任務拆細，用例子檢查自己係概念未清楚定係操作出錯。下次仍卡喺同一步，就帶埋兩次紀錄向老師請教。",
         "I'd break the task into smaller steps to tell whether the issue is a concept or a procedure. If I get stuck at the same step again, I'd show a teacher both attempts.",
-      ),
-    evidence: set === 0
-      ? prompt(
-        `做「${topic}」嘅練習時，兩個來源俾咗矛盾嘅資料。你會先核對邊樣，最後點交代仍然未肯定嘅地方？`,
-        `Two sources disagree during a practice task in ${topicEn}. What would you verify first, and how would you communicate anything still uncertain?`,
-        "指出具體要核對嘅原始資料，同埋將發現同推論分開。",
-        "我會先睇原始資料嘅日期、收集方式同涵蓋範圍，再清楚標示邊個結論有足夠支持，邊個要等多一項證據。",
-        "I'd check when and how the original data were collected and who or what they cover. I'd separate the supported conclusion from the claim that still needs another source.",
-      )
-      : prompt(
-        `有人用一次成功結果，話「${topic}」嘅新做法一定有效。要判斷應唔應該繼續用，你會補收集咩資料？`,
-        `Someone says a new approach in ${topicEn} must work because it succeeded once. What else would you collect before deciding whether to keep using it?`,
-        "講清楚比較方法、結果指標，同咩結果會令你改主意。",
-        "我會喺相近條件下多試幾次，同原有做法比較同一項指標。如果新做法只係一種情況下有效，我會限制使用範圍。",
-        "I'd repeat the trial under comparable conditions and compare the same measure with the existing approach. If the gain only appears in one setting, I'd limit its use to that setting.",
       ),
     collaboration: set === 0
       ? prompt(
@@ -94,7 +79,6 @@ export function putonghuaQuestions(course, info, set) {
     scenario: make(`假設小組要為「${topic}」提出兩個方案，但時間只夠試一個。你會如何決定先試哪個？`, "指出目標、限制和評估準則。", "我會把兩個方案按時間和預期結果比較，先試成本較低、最能檢驗關鍵假設的方案。"),
     "scenario-follow": make("如果第一次試行的結果和你的預期相反，你會先核對甚麼？", "區分執行偏差和方案本身的問題。", "我會先核對試行條件和記錄方法是否一致，然後重做一項小規模測試再作判斷。"),
     "course-case": make(`為「${topic}」設計一項小規模練習。你會如何事先定下成功標準並記錄結果？`, "具體說明試行對象、指標和複查時間。", "我會先選一個小組試行，定下一項可以觀察的指標，用相同方法記錄前後結果。"),
-    evidence: make(set ? "有人以一次成功作為證明。你會增加甚麼資料，才決定是否採用這個方法？" : "兩份資料對同一問題有不同結論。你會先核對甚麼，如何說明不確定之處？", "講清楚證據的來源、限制及比較方法。", "我會比較資料的日期、範圍和收集方法，再說明哪些結論仍需要其他證據支持。"),
     collaboration: make(set ? "組員讀完同一份資料後得出不同結論。你會如何協助大家得出可以共同交代的結果？" : "小組快要交作業，組員對優先次序意見不同。你會如何協助大家決定？", "提出明確的協調步驟和確認方法。", "我會請大家說明最關鍵的理由，一起對照共同目標，再分工並定下最後核對時間。"),
     closing: make(`面試即將結束。你有甚麼關於「${title}」的問題想了解？`, "問一個具體而與學習有關的問題。", "請問第一年的小組實務活動如何安排，學生通常會收到哪方面的回饋？"),
   };
@@ -167,11 +151,6 @@ export function appliedQuestions(context, projectContext, topic, set) {
     ["如果要向導師交一頁小組方案，你會交代哪項限制、以及用甚麼結果驗證方案？","For a one-page project proposal, what limitation would you report and what result would you use to test the plan?"],
     ["初步試行後同伴建議同時改兩樣做法。你會先改哪一樣，又會留下甚麼讓下一組可以重做？","After a pilot, a teammate suggests changing two things. What would you change first and what would you document so another group can repeat it?"],
   ][set];
-  const evidence = [
-    ["如果有兩份說法互相矛盾，你會對照哪項原始紀錄，並如何交代未能核實的部分？","If two accounts conflict, what original records would you compare and how would you report anything you cannot verify?"],
-    ["如果有人只用第一次結果支持一個結論，甚麼補充資料最可能令你改變判斷？","Someone draws a conclusion from the first result alone. What additional evidence would be most likely to change your judgement?"],
-    ["如果兩組交來的結果用不同尺度或分類，你會怎樣判斷是否可以直接比較？","If two groups submit results measured or classified differently, how would you decide whether the results are comparable?"],
-  ][set];
   const group = [
     ["同伴想即時交結果，你認為仍要查證。交付時間不變，你會如何安排取捨和分工？","A teammate wants to submit now and you want to verify the result. How would you agree on priorities and split the work with the deadline fixed?"],
     ["兩個組員提出不同做法，且只能試一次。你會用甚麼方式令兩人的理據都獲考慮？","Two teammates suggest different approaches and there is time for only one trial. How would you make sure both arguments were considered?"],
@@ -211,11 +190,6 @@ export function appliedQuestions(context, projectContext, topic, set) {
       "定出可以重做的試行方法和指標。",
       `我會先${projectContext.step[0]}，再用相同準則重做，記低兩次結果和未能控制的因素。`,
       `I'd first ${projectContext.step[1]}, then repeat using the same criteria and log both results and anything I couldn't control.`),
-    evidence: prompt(
-      `有同學交來一份關於「${zh}」的實習記錄，當中混合了觀察和推論。${evidence[0]}`,
-      `A classmate submits a practice record about ${en} that mixes observations and interpretation. ${evidence[1]}`,
-      "分清原始證據、測量條件和仍須查證的推論。", "我會逐項列出用來支持結論的原始資料，對照它們的時間、記錄方法和限制，再標示還需查證的地方。",
-      "I'd list the records behind the conclusion, compare their dates, methods and limitations, then flag any gaps that still need checking."),
     collaboration: prompt(
       `你在「${zh}」的小組習作負責整合每位組員交來的結果。${group[0]}`,
       `You are combining your teammates' results for a group assignment on ${en}. ${group[1]}`,
