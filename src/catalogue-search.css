@@ -1,0 +1,47 @@
+#screen .catalog-filters .cohort-field { grid-column:auto }
+#catalog-search { font-size:16px; font-weight:500; min-height:46px }
+.catalog-hints, #catalog-query-note:not(:empty) {
+  display:flex;
+  gap:5px 8px;
+  align-items:center;
+  flex-wrap:wrap;
+  line-height:1.45;
+  margin:8px 0 12px;
+  font-size:13px;
+  color:var(--muted);
+}
+.catalog-hints button, #catalog-query-note button {
+  font-weight:650;
+  font-size:13px;
+  padding:5px 10px;
+  border:1px solid var(--line);
+  color:var(--strong);
+  background:var(--light);
+  border-radius:12px;
+  min-height:36px;
+}
+.catalog-hints button:is(:hover,:focus-visible), #catalog-query-note button:is(:hover,:focus-visible) {
+  background:var(--lime);
+  border-color:var(--teal);
+}
+#catalog-query-note:not(:empty) {
+  padding:10px;
+  border-radius:8px;
+  color:var(--ink);
+  background:var(--lime);
+}
+#catalog-query-note:has(button) { background:var(--yellow) }
+#catalog-guidance { margin:10px 0 0; line-height:1.55 }
+@media (max-width:550px) {
+  .catalog-hints { gap:5px }
+  .catalog-hints button, #catalog-query-note button { min-height:44px; padding-inline:7px }
+  #screen .catalog-filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #screen .catalog-filters .cohort-field, #screen .catalog-filters .catalog-field:has(#catalog-interview) { grid-column:1/-1 }
+  #screen .catalog-field:has(#catalog-funding) { grid-column:1; grid-row:4 }
+  #screen .catalog-field:has(#catalog-level) { grid-column:2; grid-row:4 }
+}
+@media (max-width:384px) {
+  .catalog-hints>span { display:none }
+  #screen .catalog-filters { grid-template-columns:minmax(0,1fr) }
+  #screen .catalog-field:has(#catalog-funding), #screen .catalog-field:has(#catalog-level) { grid-row:auto; grid-column:auto }
+}

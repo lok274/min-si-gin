@@ -6,6 +6,7 @@ const groupActivities = {
   JS3648:[
     {
       brief:["義工小組要協助首次到校園健康活動的參加者報到，事前只能做一項改善。","A volunteer group can make one change to check-in for first-time visitors to a campus health event."],
+      guide:["回應考生 A 嘅流程圖或者 B 嘅簡介，解釋邊個做法最能照顧第一次到場嘅人，再講點查證。","Respond to A's chart or B's briefing. Explain which would help first-time visitors most and how to check."],
       turns:[
         ["我會先放一張大字流程圖，等大家排隊時已經可以睇清楚下一步。","I'd put up a large-print flow chart so people can see the next step while they queue."],
         ["我會先安排一位義工喺入口簡介，因為有啲參加者未必留意到告示。","I'd station a volunteer at the entrance to explain the steps because some visitors may miss a sign."]
@@ -13,15 +14,25 @@ const groupActivities = {
     },
     {
       brief:["模擬照顧活動完結後，小組只有兩分鐘把安排交代給接手的同學。","After a practice activity, the group has just two minutes to hand over the arrangements to the next students."],
+      guide:["先回應考生 A 嘅筆記或 B 嘅複述，再分配兩分鐘，留時間畀接手同學問清楚。","Respond to A's notes or B's repeat-back, then allocate the two minutes so the next team can clarify any doubts."],
       turns:[
         ["我想先寫低三個重點，接手同學之後可以翻查。","I'd write down three key points first so the next team can refer to them later."],
         ["我想請接手同學用自己說話講一次，當場搵到有邊一步未清楚。","I'd ask the new team to repeat the arrangements back so we can spot any misunderstandings now."]
+      ]
+    },
+    {
+      brief:["健康展的問答攤位旁有不少人排隊。有參加者想私下提問，小組要找一個不公開問題內容的辦法。","A visitor at a health fair wants to ask a question in private. With a queue nearby, agree how to keep the question confidential."],
+      guide:["接住考生 A 或 B 嘅建議，講清楚邊個可以接觸問題，同埋點樣畀參加者自己揀。","Build on A or B. Say who would have access to the question and how the visitor could choose a suitable option."],
+      turns:[
+        ["我會提供空白紙同信封，等參加者自己交畀負責老師。","I'd offer paper and an envelope so the visitor can hand the question directly to the teacher in charge."],
+        ["我會先問老師可唔可以喺隔籬間房傾，有啲人用口講會舒服啲。","I'd ask if the teacher could talk in the next room. Some people are more comfortable speaking."]
       ]
     }
   ],
   JS8507:[
     {
       brief:["四個小朋友共用一盒圖卡。活動得五分鐘，小組要定一種方法，令每個小朋友都可以參與。","Four children share one set of picture cards. Agree on one way to let everyone take part in a five-minute activity."],
+      guide:["回應考生 A 嘅輪流方法或者 B 嘅配對方法，再講點樣喺五分鐘內確認四個小朋友都有機會參與。","Respond to A's turns or B's pairs. Explain how to check that all four children have a chance within five minutes."],
       turns:[
         ["我會逐個輪流揀一張，每個小朋友都有相同時間。","I'd give everyone an equal turn to pick one card."],
         ["我會先兩個人一組，等比較慢熱嘅小朋友可以同拍檔傾一傾先。","I'd start in pairs so a quieter child can talk through a choice with a partner first."]
@@ -29,9 +40,18 @@ const groupActivities = {
     },
     {
       brief:["小組要向第一次玩分類遊戲的小朋友介紹規則，但只得一分鐘解說。","The group has one minute to explain a sorting game to children playing for the first time."],
+      guide:["用考生 A 嘅示範或者 B 嘅試玩做起點，講明一分鐘內點樣知道小朋友明唔明規則。","Start with A's demonstration or B's practice turn. Explain how to check understanding within one minute."],
       turns:[
         ["我會完整示範一次，等大家睇清楚一回合點樣做。","I'd show one whole turn so everybody can see the sequence."],
         ["我會俾每個小朋友先放一張圖卡，再睇吓邊一步要補充。","I'd let each child place a card first and see which part needs more explanation."]
+      ]
+    },
+    {
+      brief:["故事活動餘下三分鐘。有小朋友提出兩個不同的結局，小組想讓大家聽懂兩個想法再結束活動。","Three minutes remain in a story session. Children suggest two different endings. Help the group understand both ideas before the session ends."],
+      guide:["接住考生 A 或 B 嘅做法，分配三分鐘，諗一句問題幫小朋友比較兩個結局。","Build on A or B, divide up the three minutes and suggest one question to help children compare the endings."],
+      turns:[
+        ["我會請提出結局嘅小朋友各自演一次最後一個動作。","I'd ask the children who suggested each ending to act out the last action."],
+        ["我會喺白板左右兩邊各畫一幅簡圖，等大家可以一齊睇。","I'd draw one picture on each side of the board so everyone can see both endings together."]
       ]
     }
   ]
@@ -70,9 +90,10 @@ export function activityLabel(key,course,area) {
   if (key === "collaboration" && groupActivities[course.code]) return "小組面試";
 }
 
-export function activityQuestions(course,area,set) {
+export function activityQuestions(course,area,set,round=0) {
   const portfolio = area === "設計、媒體及表演";
-  const group = groupActivities[course.code]?.[set % 2];
+  // The question set and the discussion rotate independently.
+  const group = groupActivities[course.code]?.[round === 1 || round === 2 ? round : 0];
   const alternate = set % 2 === 1;
   const topic = caseDemos[studyField(course,course.subject).caseKey] ?? demoTopics[area] ?? demoTopics["跨學科及通識"];
   const practical = portfolio
@@ -98,8 +119,8 @@ export function activityQuestions(course,area,set) {
       "聽完兩位考生的意見，先回應其中一人，再提出一個小組可以試行的共識方案。",
       "Respond to one of the two candidates, then propose an approach the group could agree to try.",
       ["先指出你接著哪位考生的哪個觀點，再講一個兼顧小組需要的可行做法。","Refer to one candidate’s specific point, then propose a practical next step the group could agree on."],
-      ["指出你回應的是考生 A 還是 B、你的理由，以及小組下一步可以做甚麼。","Name candidate A or B, explain your response, and propose one next step for the group."],
-      {kind:"group",...group})} : {}),
+      group.guide,
+      {kind:"group",brief:group.brief,turns:group.turns})} : {}),
     "final-remarks":localizedPrompt(
       "面試快結束了。你有沒有一點想補充，或者一個想澄清的地方？",
       "Before we finish, is there one point you would like to add or clarify?",

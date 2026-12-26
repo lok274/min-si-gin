@@ -1,3 +1,4 @@
+import { styleCue } from "./interviewer-style.js";
 import { activityLabel } from "./interview-activities.js";
 import { answerOption, admissionExamples, courseLibrary, programs, catalogueRows } from "./course-library.js";
 import { standardQuestions, practiceQuestionLanguage } from "./practice-plan.js";
@@ -26,8 +27,9 @@ export function createInterviewSession(state) {
     return parent ? label + "追問" : label;
   }
   function route() {
+    const keys = state.retry?.keys ?? standardQuestions;
     return state.answers.get("motive")?.mode === "skip"
-      ? standardQuestions.filter(key => key !== "motive-follow") : standardQuestions;
+      ? keys.filter(key => key !== "motive-follow") : keys;
   }
   function question() {
     return route()[state.index];
@@ -65,7 +67,8 @@ export function createInterviewSession(state) {
   }
   function currentPrompt(key, answers) {
     const details = content(key,answers);
-    return isEnglish(key) ? details.en : details.zh;
+    const cue=styleCue(state.style,key,questionLanguage(key));
+    return [isEnglish(key) ? details.en : details.zh, cue].filter(Boolean).join(" ");
   }
 
   function defaultResponse() {
@@ -81,6 +84,7 @@ export function createInterviewSession(state) {
       typed: previous?.mode === "type" ? previous.text : "",
       materialCitation:previous?.materialCitation ?? "",
       clip: previous?.clip,
+      voice: previous?.voice,
       mic: previous?.clip ? "review" : "ready",
       micError: "",
       status: ""
@@ -159,7 +163,8 @@ export function createInterviewSession(state) {
   }
   function entryFor(key, skip, response) {
     const selected = !skip && response.mode === "choice" ? response.choice : undefined;
-    const questionDetails = {key, english:isEnglish(key), language:questionLanguage(key), prompt:currentPrompt(key), preceding:parentEntry(key), ...reportGuidance(key,selected)};
+    const rawPrompt=content(key)[isEnglish(key) ? "en" : "zh"];
+    const questionDetails = {key, rawPrompt, english:isEnglish(key), language:questionLanguage(key), prompt:currentPrompt(key), preceding:parentEntry(key), ...reportGuidance(key,selected)};
     if (skip) return {...questionDetails, mode:"skip", text:"", skill:"你略過了這一題。",
       next:freeQuestion(key) ? reflectionFor(key) : "可以先用選擇題試一種應對方式。"};
     if (response.mode === "choice") {
@@ -174,8 +179,9 @@ export function createInterviewSession(state) {
       materialCitation:material ? response.materialCitation : undefined,
       citedMaterial,
       followUp:material ? (citedMaterial ? materialFollowUp(material,citedMaterial) : undefined)
-        : text ? typedFollowUp(key,text,questionDetails.language) : undefined,
+        : text ? typedFollowUp(key,text,questionDetails.language,{previousAnswers:state.answers}) : undefined,
       clip:response.mode === "mic" ? response.clip : undefined,
+      voice:response.mode === "mic" ? response.voice : undefined,
       skill:response.mode === "mic" ? "回聽錄音，再用下方的提示自評。" : "重讀原答，再用下方的提示自評。",
       next:questionDetails.improvement ?? reflectionFor(key)
     };

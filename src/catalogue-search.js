@@ -1,0 +1,140 @@
+import { catalogueRows, catalogueSearch } from "./course-library.js";
+import { inYear } from "./programmes.js";
+
+export const searchYears = [...new Set(catalogueRows.map(row => row.year).filter(Boolean))].sort().reverse();
+
+// A school and its continuing education colleges have separate admissions.
+const schoolNames = [
+  ["香港大學", "港大", "hku", "university of hong kong", "the university of hong kong"],
+  ["香港中文大學", "中大", "中文大學", "cuhk", "chinese university of hong kong", "the chinese university of hong kong"],
+  ["香港理工大學", "理大", "理工大學", "polyu", "poly u", "hong kong polytechnic university", "the hong kong polytechnic university"],
+  ["香港科技大學", "科大", "科技大學", "hkust", "ust", "hong kong university of science and technology", "the hong kong university of science and technology"],
+  ["香港城市大學", "城大", "城市大學", "cityu", "cityuhk", "city university of hong kong"],
+  ["香港教育大學", "教大", "教育大學", "eduhk", "education university of hong kong", "the education university of hong kong"],
+  ["香港浸會大學", "浸大", "浸會大學", "hkbu", "bu", "hong kong baptist university"],
+  ["嶺南大學", "嶺大", "嶺南", "lu", "lingnan", "lingnan university"],
+  ["香港都會大學", "都大", "都會大學", "hkmu", "hong kong metropolitan university"],
+  ["香港恒生大學", "恒大", "恆大", "恒生大學", "恆生大學", "香港恆生大學", "hsuhk", "hang seng university of hong kong", "the hang seng university of hong kong"],
+  ["香港樹仁大學", "樹仁", "樹仁大學", "hksyu", "hong kong shue yan university"],
+  ["聖方濟各大學", "聖方濟各", "sfu", "saint francis university"],
+  ["東華學院", "東華", "twc", "tung wah college"],
+  ["香港珠海學院", "珠海學院", "珠海", "hkchc"],
+  ["香港高等教育科技學院", "thei"],
+  ["香港演藝學院", "演藝學院", "hkapa"],
+  ["香港伍倫貢學院", "伍倫貢", "uowchk", "uow college hong kong"],
+  ["職業訓練局（VTC）", "職業訓練局", "職訓局", "vtc"],
+  ["理大香港專上學院（HKCC）", "理大香港專上學院", "香港專上學院", "理大專上學院", "hkcc", "polyu hkcc"],
+  ["香港理工大學專業進修學院", "理大專業進修學院", "speed", "polyu speed"],
+  ["香港大學附屬學院", "港大附屬學院", "hku space cc", "hku space community college", "hkuspace cc"],
+  ["香港大學專業進修學院", "港大專業進修學院", "hku space", "hkuspace"],
+  ["香港大學專業進修學院保良局何鴻燊社區書院", "hpshcc", "保良局何鴻燊社區書院"],
+  ["香港中文大學專業進修學院", "中大專業進修學院", "cuscs"],
+  ["香港都會大學李嘉誠專業進修學院", "李嘉誠專業進修學院", "lipace", "hkmu lipace"],
+  ["香港浸會大學國際學院", "浸大國際學院", "cie", "hkbu cie"],
+  ["香港浸會大學持續教育學院", "浸大持續教育學院", "hkbu sce"],
+  ["嶺南大學持續進修學院", "嶺大持續進修學院", "lingnan life"]
+];
+
+const schools = new Map(catalogueRows.map(({institution}) => [catalogueSearch(institution),institution]));
+for (const [name, ...aliases] of schoolNames) {
+  for (const alias of aliases) schools.set(alias, name);
+}
+const maxWords = Math.max(...Array.from(schools.keys(), name => name.split(" ").length));
+const chineseNames = [...schools.keys()].filter(name => /^[\p{Script=Han}]+$/u.test(name)).sort((a,b) => b.length - a.length);
+const funding = new Map([
+  ["ugc","ugc"], ["教資會","ugc"], ["教資會資助","ugc"], ["ugc-funded","ugc"],
+  ["sssdp","sssdp"], ["指定專業","sssdp"], ["指定專業/界別課程資助計劃","sssdp"],
+  ["一般自資","self"], ["自資","self"], ["self-financing","self"], ["其他公帑資助","public"]
+]);
+
+// These are the admissions entries, independent of the practice mode.
+export const interviewFilters = {
+  group:"設小組面試", required:"須面試", invited:"按甄選邀請面試", possible:"或有面試或測試",
+  exception:"個別情況安排面試", none:"名錄列明無面試，僅供模擬練習", unknown:"面試安排待核實"
+};
+const interviews = new Map([
+  ...Object.entries(interviewFilters).map(([key,label]) => [catalogueSearch(label),key]),
+  ["小組面試","group"], ["無面試","none"], ["不用面試","none"], ["毋須面試","none"],
+  ["邀請面試","invited"], ["面試待核實","unknown"], ["group-interview","group"]
+]);
+export function matchesInterview(row, value) {
+  return !value || row.interviewLabel === interviewFilters[value];
+}
+
+function parseTerms(text) {
+  const words = text.replace(/\bgroup interview\b/g, "group-interview").split(" ").filter(Boolean);
+  const terms = [];
+  for (let i = 0; i < words.length; i++) {
+    let word = words[i];
+    for (let length = Math.min(maxWords,words.length-i); length > 1; length--) {
+      const phrase = words.slice(i,i+length).join(" ");
+      if (!schools.has(phrase)) continue;
+      word = phrase;
+      i += length - 1;
+      break;
+    }
+    const school = schools.has(word) ? word : chineseNames.find(name => word.startsWith(name));
+    if (school) {
+      terms.push({school:schools.get(school)});
+      word = word.slice(school.length);
+    }
+    if (!word) continue;
+    if (funding.has(word)) terms.push({funding:funding.get(word)});
+    else if (interviews.has(word)) terms.push({interview:interviews.get(word)});
+    // Short codes may precede digits (IT114105). Avoid hits inside unrelated
+    // English words such as "creative" for IVE or "training" for AI.
+    else if (word === "ai") terms.push({pattern:/\bai\b|人工智能|artificial intelligence/});
+    else if (/^[a-z]{2,3}$/.test(word)) terms.push({pattern:new RegExp("\\b" + word + "(?=\\b|\\d)")});
+    else terms.push({text:word});
+  }
+  return terms;
+}
+
+export function parseCatalogueQuery(value) {
+  const years = new Set();
+  const normalized = value.normalize("NFKC")
+    .replace(/\bjs[ -]+(?=\d{4}\b)/gi,"JS")
+    .replace(/\b(ugc|sssdp)(?=20\d{2}\b)/gi,"$1 ");
+  const withoutYear = normalized.replace(
+    /學年待核實|(?<![a-z0-9])((?:20)?\d{2})\s*[/–-]\s*((?:20)?\d{2})(?![a-z0-9])(?:\s*學年)?|(?<![a-z0-9])(20\d{2})(?![a-z0-9])(?:\s*學年)?/gi,
+    (raw,start,end,single) => {
+      if (single) years.add(single + "/" + String(Number(single) + 1).slice(-2));
+      else if (start) years.add((start.length === 2 ? "20" : "") + start + "/" + end.slice(-2));
+      else years.add("unknown");
+      return " ";
+    }).trim().replace(/\s+/g," ");
+  const [year = ""] = years;
+  const unsupported = [...years].some(y => y !== "unknown" && !searchYears.includes(y));
+  return {year,years:[...years],unsupported,withoutYear,terms:parseTerms(catalogueSearch(withoutYear))};
+}
+
+export function matchesQuery(row, query) {
+  if (query.unsupported || query.years.length > 1 || (query.year && !inYear(row,query.year))) return false;
+  return query.terms.every(term => {
+    if (term.school) return row.institution === term.school;
+    if (term.funding) return row.fundingInfo.type === term.funding;
+    if (term.interview) return matchesInterview(row,term.interview);
+    if (term.pattern) return term.pattern.test(row.searchText);
+    return row.searchText.includes(term.text);
+  });
+}
+
+// Keep the most compatible criteria after a change of year. Tie-break in key order.
+export function compatibleFilters(rows, filters, year) {
+  const keys = ["funding","institution","subject","level","interview"].filter(key => filters[key]);
+  if (!keys.length) return {};
+  let kept = [], best = -1;
+  for (const row of rows) {
+    if (!inYear(row,year)) continue;
+    const matches = keys.filter(key => {
+      const value = filters[key];
+      if (key === "subject") return value === "area:" + row.area || value === "subject:" + row.subject;
+      if (key === "interview") return matchesInterview(row,value);
+      return (key === "funding" ? row.fundingInfo.type : row[key]) === value;
+    });
+    const score = matches.length * (2 ** keys.length) + keys.reduce((n,key) => n*2 + Number(matches.includes(key)),0);
+    if (score > best) { best = score; kept = matches; }
+    if (kept.length === keys.length) break;
+  }
+  return Object.fromEntries(keys.map(key => [key,kept.includes(key) ? filters[key] : ""]));
+}

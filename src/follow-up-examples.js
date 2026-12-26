@@ -96,9 +96,21 @@ export function baseFollowExample(code,id,key,language,topic) {
 
 // Illustrations, not claims about the student's experience.
 const probes = {
+  firstTry:["我還沒有親自試過。我會先請同學示範一次，然後自己試做第一步，記下有疑問的地方。","I haven't done it myself yet. I'd watch a classmate demonstrate, try the first step and note what is unclear."],
+  exploreInterest:["我想了解為甚麼同一句指示會有不同解讀。我會先看一個課堂例子，再試用兩種說法解釋。","I'm curious about why people read the same instruction differently. I'd start with a classroom example and try explaining it in two ways."],
+  observation:["我看到兩位同學都停在同一格，還不能確定原因。他們可能看不清楚，也可能不明白格式。","I saw two students stop at the same field. They might have had trouble seeing it or understanding the format."],
+  teamRole:["小組一起準備了展覽。我負責把展板按參觀路線排列，其他組員負責講解。","Our group prepared an exhibition. I arranged the boards along the route and other members gave the talks."],
+  fairComparison:["我會保持每次練習的時間相同，否則多了時間也可能令人完成更多步驟。","I'd keep the practice time the same. More time alone might let people complete more steps."],
+  evidenceLimit:["當日的記錄只反映一組同學的情況。我會請另一組按同一方法重試，再比較兩組結果。","The log covers just one group. I'd repeat the task with another group under the same conditions and compare results."],
+  planLimit:["第二次做同一任務時，參加者可能已經熟習步驟。我會請另一組先試新版，檢查次序的影響。","Participants may know the task better on a second attempt. I'd let another group try the new version first to check for an order effect."],
+  tradeOff:["時間有限，我會保留相同的測試步驟，減少這一輪的題數，讓每個人都有時間完成。","With limited time, I'd keep the test procedure consistent but reduce the number of questions so everyone can finish."],
+  transfer:["下次籌辦活動時，我會先請一位新同學試走路線，再按他停下來的位置修改指示。","When planning an event, I'd ask a new student to try the route first and revise the signs wherever they hesitate."],
+  shortMotive:["我想學習怎樣把複雜的步驟解釋清楚，因為我常常需要向新組員介紹工作。","I'd like to learn how to explain a complicated task clearly because I often introduce tasks to new teammates."],
+  shortExperience:["有一位新同學找不到班房。我留意到兩座大樓都有相同的房號。","A new student could not find the classroom. I noticed that two blocks used the same room number."],
+  shortScenario:["我會先問同學在哪一步卡住，這樣才知道要先改指示還是示範操作。","I'd first ask where the student got stuck. That would help me decide whether to rewrite the instructions or show the step."],
   courseLink:["我發現組員對同一個步驟有兩種理解。這令我想在課程中學習怎樣把做法解釋清楚，再驗證對方能否獨立完成。","Two teammates read the same instruction differently. That made me want to learn how to explain a process clearly and check that others can follow it unaided."],
   applyLearning:["我想用這項能力找出同學在哪一步遇到困難，改良指引後請新同學試一次。","I'd use that skill to find the step where classmates struggle, revise the instructions and try them with a new student."],
-  personalAction:["我先請每位組員寫低自己理解嘅第一步，再將有分歧嘅地方圈出來。","I first asked each teammate to write down the first step and marked where the answers differed."],
+  personalAction:["我先請每位組員寫下自己理解的第一步，再把有分歧的地方圈出來。","I first asked each teammate to write down the first step and marked where the answers differed."],
   assessAction:["我用同一份清單比較前後兩次，發現要重做的步驟由三個減到一個。","I used the same checklist before and after the change. The number of steps we had to repeat fell from three to one."],
   verifyResult:["我翻查當日的原始記錄，請另一位組員獨立點算一次，再核對兩次總數。","I checked the original log and asked a teammate to count independently, then compared the totals."],
   testPlan:["我會比較改動前後，在相同時間內毋須提示就能完成的人數，兩組人數和任務難度保持一致。","I'd compare the number who finish unaided in the same time, keeping group size and task difficulty fixed."],

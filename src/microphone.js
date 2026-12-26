@@ -1,8 +1,16 @@
+import { createVoiceCoach } from "./voice-coach.js";
 // One live capture. A late permission response must never activate an abandoned question.
-export function createMicrophone({refresh, halt, running, resume, device=globalThis}) {
+export function createMicrophone({refresh, halt, running, resume, onLevel, device=globalThis, analyze=createVoiceCoach}) {
   let active;
   function release(op) {
     clearTimeout(op.timeout);
+    if (op.coach) {
+      try {
+        if (active===op) op.stats=op.coach.finish();
+        else op.coach.cancel();
+      } catch { /* A failed measurement must not lose a recording. */ }
+      op.coach=undefined;
+    }
     for (const track of op.stream?.getTracks() ?? []) track.stop();
   }
   function cancel() {
@@ -67,10 +75,13 @@ export function createMicrophone({refresh, halt, running, resume, device=globalT
         active = undefined;
         halt();
         draft.clip = new Blob(op.chunks, {type:recorder.mimeType || op.chunks[0].type});
+        draft.voice = op.stats;
         draft.mic = "review";
         refresh('[data-action="record"]');
       });
       recorder.start();
+      try { op.coach = analyze(op.stream,onLevel); }
+      catch { /* Recording works even without the Web Audio API. */ }
       draft.mic = "recording";
       if (wasRunning) resume();
       op.timeout = setTimeout(stop,90000);

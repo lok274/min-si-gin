@@ -89,9 +89,12 @@ def exercise(pw, address, width, code):
         print('Start', browser.version, width, code, flush=True)
         page.goto(address)
         page.wait_for_selector('#scene-backdrop[data-scene-mode]', state='attached')
+        expect(loc('#scene-mode')).to_have_value('static' if reduced else 'auto')
+        assert not any('.glb' in u or '/scene-world-' in u for _,u in requests)
         if live:
+            loc('#scene-mode').select_option('live')
             page.wait_for_selector('.campus-model[data-room-model=glb]', state='attached')
-        expect(loc('#scene-mode')).to_have_value('live' if live else 'static')
+            expect(loc('#scene-mode')).to_have_value('live')
         settle()
         search = loc('[data-catalog-search]')
         count = loc('#catalog-count')
@@ -139,6 +142,8 @@ def exercise(pw, address, width, code):
             funding.select_option('sssdp')
         search.fill(code)
         arrive()
+        if skip_all:
+            expect(loc('#scene-mode')).to_have_value('static')
         if reduced:
             page.evaluate('''() => { if (window.speechSynthesis) {
                 Object.defineProperty(window.speechSynthesis, 'getVoices', {value:() => []});

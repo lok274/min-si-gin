@@ -15,7 +15,8 @@ export function clearHistory(storage, ids) {
 export function sameSubmission(before, after) {
   return before && before.mode === after.mode && before.text === after.text
     && before.clip === after.clip && before.choice === after.choice
-    && before.materialCitation === after.materialCitation;
+    && before.materialCitation === after.materialCitation
+    && before.followUp?.zh === after.followUp?.zh;
 }
 
 export function hasDraft(draft) {

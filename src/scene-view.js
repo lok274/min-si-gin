@@ -31,11 +31,13 @@ export function createSceneView({ view = window, loadWorld = () => import('./sce
   let world
   let loading
   let staticOnly = reducedMotion.matches || reducedData.matches || navigator.connection?.saveData === true
+  let autoMode = !staticOnly && selector.querySelector?.('option[value=auto]') != null
   let onComplete
 
-  selector.value = staticOnly ? 'static' : 'live'
+  selector.value = staticOnly ? 'static' : autoMode ? 'auto' : 'live'
   selector.addEventListener('change', () => {
     feedback.textContent = ''
+    autoMode = selector.value === 'auto'
     if (selector.value === 'static') return useStatic()
     staticOnly = false
     present()
@@ -61,6 +63,7 @@ export function createSceneView({ view = window, loadWorld = () => import('./sce
   function useStatic() {
     if (staticOnly) return
     staticOnly = true
+    autoMode = false
     selector.value = 'static'
     setMode('static')
     const previous = world
@@ -79,6 +82,15 @@ export function createSceneView({ view = window, loadWorld = () => import('./sce
 
   function present() {
     if (!current || !current.stage.isConnected) return
+    if (autoMode && current.name === 'campus') {
+      if (world) {
+        world.dispose()
+        world = undefined
+        delete host.dataset.roomModel
+      }
+      setMode('static')
+      return
+    }
     if (staticOnly) {
       setMode('static')
       current.onStatic?.()
@@ -92,7 +104,7 @@ export function createSceneView({ view = window, loadWorld = () => import('./sce
     } else if (!loading) {
       // A user can switch back to static mode while the 3D module is in flight.
       loading = loadWorld().then(({ createSceneWorld }) => {
-        if (staticOnly) return
+        if (staticOnly || (autoMode && current?.name==='campus')) return
         world = createSceneWorld(onFailure)
         present()
       }).catch(onFailure).finally(() => { loading = undefined })

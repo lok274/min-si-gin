@@ -1,3 +1,5 @@
+import { extraHandoutsA } from "./extra-handouts-a.js";
+import { extraHandoutsB } from "./extra-handouts-b.js";
 import { studyField } from './study-fields.js';
 
 // Fictional practice handouts selected by the course catalogue's subject area.
@@ -50,10 +52,10 @@ const handouts = {
     ["課堂小組想判斷兩個觀察點的水有沒有同樣清澈。","A class wants to check whether water appears equally clear at two observation points."],
     ["你會用哪份記錄定下一輪觀察的方法？","Which record would you use to plan the next round of observations?"],
     [
-      item("A","西面觀察點連續 3 日下午記錄，清晰度都標成「可見杯底」。","The west point was logged on three afternoons. The bottom of the sample cup was visible each time.",["3 日","3日","three afternoons","可見杯底","bottom of the sample cup"],
+      item("A","西面觀察點連續 3 日下午記錄，清晰度都標成「可見杯底」。","The west point was logged on three afternoons. The bottom of the sample cup was visible each time.",["3 日","3日","three afternoons","可見杯底","bottom of the sample cup was visible"],
         "如果東面只在早上觀察過，你會如何安排重看才可以公平比較兩個位置？","If the east point was observed only in the morning, how would you arrange a fair comparison?",
         "我會連續三日喺同一個上午時段到兩個位置，用相同杯同水量觀察。","I'd visit both sites on the same three mornings and use identical cups and sample volumes."),
-      item("B","東面觀察點只記錄 1 次，當日剛下過雨，杯底看不清。","The east point was logged once, just after rain. The bottom of the sample cup was hard to see.",["1 次","1次","logged once","下過雨","after rain"],
+      item("B","東面觀察點只記錄 1 次，當日剛下過雨，杯底看不清。","The east point was logged once, just after rain. The bottom of the sample cup was hard to see.",["1 次","1次","logged once","下過雨","after rain","bottom of the sample cup was hard to see"],
         "你會加哪一項記錄，才可以分辨雨後變化與位置差異？","What additional observation would help distinguish an effect of rain from a difference between the sites?",
         "我會補記兩個位置喺乾燥日子同雨後嘅清晰度，另記低距離上一次落雨有幾耐。","I'd record clarity at both sites on dry and wet days and note the time since the last rainfall.")
     ]),
@@ -227,10 +229,13 @@ function materialPrompt(material,zh,en,next,guideZh,guideEn) {
   return {material,zh,en,meaning:zh,choices:[],answer:{next,zh:guideZh,en:guideEn}};
 }
 
-export function materialQuestions(course,set) {
+const extra = {...extraHandoutsA(handout,item), ...extraHandoutsB(handout,item)};
+export function materialQuestions(course,set,round=0) {
   const {area,subject} = course;
   const {caseKey} = studyField(course,subject);
-  const material = subjectHandouts[subject] ?? caseHandouts[caseKey] ?? handouts[area] ?? handouts["跨學科及通識"];
+  const key = Object.hasOwn(subjectHandouts,subject) ? subject : Object.hasOwn(caseHandouts,caseKey) ? caseKey
+    : Object.hasOwn(handouts,area) ? area : "跨學科及通識";
+  const material = extra[key]?.[round-1] ?? subjectHandouts[key] ?? caseHandouts[key] ?? handouts[key];
   const alternate = set % 2 === 1;
   const [zh,en] = alternate ? [
     "你會用哪一項資料支持一個初步判斷？請說明你引用的細節，以及這個判斷有甚麼限制。",
@@ -255,7 +260,7 @@ export function materialQuestions(course,set) {
 
 function normalizeCitation(value) {
   return value.normalize("NFKC").toLowerCase()
-    .replace(/\b(?:out of|of)\b\s*(?=\d)/gu,"/")
+    .replace(/(\d)\s+(?:out of|of)\s+(?=\d)/gu,"$1/")
     .replace(/\s*\/\s*/gu,"/").replace(/\s+/gu," ");
 }
 

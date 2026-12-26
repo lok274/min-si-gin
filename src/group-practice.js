@@ -1,3 +1,5 @@
+import { additionalDiscussions } from "./group-scenarios.js";
+
 // Optional, fictional collaboration exercises. They do not describe an
 // institution's interview format. The two existing course scripts stay separate.
 const discussions = {
@@ -80,8 +82,9 @@ const discussions = {
   }
 };
 
-export function groupPractice(area,language) {
-  const script = Object.hasOwn(discussions,area) ? discussions[area] : discussions["跨學科及通識"];
+export function groupPractice(area,language,round=0) {
+  const key = Object.hasOwn(discussions,area) ? area : "跨學科及通識";
+  const script = round === 1 || round === 2 ? additionalDiscussions[key][round-1] : discussions[key];
   const cantonese = language === "zh-HK" || language === "yue";
   const zh = cantonese
     ? "你會點回應考生 A 或 B 嘅其中一個建議？講下原因，再提出一個全組可以試嘅做法。"

@@ -9,8 +9,9 @@
     "preview": "vite preview",
     "test": "node --test",
     "check:practice": "node scripts/check-practice.mjs",
+    "check:training": "node scripts/check-training.mjs",
     "catalogue:export": "node scripts/export-catalogue.mjs",
-    "check": "npm test && npm run check:practice && npm run build"
+    "check": "npm test && npm run check:practice && npm run check:training && npm run build"
   },
   "dependencies": {
     "three": "0.188.0"

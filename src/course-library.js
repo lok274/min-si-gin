@@ -1465,7 +1465,7 @@ const appliedApproaches = {
   ],
 };
 
-function interviewVariants(index, mode) {
+function interviewVariants(index, mode, round=0) {
   ensureCourseQuestions(index);
   const course = admissionExamples[index];
   const info = courseLibrary[index];
@@ -1513,8 +1513,8 @@ function interviewVariants(index, mode) {
     return {id:"applied-" + set,questions,examples:{},approaches:appliedApproaches};
   });
   return [...existing,...applied].map((variant,set) => ({
-    ...variant,questions:{...variant.questions,...materialQuestions(classification,set),
-      ...activityQuestions(classification,classification.area,set)}
+    ...variant,questions:{...variant.questions,...materialQuestions(classification,set,round),
+      ...activityQuestions(classification,classification.area,set,round)}
   }));
 }
 

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { setImmediate as flush } from 'node:timers/promises'
 import { createSceneView } from '../src/scene-view.js'
 
-function fixture({ media = '', saveData = false, loadWorld } = {}) {
+function fixture({ media = '', saveData = false, loadWorld, home = false } = {}) {
   const selector = new EventTarget()
+  selector.querySelector = () => ({})
   const feedback = {}
   const still = {}
   const host = { dataset: {} }
@@ -18,7 +19,7 @@ function fixture({ media = '', saveData = false, loadWorld } = {}) {
     navigator: { connection: { saveData } },
     matchMedia: query => ({ matches: query === media }),
   }
-  const stage = { isConnected: true, dataset: { campusStage: 'waiting' }, querySelector: () => ({ setAttribute() {} }) }
+  const stage = { isConnected: true, dataset: { campusStage: home ? 'campus' : 'waiting' }, querySelector: () => ({ setAttribute() {} }) }
   const scenes = createSceneView({ view, loadWorld })
   scenes.show({ querySelector: () => stage })
   function choose(mode) {
@@ -39,7 +40,7 @@ test('data saving and reduced motion use the stills without loading the 3D modul
   }
 })
 
-test('3D is the default and switching modes during a transition completes it once', async () => {
+test('auto mode loads the waiting room and switching modes during a transition completes it once', async () => {
   let completions = 0
   let disposals = 0
   const world = { present() {}, play: () => true, dispose() { disposals++ } }
@@ -72,4 +73,26 @@ test('a late import cannot replace static mode and unavailable WebGL stays usabl
   assert.equal(selector.value, 'static')
   assert.equal(backdrop.dataset.sceneMode, 'static')
   assert.match(feedback.textContent, /靜態/)
+})
+
+test('auto mode defers the 3D module on the home page and releases it on return', async () => {
+  let loads = 0
+  let disposals = 0
+  const world = { present() {}, dispose() { disposals++ } }
+  const { scenes, selector, backdrop } = fixture({ home: true, loadWorld: async () => {
+    loads++
+    return { createSceneWorld: () => world }
+  } })
+  const stage = { isConnected: true, dataset: {}, querySelector: () => ({ setAttribute() {} }) }
+  const show = name => scenes.show({ querySelector: () => stage }, { name })
+  assert.equal(selector.value, 'auto')
+  assert.equal(backdrop.dataset.sceneMode, 'static')
+  assert.equal(loads, 0)
+  show('study')
+  await flush()
+  assert.equal(backdrop.dataset.sceneMode, 'live')
+  assert.equal(loads, 1)
+  show('campus')
+  assert.equal(disposals, 1)
+  assert.equal(backdrop.dataset.sceneMode, 'static')
 })

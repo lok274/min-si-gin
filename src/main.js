@@ -1,3 +1,12 @@
+import './catalogue-search.css';
+import './competency-review.css';
+import './voice-coach.css';
+import './training.css';
+import { competencyReview, updateCompetencyReview } from './competency-review.js';
+import { voiceMeter, updateVoiceMeter, voiceFeedback } from './voice-coach.js';
+import { interviewerStyles, styleCue, stylePicker } from './interviewer-style.js';
+import { beginRetry, endRetry, baseTopic, nextRound, canChangeContext, twoChecks } from './retry-session.js';
+import { parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears } from './catalogue-search.js';
 import { groupPractice } from "./group-practice.js";
 import { createInterviewSession } from "./interview-session.js";
 import { reportHighlights, motivationSummary } from './report-feedback.js';
@@ -7,7 +16,7 @@ import { catalogueCoverage, inYear, cohortLabel } from './programmes.js';
 import { createSceneView, sceneStage } from './scene-view.js';
 import { subjectAreas } from './catalogue-subjects.js';
 import { fundingTypes } from './catalogue-funding.js';
-import { admissionExamples, courseLibrary, interviewSlots, programs, catalogueRows, catalogueSearch, interviewVariants, followOf } from './course-library.js';
+import { admissionExamples, courseLibrary, interviewSlots, programs, catalogueRows, interviewVariants, followOf } from './course-library.js';
 import { departureMessage, questionClarification } from './interview-activities.js';
 import { drawPractice, languages, practiceLanguage, practiceQuestionLanguage, standardQuestions } from './practice-plan.js';
 
@@ -34,11 +43,22 @@ const sceneView = createSceneView();
 let screenMotion;
 let response;
 const microphone = createMicrophone({
+  onLevel:updateVoiceMeter,
   refresh: selector => updateResponse(dialog.open ? undefined : selector),
   running: () => Boolean(timerHandle), halt: () => haltTimer(), resume: toggleTimer
 });
 const drafts = new Map();
-let sharedDevice = false;
+const sharedEntrance = new URLSearchParams(location.search).get("shared") === "1";
+let sharedDevice = sharedEntrance;
+const competencyChecks = new Map();
+const comparisons = new Map();
+let viewedComparison;
+function resetTraining() {
+  competencyChecks.clear();
+  comparisons.clear();
+  viewedComparison=undefined;
+  Object.assign(state,{style:"standard",retry:null,round:0});
+}
 const playbackURLs = [];
 let timerHandle;
 let timerRemaining;
@@ -48,7 +68,7 @@ const candidatesAhead = 2;
 const nextTicketByBlock = new Map();
 let pageBeforeDialog;
 let pendingExit;
-const initialCatalogue = {year:"", institution:"", subject:"", level:"", funding:"", search:"", page:1};
+const initialCatalogue = {year:"", autoYear:false, institution:"", subject:"", level:"", funding:"", interview:"", search:"", page:1};
 const catalogue = {...initialCatalogue};
 const cataloguePageSize = 15;
 const switchCoursePage = 7;
@@ -119,9 +139,11 @@ function beginQuestionDraw() {
       // The in-memory draw works when storage is unavailable or invalid.
     }
   }
-  const variants = interviewVariants(state.course,state.lang);
+  state.round=nextRound(previous?.round);
+  const variants = interviewVariants(state.course,state.lang,state.round);
   state.draw = drawPractice(variants,previous,state.lang);
   const ids = Object.fromEntries(Object.entries(state.draw).map(([key,variant]) => [key,variant.id]));
+  ids.round=state.round;
   recentDraws.set(storageKey,ids);
   if (canStoreDraws && !sharedDevice) {
     try {
@@ -136,6 +158,7 @@ function startCourse(chosenCourse) {
   const begin = () => {
     microphone.cancel();
     drafts.clear();
+    resetTraining();
     response = undefined;
     Object.assign(state, {
       course:chosenCourse, draw:null, groupTask:null,
@@ -144,16 +167,17 @@ function startCourse(chosenCourse) {
     });
     go(2);
   };
-  return state.page === switchCoursePage ? begin() : exitWithConfirmation(begin);
+  return exitWithConfirmation(begin);
 }
 function clearPractice() {
   microphone.cancel();
   drafts.clear();
+  resetTraining();
   response = undefined;
   Object.assign(state,{draw:null,groupTask:null,answers:new Map(),index:0,queue:null,selfReview:[false,false]});
 }
 function hasAnswerRecords() {
-  return [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
+  return comparisons.size>0 || !!state.retry || [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
     || [...drafts.values()].some(hasDraft) || (state.page === 5 && (hasDraft(response) || microphone.busy));
 }
 function exitWithConfirmation(next) {
@@ -188,7 +212,7 @@ function matchesCatalogueSubject(row, value) {
   return !value || value === "area:" + row.area || value === "subject:" + row.subject;
 }
 function hasCatalogueFilter() {
-  return Boolean(catalogue.year || catalogue.institution || catalogue.subject || catalogue.level || catalogue.funding);
+  return Boolean(catalogue.year || catalogue.institution || catalogue.subject || catalogue.level || catalogue.funding || catalogue.interview);
 }
 function catalogueScope(except) {
   const {institution,subject,level,funding} = catalogue;
@@ -196,6 +220,7 @@ function catalogueScope(except) {
     inYear(row,catalogue.year) && (except === "institution" || !institution || row.institution === institution)
     && (except === "subject" || matchesCatalogueSubject(row,subject))
     && (except === "level" || !level || row.level === level)
+    && (except === "interview" || matchesInterview(row,catalogue.interview))
     && (except === "funding" || !funding || row.fundingInfo.type === funding)
   );
 }
@@ -257,14 +282,11 @@ function courseTile(row) {
     </div>
   </article>`;
 }
-function filteredCourses() {
-  const words = catalogueSearch(catalogue.search).split(" ").filter(Boolean);
-  if (!hasCatalogueFilter() && !words.length) {
+function filteredCourses(query) {
+  if (!hasCatalogueFilter() && !query.terms.length && !query.year) {
     return `<p class="hint catalog-count" id="catalog-count" role="status">共 ${catalogueScope().length} 個選項。揀一項或多項條件，或者直接搜尋課程。</p>`;
   }
-  const matches = catalogueScope().filter(row =>
-    words.every(word => row.searchText.includes(word))
-  ).sort((left,right) => left.title.localeCompare(right.title,"zh-HK")
+  const matches = catalogueScope().filter(row => matchesQuery(row,query)).sort((left,right) => left.title.localeCompare(right.title,"zh-HK")
     || left.institution.localeCompare(right.institution,"zh-HK"));
   const pages = Math.ceil(matches.length / cataloguePageSize);
   catalogue.page = Math.min(catalogue.page, Math.max(1,pages));
@@ -273,6 +295,7 @@ function filteredCourses() {
   return `<p class="hint catalog-count" id="catalog-count" tabindex="-1" role="status">${matches.length
     ? `共 ${matches.length} 個課程${pages > 1 ? ` · 顯示 ${first + 1}–${first + visible.length}` : ""}`
     : "搵唔到符合嘅課程，試吓改關鍵字。"}</p>
+  ${!matches.length && hasCatalogueFilter() && query.terms.length && !catalogueNote(query) ? '<button class="outline small" data-catalog-query="clear-filters">只按關鍵字搜尋</button>' : ""}
   ${visible.length ? `<div class="courses">${visible.map(courseTile).join("")}</div>` : ""}
   ${pages > 1 ? `<nav class="catalog-pagination" aria-label="課程分頁">
     <button class="outline small" data-catalog-page="${catalogue.page-1}" ${catalogue.page === 1 ? "disabled" : ""}>← 上一頁</button>
@@ -280,19 +303,25 @@ function filteredCourses() {
     <button class="outline small" data-catalog-page="${catalogue.page+1}" ${catalogue.page === pages ? "disabled" : ""}>下一頁 →</button>
   </nav>` : ""}`;
 }
-function catalogueContents() {
-  return `<div class="panel catalog-picker">
-    <div class="catalog-header">
-      <h2 id="catalog-heading" tabindex="-1">揀課程開始面試</h2>
-      <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search ? "" : "disabled"}>重設篩選</button>
-    </div>
-    <div class="catalog-filters">
+function catalogueControls() {
+  const interviewRows = catalogueScope("interview");
+  const interviewOptions = Object.entries(interviewFilters).map(([value,label]) => {
+    const count = interviewRows.filter(row => matchesInterview(row,value)).length;
+    return count ? catalogOption(value,`${label} · ${count}`,catalogue.interview) : "";
+  }).join("");
+  const yearOptions = [["","每項最新記錄（跨學年）"], ...searchYears.map(y => [y,y]), ["unknown","學年待核實"]];
+  return `<div class="catalog-filters">
       <div class="catalog-field cohort-field">
         <label for="catalog-year">收生學年</label>
-        <select id="catalog-year" class="select" data-catalog-filter="year">
-          ${[["","每項最新記錄（跨學年）"],["2027/28","2027/28"],["2026/27","2026/27"],["unknown","學年待核實"]].map(([v,l])=>catalogOption(v,l,catalogue.year)).join("")}
+        <select id="catalog-year" class="select" data-catalog-filter="year" aria-describedby="catalog-guidance">
+          ${yearOptions.map(([value,label]) => catalogOption(value,label,catalogue.year)).join("")}
         </select>
-        <span class="hint">${catalogue.year ? "只列出所選學年的已有記錄，未涵蓋所有課程。" : "每個選項只顯示最新一筆。請按收生學年核對資助及面試安排。"}</span>
+      </div>
+      <div class="catalog-field">
+        <label for="catalog-funding">資助類別</label>
+        <select id="catalog-funding" class="select" data-catalog-filter="funding">
+          ${catalogueFundingOptions()}
+        </select>
       </div>
       <div class="catalog-field">
         <label for="catalog-institution">院校</label>
@@ -313,46 +342,98 @@ function catalogueContents() {
         </select>
       </div>
       <div class="catalog-field">
-        <label for="catalog-funding">資助類別</label>
-        <select id="catalog-funding" class="select" data-catalog-filter="funding">
-          ${catalogueFundingOptions()}
+        <label for="catalog-interview">面試安排（按名錄）</label>
+        <select id="catalog-interview" class="select" data-catalog-filter="interview" aria-describedby="catalog-guidance">
+          ${catalogOption("","所有安排",catalogue.interview)}${interviewOptions}
         </select>
       </div>
-      <label class="catalog-field catalog-search">搜尋課程
-        <input type="search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="課程名、編號、UGC 或 SSSDP">
-      </label>
-    </div></div>
-    <div id="catalog-results">${filteredCourses()}</div>`;
+    </div>
+    <p class="hint" id="catalog-guidance">${catalogue.year ? "只列出所選學年嘅已有記錄，未涵蓋所有課程。" : "每項只顯示最新記錄，請按學年核對資助同面試安排。"}模擬小組練習唔代表院校設有小組面試。</p>`;
+}
+function catalogueNote(query) {
+  const label = year => year === "unknown" ? "學年待核實" : escapeHTML(year);
+  if (query.unsupported || query.years.length > 1 || (query.year && query.year !== catalogue.year)) {
+    const issue = query.unsupported ? "名錄未收錄搜尋中嘅學年。"
+      : query.years.length > 1 ? "每次只可以搜尋一個學年。"
+      : `搜尋嘅 ${label(query.year)} 同已選嘅 ${label(catalogue.year)} 唔一致。`;
+    const options = query.unsupported ? searchYears : query.years;
+    return `<span>${issue}</span>${options.map(year =>
+      `<button data-catalog-query="year:${escapeHTML(year)}" data-year-switch="${escapeHTML(year)}">切換至 ${label(year)}</button>`).join("")}
+      <button data-catalog-query="keep-year">移除搜尋中嘅學年</button>`;
+  }
+  if (catalogue.autoYear) return `已按搜尋切換至 ${label(query.year)}，移除學年字眼可返回最新記錄。`;
+  return "";
+}
+function catalogueContents() {
+  const query = parseCatalogueQuery(catalogue.search);
+  syncQueryYear(query);
+  return `<div class="panel catalog-picker">
+    <div class="catalog-header">
+      <h2 id="catalog-heading" tabindex="-1">揀課程開始面試</h2>
+      <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search ? "" : "disabled"}>重設篩選</button>
+    </div>
+    <label class="catalog-field catalog-search" for="catalog-search">搜尋課程
+      <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="院校簡稱、課程名、編號或學年" aria-describedby="catalog-query-note">
+    </label>
+    <div class="catalog-hints" role="group" aria-label="搜尋例子">
+      <span>試吓</span>
+      ${["理大 護理",`SSSDP ${searchYears.at(-1)}`,"小組面試"].map(example =>
+        `<button data-catalog-query="${escapeHTML(example)}">${escapeHTML(example)}</button>`).join("")}
+    </div>
+    <div id="catalog-query-note" class="hint" role="status">${catalogueNote(query)}</div>
+    <div id="catalog-controls">${catalogueControls()}</div>
+    </div>
+    <div id="catalog-results">${filteredCourses(query)}</div>`;
 }
 function choicesOfProgramme() {
   return `<div class="course-directory" data-course-directory>
     ${catalogueContents()}
   </div>`;
 }
-function changeCatalogueFilter(field, value) {
-  if (field === "year") {
-    Object.assign(catalogue,{year:value,page:1});
-    // Maximise the number of compatible filters. Ties prefer funding and institution.
-    const keys = ["funding","institution","subject","level"].filter(key => catalogue[key]);
-    let kept = [], best = -1;
-    for (const row of catalogueRows) {
-      if (!inYear(row,value)) continue;
-      const matches = keys.filter(key => key === "subject" ? matchesCatalogueSubject(row,catalogue[key])
-        : (key === "funding" ? row.fundingInfo.type : row[key]) === catalogue[key]);
-      const score = matches.length * 16 + keys.reduce((n,key) => n*2 + Number(matches.includes(key)),0);
-      if (score > best) { best = score; kept = matches; }
-      if (kept.length === keys.length) break;
-    }
-    for (const key of keys) if (!kept.includes(key)) catalogue[key] = "";
-  } else if (field) Object.assign(catalogue,{[field]:value,page:1});
-  else Object.assign(catalogue,initialCatalogue);
+function setCatalogueYear(year,autoYear = false) {
+  const kept = compatibleFilters(catalogueRows,catalogue,year);
+  Object.assign(catalogue,kept,{year,autoYear,page:1});
+}
+function syncQueryYear(query) {
+  if (catalogue.year && !catalogue.autoYear) return false;
+  const year = query.years.length === 1 && !query.unsupported ? query.year : "";
+  if (year === catalogue.year) return false;
+  setCatalogueYear(year,Boolean(year));
+  return true;
+}
+function refreshCatalogue(field) {
   const directory = screen.querySelector("[data-course-directory]");
   directory.innerHTML = catalogueContents();
-  directory.querySelector(field ? `[data-catalog-filter="${field}"]` : "#catalog-institution").focus({preventScroll:true});
+  directory.querySelector(field ? `[data-catalog-filter="${field}"]` : "#catalog-search").focus({preventScroll:true});
+}
+function applyCatalogueHint(value) {
+  const query = parseCatalogueQuery(catalogue.search);
+  if (value.startsWith("year:")) {
+    const year = value.slice(5);
+    if (!searchYears.includes(year) && year !== "unknown") return;
+    setCatalogueYear(year);
+    catalogue.search = query.withoutYear;
+  } else if (value === "keep-year") catalogue.search = query.withoutYear;
+  else if (value === "clear-filters") Object.assign(catalogue,initialCatalogue,{search:catalogue.search});
+  else catalogue.search = value;
+  catalogue.page = 1;
+  refreshCatalogue();
+}
+function changeCatalogueFilter(field, value) {
+  if (field === "year") {
+    if (!value) catalogue.search = parseCatalogueQuery(catalogue.search).withoutYear;
+    setCatalogueYear(value);
+  } else if (field) Object.assign(catalogue,{[field]:value,page:1});
+  else Object.assign(catalogue,initialCatalogue);
+  refreshCatalogue(field);
 }
 function updateCourseResults() {
+  // Keep the original search input and its IME composition/cursor while typing.
+  const query = parseCatalogueQuery(catalogue.search);
+  if (syncQueryYear(query)) screen.querySelector("#catalog-controls").innerHTML = catalogueControls();
+  screen.querySelector("#catalog-query-note").innerHTML = catalogueNote(query);
   screen.querySelector('[data-action="reset-catalogue"]').disabled = !hasCatalogueFilter() && !catalogue.search;
-  screen.querySelector("#catalog-results").innerHTML = filteredCourses();
+  screen.querySelector("#catalog-results").innerHTML = filteredCourses(query);
 }
 function courseSwitcher(index, field) {
   return `<label class="library-language">切換課程
@@ -385,6 +466,7 @@ function openLibrary(index) {
   const {area,subject} = catalogueRows[index];
   const language = practiceLanguage(official);
   const variants = interviewVariants(index,language);
+  const scenarioSets = [variants,interviewVariants(index,language,1),interviewVariants(index,language,2)];
   const alreadyOpen = dialog.open;
   openDialog("院校資料及題庫", `
     ${courseSwitcher(index,"library-course")}
@@ -414,10 +496,24 @@ function openLibrary(index) {
         const promptLanguage = practiceQuestionLanguage(language,key);
         const english = promptLanguage === "en";
         const field = english ? "en" : "zh";
+        if (key==="evidence" || key==="collaboration") {
+          const material=key==="evidence";
+          return `<details class="library-set">
+            <summary>${questionLabel(key,index)} · 3 組${material?"材料":"情境"}</summary>
+            ${scenarioSets.map((round,i)=>{
+              const task=round[0].questions[key];
+              const extra=!material && !task.activity ? groupPractice(area,promptLanguage,i) : null;
+              return `<h4>情境 ${i+1}</h4>
+              ${material ? renderMaterial(task.material,promptLanguage) : task.activity ? renderActivity(task.activity,promptLanguage) : ""}
+              ${[...new Map(round.map(({questions})=>[questions[key][field],questions[key]])).values()]
+                .slice(0,material?2:1).map(q=>libraryPrompt(q,language==="cmn")).join("")}
+              ${extra ? renderActivity(extra.activity,promptLanguage)+libraryPrompt(extra,language==="cmn") : ""}`;
+            }).join("")}
+          </details>`;
+        }
         const unique = [...new Map(prompts.map(prompt => [prompt[field] + (prompt.activity?.brief?.[english ? 1 : 0] || ""),prompt])).values()];
         return `<details class="library-set">
           <summary>${questionLabel(key,index)} · ${unique.length} 條${parent ? "追問例子" : "題目"}</summary>
-          ${key === "evidence" ? renderMaterial(unique[0].material,promptLanguage) : ""}
           ${unique.map(prompt =>
             (prompt.activity?.kind === "group" ? renderActivity(prompt.activity,promptLanguage) : "")
             + libraryPrompt(prompt,language === "cmn")).join("")}
@@ -512,6 +608,7 @@ function expireRecentUndo() {
   if (undoWasFocused) screen.focus({preventScroll:true});
 }
 function privacyHint() {
+  if (sharedEntrance) return "學校共用入口已啟用。重新整理後仍不會讀取或寫入最近課程和抽題紀錄。";
   return sharedDevice ? "本分頁暫停讀寫最近課程及抽題紀錄。重載後模式會重設。"
     : "本機只記住最近課程及抽題編號。在共用裝置上可先開啟共用電腦模式。";
 }
@@ -532,10 +629,11 @@ function home() {
   <p class="sub">完整報到、標準面試，答完即睇回饋。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   <div class="privacy-controls">
-    <label><input type="checkbox" id="shared-device" ${sharedDevice ? "checked" : ""}> 共用電腦模式</label>
-    <button class="back small" data-action="clear-device">清除此裝置的練習紀錄</button>
+    <label><input type="checkbox" id="shared-device" ${sharedDevice ? "checked" : ""} ${sharedEntrance ? "disabled" : ""}> 共用電腦模式</label>
+    ${sharedEntrance ? "" : `<button class="back small" data-action="clear-device">清除此裝置的練習紀錄</button>`}
   </div>
   <p class="hint" id="privacy-hint">${privacyHint()}</p>
+  ${sharedEntrance ? "" : '<a class="school-entry" href="?shared=1">使用學校共用入口 ↗</a>'}
   <div id="recent-practices">${recentPractices()}</div>
   <div class="recent-feedback">
     <p id="recent-status" class="hint" role="status" tabindex="-1"></p>
@@ -589,6 +687,7 @@ function notice() {
   ${sceneStage("study",{className:"campus-strip"})}
   <div class="panel">
     <p class="simulation-info">${escapeHTML(cohortLabel(officialCourse()))} · ${escapeHTML(catalogueRows[state.course].interviewLabel)}<br>以下為模擬邀請。日期、地點和語言供練習，實際安排以院校通知為準。</p>
+    ${stylePicker(state.style)}
     ${noticeBody()}<p class="note prep-note">報到時可以直接出示模擬文件。</p></div>
   <div class="actions">${stepButton(0,"← 返回","back")}${stepButton(4,"前往報到 →")}</div>`;
 }
@@ -698,18 +797,18 @@ function micPanel() {
   const error = `<p class="mic-error" role="status">${escapeHTML(response.micError)}</p>`;
   if (response.mic === "review") {
     return `<div class="mic-panel"><p><strong>回聽你的回答</strong></p>
-      ${audioPlayer(response.clip)}
+      ${audioPlayer(response.clip)}${voiceFeedback(response.voice)}
       <p class="hint">確認後可在本局報告再聽一次。</p>${error}
       <button class="outline small" data-action="record">重新錄音</button></div>`;
   }
   if (response.mic === "recording") {
-    return `<div class="mic-panel"><p role="status"><strong>正在錄音</strong> · 最長 90 秒</p>
-      <button class="outline" data-action="stop-record">停止錄音</button></div>`;
+    return `<div class="mic-panel"><p role="status"><strong>正在錄音</strong> · ${state.style==="timed" && timerHandle ? "倒數完結時自動停錄" : "最長 90 秒"}</p>
+      ${voiceMeter()}<button class="outline" data-action="stop-record">停止錄音</button></div>`;
   }
   if (response.mic === "requesting" || response.mic === "stopping") {
     return `<div class="mic-panel"><p role="status">${response.mic === "requesting" ? "請在瀏覽器提示中允許咪高峰。" : "正在準備錄音回放…"}</p></div>`;
   }
-  return `<div class="mic-panel"><p>錄音只留在本局分頁，開新一局或關閉分頁即清除。請勿說出姓名、電話或證件號碼。</p>${error}
+  return `<div class="mic-panel"><p>錄音只留在本局分頁，開新一局或關閉分頁即清除。聲音強弱及停頓只在裝置內估算，不會轉寫或評分。請勿說出姓名、電話或證件號碼。</p>${error}
     <button class="outline" data-action="record">開始錄音</button></div>`;
 }
 function closingWords(entry) {
@@ -832,11 +931,15 @@ function interview() {
   const index = state.index;
   const total = route().length;
   return `<div class="scene-header">
-    <p>${index + 1} / ${total} · ${label}</p>
+    <p>${state.retry ? state.retry.changed ? "換情境 · " : "原題重答 · " : ""}${index + 1} / ${total} · ${label}</p>
     ${index > 0 ? '<button class="back small previous-question" data-action="previous">← 上一題</button>' : ""}
   </div>${progress()}
+  ${state.retry ? `<div class="retry-back"><span>不影響原報告</span><button class="back small" data-action="cancel-retry">取消練習，返回報告</button></div>` : ""}
+  ${state.style && state.style!=="standard" ? `<div class="active-style"><span>${interviewerStyles[state.style][0]}</span>
+    ${state.style==="timed" ? '<button class="timer" data-action="timer">開始 45 秒計時</button>' : ""}
+    </div>` : ""}
   ${sceneStage("interview",{className:"campus-interview",note:`${escapeHTML(officialCourse().title)} · 模擬練習`})}
-  ${key === "collaboration" && (!details.activity || details.activity.optional)
+  ${!state.retry && key === "collaboration" && (!details.activity || details.activity.optional)
     ? `<button class="outline small group-toggle" data-action="group-toggle">${state.groupTask ? "返回原協作題" : "改練模擬小組討論"}</button>` : ""}
   ${details.activity?.kind === "group" ? renderActivity(details.activity,language,true) : ""}
   <div class="prompt">
@@ -844,6 +947,7 @@ function interview() {
       <p class="speaker">${speakerFor(key)} <span aria-hidden="true"> · </span> ${english ? "ENGLISH" : state.lang === "cmn" ? "普通話" : "廣東話"}</p>
       <button type="button" class="prompt-read" data-action="speak">朗讀題目</button>
     </div>
+    ${state.style==="challenge" && styleCue(state.style,key,language) ? '<p class="challenge-badge">臨場變化 · 留意新增條件</p>' : ""}
     ${state.lang === "mixed" && key === "scenario" ? '<p class="handover" lang="en">Let’s switch to English for the next part.</p>' : ""}
     ${closingReply ? `<p class="handover" lang="${closing.language}">${escapeHTML(closingReply)}</p>` : ""}
     <h1 lang="${language}">${escapeHTML(currentPrompt(key))}</h1>
@@ -851,13 +955,13 @@ function interview() {
       ? `<details><summary>重看上一題揀嘅思路</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${details.personalized && previousAnswer?.text
       ? `<details><summary>重看上一題答案</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
-    ${key === "motive" ? motivationTools(english) : ""}
-    ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML(details.meaning)}</p></details>` : ""}
+    ${key === "motive" && !["quiet","timed"].includes(state.style) ? motivationTools(english) : ""}
+    ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML([details.meaning,styleCue(state.style,key,"zh-HK")].filter(Boolean).join(" "))}</p></details>` : ""}
     <details class="question-tools"><summary>答題工具</summary>
       <div class="tools"><button data-action="think">請老師稍等</button>
       <button data-action="clarify">請老師澄清題意</button>
       <button data-action="reference">看資料卡</button>
-      ${key === "motive" ? "" : '<button class="timer" data-action="timer">開始 60 秒計時</button>'}
+      ${state.style==="timed" || (key==="motive" && state.style!=="quiet") ? "" : '<button class="timer" data-action="timer">開始 60 秒計時</button>'}
       </div>
     </details>
     <p class="hint scene-status" id="speech-status" aria-live="polite">${response.status}</p>
@@ -867,7 +971,7 @@ function interview() {
   <section class="panel response" aria-label="回答問題" id="response-panel">${answerPanel()}</section>`;
 }
 function reportAnswer(entry) {
-  if (entry.clip) return audioPlayer(entry.clip);
+  if (entry.clip) return audioPlayer(entry.clip)+voiceFeedback(entry.voice);
   if (entry.text) return `<p class="answer-quote" lang="${entry.language}">${escapeHTML(entry.text)}</p>`;
   return '<p class="hint">這題沒有提交回答。</p>';
 }
@@ -895,6 +999,7 @@ function reportReview(entries, sample) {
         ${entry.mode === "choice" ? "" : `<p>${escapeHTML(entry.skill)}</p>`}
         <p class="hint">${escapeHTML(entry.next)}</p>
         ${entry.example ? `<details><summary>${entry.guideOnly ? "答題思路" : "參考答法"}</summary><p lang="${entry.language}">${escapeHTML(entry.example)}</p></details>` : ""}
+        ${sample || parentOf(entry.key) ? "" : retryButtons(entry.key)}
       </div>
     </details>`).join("")}
   </details>`;
@@ -902,16 +1007,98 @@ function reportReview(entries, sample) {
 function latestMotive(entries) {
   return entries.find(entry => entry.key === "motive");
 }
-function feedbackCards(target, good, next) {
+function feedbackCards(target, good, next, heading) {
   return `<div class="report-cards">
-    <section class="panel"><h2>做得好嘅地方</h2><p>${escapeHTML(good)}</p></section>
-    <section class="panel"><h2>最值得改善嘅地方</h2><p>${escapeHTML(next)}</p></section>
+    <section class="panel"><h2>${escapeHTML(heading)}</h2><p>${escapeHTML(good)}</p></section>
+    <section class="panel"><h2>下一步練習</h2><p>${escapeHTML(next)}</p></section>
   </div>
   <section class="report-card reference-answer">
     <div class="reference-heading"><h2>${target.guideOnly ? "答題思路" : "參考答法"}</h2><p class="hint">${questionLabel(target.key)}</p></div>
     <blockquote lang="${target.language}">${escapeHTML(target.example)}</blockquote>
     <details><summary>重看題目</summary>${reportPrompt(target)}</details>
   </section>`;
+}
+function retryButtons(key) {
+  const topic = baseTopic(key);
+  return `<div class="retry-buttons">
+    <button type="button" class="cta" data-retry-topic="${topic}">重答這題</button>
+    ${canChangeContext(topic) ? `<button type="button" class="outline" data-retry-topic="${topic}" data-change-context="true">換情境再試</button>` : ""}
+  </div>`;
+}
+function retryPicker(target) {
+  const selected=baseTopic(target.key);
+  return `<section class="panel retry-picker" id="retry-picker">
+    <h2>即時再練</h2>
+    <p class="hint">保留原局及每題最近一次練習，不用重新報到。主題與追問會一起練。</p>
+    <label for="retry-select">選擇題目</label>
+    <select class="select" id="retry-select">
+    ${route().filter(k=>!parentOf(k)).map(k=>catalogOption(k,questionLabel(k),selected)).join("")}
+    </select>
+    <div id="retry-buttons">${retryButtons(selected)}</div>
+  </section>`;
+}
+function startRetry(key,changed) {
+  if (!beginRetry(state,key,changed,comparisons.get(baseTopic(key)))) return;
+  drafts.clear();
+  go(5);
+}
+function cancelRetry() {
+  const discard=()=>returnToReport(false);
+  if (!state.index && !hasDraft(response) && !microphone.busy &&
+      ![...drafts.values()].some(hasDraft) && !state.retry.keys.some(k=>state.answers.has(k))) return discard();
+  pendingExit=discard;
+  openDialog("取消今次練習？",`<p>只會捨棄今次重答。原有報告和上次完成的對照會保留。</p>
+    <div class="actions"><button class="quiet" data-action="close">繼續練習</button>
+    <button class="cta" data-action="confirm-exit">取消並返回報告</button></div>`);
+}
+function returnToReport(save) {
+  microphone.cancel();
+  const result=endRetry(state,save);
+  if(result) {
+    comparisons.delete(result.topic);
+    comparisons.set(result.topic,result);
+  }
+  viewedComparison=result?.topic;
+  drafts.clear();
+  response=undefined;
+  go(6);
+  const focus=document.getElementById(result ? "compare-"+result.topic : "retry-select");
+  focus?.focus({preventScroll:true});
+  focus?.scrollIntoView({block:"start"});
+}
+function comparisonColumn(title,entries,context) {
+  const lang=entries[0]?.language;
+  return `<section class="attempt"><h3>${title}</h3>
+    ${context?.material ? `<details><summary>查看材料 · ${escapeHTML(context.material.title[0])}</summary>${renderMaterial(context.material,lang)}</details>` : ""}
+    ${context?.activity?.kind==="group" ? `<details><summary>重看小組發言</summary>${renderActivity(context.activity,lang)}</details>` : ""}
+    ${entries.map((entry,index)=>`<div class="attempt-entry"><p class="attempt-tag">${index?"追問":"主題"} · ${modes[entry.mode] || "已略過"}</p>
+      ${reportPrompt(entry)}
+      ${entry.citedMaterial ? `<p class="hint">資料 ${entry.citedMaterial.id} ${escapeHTML(entry.citedMaterial.detail || "")}</p>` : ""}
+      ${reportAnswer(entry)}
+      <p class="hint">${escapeHTML(entry.next)}</p>
+      <details><summary>${entry.guideOnly?"答題思路":"參考答法"}</summary>
+        <p lang="${entry.language}">${escapeHTML(entry.example)}</p></details></div>`).join("")}
+  </section>`;
+}
+function comparisonPanels() {
+  if(!comparisons.size) return "";
+  return `<section class="comparisons"><h2>前後對照</h2>
+    <p class="hint">練習後的自評及筆記只留在本局，不會更改原報告。</p>
+    ${[...comparisons.values()].reverse().map(item=>{
+      const key=item.topic;
+      const first=[state.answers.get(key),state.answers.get(followOf(key))].filter(Boolean);
+      const checks=twoChecks(key);
+      return `<details class="comparison" ${key===viewedComparison?"open":""}>
+        <summary id="compare-${key}">${questionLabel(key)} · ${item.changed?"新情境":"原題重答"}</summary>
+        <div class="attempts">${comparisonColumn("第一次",first,content(key))}
+        ${comparisonColumn(item.changed?"換情境後":"最近重答",item.entries,item.context)}</div>
+        <fieldset class="reflection"><legend>回顧今次練習</legend>
+          ${checks.map((s,i)=>`<label><input type="checkbox" data-compare-key="${key}" data-compare-point="${i}" ${item.checks[i]?"checked":""}>${s}</label>`).join("")}
+          <label class="note-label" for="note-${key}">下次想改善的一點</label>
+          <textarea id="note-${key}" data-compare-key="${key}" maxlength="240" placeholder="例如，下次我會先講一個數字，再解釋原因。">${escapeHTML(item.note)}</textarea>
+        </fieldset>${retryButtons(key)}
+      </details>`;
+    }).join("")}</section>`;
 }
 function reportActions() {
   return `<button class="quiet" data-action="switch-course">換課程</button>
@@ -934,18 +1121,21 @@ function showReport() {
   const sample = state.answers.size === 0;
   const entries = reportEntries(sample);
   const motive = latestMotive(entries);
-  const {target, good, next} = reportHighlights(entries,questionLabel);
+  const {target, good, next, heading} = reportHighlights(entries,questionLabel);
   const count = sample ? route().length : answeredCount();
   const skipped = entries.filter(entry => entry.mode === "skip").map(entry => questionLabel(entry.key));
-  const subtitle = `${escapeHTML(officialCourse().title)} · 標準面試`;
+  const subtitle = `${escapeHTML(officialCourse().title)} · ${interviewerStyles[state.style || "standard"][0]}`;
   return `<header class="report-intro">
     <div><h1>面試報告</h1><p class="sub">${subtitle}</p></div>
     <span class="tag">${sample ? "示例報告" : `已回答 ${count} / ${route().length}`}</span>
   </header>
   ${sceneStage("exit",{className:"campus-strip campus-report"})}
   ${!sample ? `<p class="hint" id="skipped-topics">略過 ${skipped.length} 題${skipped.length ? " · " + escapeHTML(skipped.join("、")) : ""}${state.answers.get("motive")?.mode === "skip" ? "。相關動機追問未抽出，不計入題數。" : ""}</p>` : ""}
-  <p class="hint">全局回顧按作答方式、略過題目同材料標記整理。錄音只供回聽，自動提示唔會評分。參考答法係虛構例子，請用自己嘅經歷練習。</p>
-  <div id="report-feedback">${feedbackCards(target,sample ? "示例報告可預覽點樣檢查答題重點。" : good,next)}</div>
+  <p class="hint">全局回顧按作答方式、略過題目同材料標記整理。錄音可供回聽，音量及停頓只喺本機估算，唔會轉寫或評分。參考答法係虛構例子，請用自己嘅經歷練習。</p>
+  <div id="report-feedback">${feedbackCards(target,sample ? "示例報告可預覽點樣檢查答題重點。" : good,next,heading)}</div>
+  ${sample ? "" : retryPicker(target)}
+  ${sample ? "" : comparisonPanels()}
+  ${sample ? "" : competencyReview(entries,questionLabel,competencyChecks,audioPlayer)}
   ${motive ? motivationSelfReview(motive,sample) : ""}
   <div class="report-actions" id="report-actions">${reportActions()}</div>
   ${reportReview(entries,sample)}`;
@@ -1024,7 +1214,8 @@ function go(page) {
   }
   render();
   if (page === 4 && state.queue) updateWaitingCall();
-  if (startedPractice) rememberCourse(state.course);
+  if (startedPractice && !state.retry) rememberCourse(state.course);
+  if (page===5 && state.style==="timed") toggleTimer();
   if (dialog.open) dialog.close();
   else dialog.innerHTML = "";
   screen.focus({preventScroll:true});
@@ -1050,17 +1241,18 @@ function submit(skip = false) {
       <button class="cta" data-action="confirm-exit">確認更改</button></div>`);
   }
   haltTimer(true);
-  if (skip) return saveAnswer(key,entry);
+  if (skip || state.style==="quiet") return saveAnswer(key,entry);
   return playScreenMotion("nod",() => saveAnswer(key,entry));
 }
 function saveAnswer(key, entry) {
-  if (key === "motive") state.selfReview = [false,false];
+  if (!state.retry && key === "motive") state.selfReview = [false,false];
   drafts.delete(key);
   if (!sameSubmission(state.answers.get(key),entry)) {
     drafts.delete(followOf(key));
     state.answers.delete(followOf(key));
   }
   state.answers.set(key,entry);
+  if (state.retry && state.index===route().length-1) return returnToReport(true);
   if (state.index === route().length - 1) return playScreenMotion("walk",() => go(departurePage),"exit");
   state.index++;
   go(5);
@@ -1077,7 +1269,7 @@ function updateTimer() {
   const button = document.querySelector(".timer");
   if (!button) return;
   if (timerRemaining === undefined) {
-    button.textContent = "開始 60 秒計時";
+    button.textContent = state.style==="timed" ? "開始 45 秒計時" : "開始 60 秒計時";
   } else if (timerRemaining === 0) {
     button.textContent = "時間到 · 重設";
   } else {
@@ -1092,13 +1284,20 @@ function haltTimer(reset = false) {
 }
 function toggleTimer() {
   if (timerHandle) {
+    if(microphone.busy) microphone.stop();
     haltTimer();
     return;
   }
-  if (!timerRemaining) timerRemaining = 60;
+  if (!timerRemaining) timerRemaining = state.style==="timed" ? 45 : 60;
   timerHandle = setInterval(() => {
     timerRemaining--;
-    if (timerRemaining === 0) haltTimer();
+    if (timerRemaining === 0) {
+      haltTimer();
+      if(state.style==="timed") {
+        if(microphone.busy) microphone.stop();
+        document.querySelector("#speech-status").textContent="時間到，已暫停。你可重試或確認回答，系統不會自動交卷。";
+      }
+    }
     updateTimer();
   },1000);
   updateTimer();
@@ -1157,6 +1356,9 @@ document.addEventListener("click", event => {
   const data = target.dataset;
   if (data.skipTransition !== undefined) return sceneView.skip();
   if (screenMotion) return;
+  if (data.catalogQuery !== undefined) return applyCatalogueHint(data.catalogQuery);
+  if (data.retryTopic && state.page===6) return startRetry(data.retryTopic, data.changeContext==="true");
+  if (data.action==="cancel-retry" && state.retry) return cancelRetry();
   if (data.startCourse !== undefined) return startCourse(Number(data.startCourse));
   if (data.catalogPage !== undefined) {
     catalogue.page = Number(data.catalogPage);
@@ -1271,13 +1473,10 @@ document.addEventListener("click", event => {
     case "reset-catalogue":
       return changeCatalogueFilter();
     case "switch-course":
-      if (!hasCatalogueFilter()) {
-        Object.assign(catalogue,{institution:officialCourse().institution,page:1});
-      }
-      if (catalogue.search) {
-        catalogue.search = "";
-        catalogue.page = 1;
-      }
+      // Keep explicit filters only. A previous school or parsed year should not hide other courses.
+      if (catalogue.autoYear) setCatalogueYear("");
+      catalogue.search = "";
+      catalogue.page = 1;
       go(switchCoursePage);
       screen.querySelector("#catalog-heading")?.focus({preventScroll:true});
       return;
@@ -1332,9 +1531,9 @@ document.addEventListener("click", event => {
 
       return playScreenMotion("door",() => go(5));
     case "group-toggle": {
-      if (state.page !== 5 || question() !== "collaboration" || (content("collaboration").activity && !state.groupTask)) return;
+      if (state.retry || state.page !== 5 || question() !== "collaboration" || (content("collaboration").activity && !state.groupTask)) return;
       const change = () => {
-        state.groupTask = state.groupTask ? null : groupPractice(catalogueRows[state.course].area,questionLanguage("collaboration"));
+        state.groupTask = state.groupTask ? null : groupPractice(catalogueRows[state.course].area,questionLanguage("collaboration"),state.round);
         state.answers.delete("collaboration");
         drafts.delete("collaboration");
         go(5);
@@ -1361,6 +1560,8 @@ document.addEventListener("click", event => {
         <p lang="${language}">${escapeHTML(currentPrompt(key))}</p>`,false,"繼續答原題");
     }
     case "think": {
+      const wasBusy=microphone.busy;
+      if(wasBusy) microphone.stop();
       haltTimer();
       const key = question();
       const replies = {
@@ -1368,7 +1569,7 @@ document.addEventListener("click", event => {
         "cmn-Hant":"「可以讓我想一想嗎？」老師回答：「可以，準備好再開始。」",
         "zh-HK":"「可唔可以俾我幾秒諗一諗？」老師答「可以，諗好先開始。」"
       };
-      document.querySelector("#speech-status").textContent = replies[questionLanguage(key)];
+      document.querySelector("#speech-status").textContent = (wasBusy ? "咪高峰已停止。如有錄音，可回聽或重新錄音。" : "") + replies[questionLanguage(key)];
       return;
     }
     case "timer": return toggleTimer();
@@ -1380,8 +1581,20 @@ document.addEventListener("click", event => {
 });
 document.addEventListener("change",event => {
   const {field,catalogFilter} = event.target.dataset;
+  if (event.target.id === "interviewer-style" && state.page===2) {
+    const id=event.target.value;
+    if (Object.hasOwn(interviewerStyles,id)) {
+      state.style=id;
+      document.getElementById("style-description").textContent=interviewerStyles[id][1];
+    }
+    return;
+  }
+  if (event.target.id === "retry-select") {
+    document.getElementById("retry-buttons").innerHTML=retryButtons(event.target.value);
+    return;
+  }
   if (event.target.id === "shared-device") {
-    sharedDevice = event.target.checked;
+    sharedDevice = sharedEntrance || event.target.checked;
     cancelRecentUndo();
     recentDraws.clear();
     recentCourseIds = [];
@@ -1395,6 +1608,7 @@ document.addEventListener("change",event => {
   if (field === "admission-course") openAdmissions(Number(event.target.value));
 });
 window.addEventListener("storage",event => {
+  if (sharedDevice) return;
   if (event.key === null || event.key === recentCourseStorageKey && event.newValue === null) recentDraws.clear();
   if (event.key?.startsWith(drawPrefix)) recentDraws.delete(event.key);
   if (event.key !== recentCourseStorageKey && event.key !== null) return;
@@ -1411,6 +1625,14 @@ window.addEventListener("storage",event => {
 document.addEventListener("input",event => {
   const target = event.target;
   const field = target.dataset.field;
+  if (state.page===6 && target.hasAttribute("data-competency-check"))
+    return updateCompetencyReview(target,reportEntries(false),competencyChecks);
+  if (state.page===6 && target.dataset.compareKey) {
+    const item=comparisons.get(target.dataset.compareKey);
+    if (target.type==="checkbox") item.checks[Number(target.dataset.comparePoint)]=target.checked;
+    else item.note=target.value;
+    return;
+  }
   if (target.hasAttribute("data-catalog-search")) {
     catalogue.search = target.value;
     catalogue.page = 1;
