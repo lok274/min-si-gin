@@ -82,6 +82,10 @@ body[data-page="5"] .frame {
 #screen .course-section { margin-top: 18px; }
 #screen .catalog-picker { padding: 18px; }
 
+@media (max-width: 550px) {
+  #screen .catalog-picker { padding: 14px 12px; }
+}
+
 #screen .reception-panel {
   border-radius: 14px !important;
 }

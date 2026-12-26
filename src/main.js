@@ -1,6 +1,7 @@
 import './styles.css';
 import { createSceneView, sceneStage } from './scene-view.js';
 import { catalogueSubject, subjectAreas } from './catalogue-subjects.js';
+import { catalogueFunding, fundingTypes } from './catalogue-funding.js';
 import { appliedCase } from './course-cases.js';
 import { activityLabel, activityQuestions, departureMessage, questionClarification } from './interview-activities.js';
 import { citeMaterial, materialFollowUp, materialQuestions } from './interview-materials.js';
@@ -1373,16 +1374,19 @@ const bulkAcademicCourses = [];
 const curatedByCode = new Map(admissionExamples.map((course,index) => [course.code,index]));
 for (const record of officialProgrammeRecords) {
   const oldIndex = curatedByCode.get(record.code);
+  const fundingInfo = catalogueFunding(record);
   const officialLabel = record.registry === "ipass" ? "iPASS 官方課程記錄"
     : record.registry ? "教育局官方資助清單" : "官方課程及招生資料";
   const links = [
     [officialLabel,record.source],
+    ...(fundingInfo.source && fundingInfo.source[1] !== record.source ? [fundingInfo.source] : []),
     ...(record.admissionSource ? [[record.registry === "ipass" ? "教育局 iPASS 完整名錄" : "院校入學及甄選資料",record.admissionSource]] : []),
     ...(record.otherRoutes || []).map(([code,url]) => [code ? `另一報讀途徑 · ${code}` : "另一官方報讀途徑",url]),
     ...(record.ipassSources || []).map(url => ["iPASS 2026/27 官方記錄",url]),
     ...(record.history ? [["HKCC 官方歷屆收生成績","https://www.hkcc-polyu.edu.hk/tc/admission/key-information-for-application/admission-score-for-2026-27-cohort/index.html"]] : [])
   ];
   if (oldIndex !== undefined) {
+    admissionExamples[oldIndex].fundingInfo = fundingInfo;
     admissionExamples[oldIndex].englishTitle = record.englishTitle;
     if (record.modules?.length) courseLibrary[oldIndex].modules = record.modules;
     for (const link of links.slice(1)) {
@@ -1393,7 +1397,7 @@ for (const record of officialProgrammeRecords) {
 
   const field = studyField(record);
   const admission = {
-    ...record,code:record.code || "",tab:field.label,requirements:record.requirements || [],
+    ...record,fundingInfo,code:record.code || "",tab:field.label,requirements:record.requirements || [],
     notes:[
       ...(record.campus ? [`開辦院校／上課地點 · ${record.campus}`] : []),
       ...(record.officialNote ? [record.officialNote] : []),
@@ -1611,7 +1615,8 @@ const candidatesAhead = 2;
 const nextTicketByBlock = new Map();
 let pageBeforeDialog;
 let pendingExit;
-const catalogue = {institution:"", subject:"", level:"", search:"", page:1};
+const initialCatalogue = {institution:"", subject:"", level:"", funding:"", search:"", page:1};
+const catalogue = {...initialCatalogue};
 const cataloguePageSize = 15;
 const catalogueRows = admissionExamples.map((course,index) => {
   const {subject:broadSubject,level} = courseClassification[index];
@@ -1619,7 +1624,7 @@ const catalogueRows = admissionExamples.map((course,index) => {
   const extraCodes = (course.otherRoutes || []).map(([code]) => code);
   const searchText = catalogueSearch([
     course.title,course.englishTitle,course.code,course.institution,broadSubject,
-    course.tab,area,subject,level,course.route,...extraCodes,
+    course.tab,area,subject,level,course.route,course.fundingInfo.label,course.fundingInfo.keywords,...extraCodes,
   ].join(" "));
   return {...course,level,area,subject,index,searchText};
 });
@@ -1893,12 +1898,16 @@ function groupedBy(rows, field) {
 function matchesCatalogueSubject(row, value) {
   return !value || value === "area:" + row.area || value === "subject:" + row.subject;
 }
+function hasCatalogueFilter() {
+  return Boolean(catalogue.institution || catalogue.subject || catalogue.level || catalogue.funding);
+}
 function catalogueScope(except) {
-  const {institution,subject,level} = catalogue;
+  const {institution,subject,level,funding} = catalogue;
   return catalogueRows.filter(row =>
     (except === "institution" || !institution || row.institution === institution)
     && (except === "subject" || matchesCatalogueSubject(row,subject))
     && (except === "level" || !level || row.level === level)
+    && (except === "funding" || !funding || row.fundingInfo.type === funding)
   );
 }
 function catalogueInstitutionOptions() {
@@ -1925,8 +1934,23 @@ function catalogueLevelOptions() {
   return catalogOption("","所有程度",catalogue.level) +
     levels.map(([level,courses]) => catalogOption(level,`${level} · ${courses.length}`,catalogue.level)).join("");
 }
+function catalogueFundingOptions() {
+  const rows = catalogueScope("funding");
+  return catalogOption("","所有資助類別",catalogue.funding) +
+    Object.entries(fundingTypes).map(([type,label]) => {
+      const count = rows.filter(row => row.fundingInfo.type === type).length;
+      return count ? catalogOption(type,`${label} · ${count}`,catalogue.funding) : "";
+    }).join("");
+}
+function fundingBadge({type,label}) {
+  return `<span class="funding-badge" data-funding="${type}">${escapeHTML(label)}</span>`;
+}
+function fundingDetails({fundingInfo}) {
+  return `<p class="funding-details hint">${fundingBadge(fundingInfo)} ${escapeHTML(fundingInfo.detail)}</p>`;
+}
 function courseButton(row, meta) {
-  return `<button class="course" data-start-course="${row.index}" aria-label="${escapeHTML(row.title)} · 開始標準面試">
+  return `<button class="course" data-start-course="${row.index}" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)} · ${escapeHTML(row.fundingInfo.label)} · 開始標準面試">
+    ${fundingBadge(row.fundingInfo)}
     <strong>${escapeHTML(row.title)}</strong>
     <small>${meta}</small>
     <span class="course-arrow" aria-hidden="true">→</span>
@@ -1947,8 +1971,8 @@ function catalogueSearch(value) {
 }
 function filteredCourses() {
   const words = catalogueSearch(catalogue.search).split(" ").filter(Boolean);
-  if (!catalogue.institution && !catalogue.subject && !catalogue.level && !words.length) {
-    return '<p class="hint catalog-count" role="status">揀院校、細分學科、課程程度，或者搜尋課程。</p>';
+  if (!hasCatalogueFilter() && !words.length) {
+    return '<p class="hint catalog-count" role="status">揀一項或多項條件，或者直接搜尋課程。</p>';
   }
   const matches = catalogueScope().filter(row =>
     words.every(word => row.searchText.includes(word))
@@ -1970,7 +1994,10 @@ function filteredCourses() {
 }
 function catalogueContents() {
   return `<div class="panel catalog-picker">
-    <h2 id="catalog-heading" tabindex="-1">揀課程開始面試</h2>
+    <div class="catalog-header">
+      <h2 id="catalog-heading" tabindex="-1">揀課程開始面試</h2>
+      <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search ? "" : "disabled"}>重設篩選</button>
+    </div>
     <div class="catalog-filters">
       <div class="catalog-field">
         <label for="catalog-institution">院校</label>
@@ -1990,8 +2017,14 @@ function catalogueContents() {
           ${catalogueLevelOptions()}
         </select>
       </div>
+      <div class="catalog-field">
+        <label for="catalog-funding">資助類別</label>
+        <select id="catalog-funding" class="select" data-catalog-filter="funding">
+          ${catalogueFundingOptions()}
+        </select>
+      </div>
       <label class="catalog-field catalog-search">搜尋課程
-        <input type="search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="輸入課程名或編號">
+        <input type="search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="課程名、編號、UGC 或 SSSDP">
       </label>
     </div></div>
     <div id="catalog-results">${filteredCourses()}</div>`;
@@ -2002,20 +2035,21 @@ function choicesOfProgramme() {
   </div>`;
 }
 function changeCatalogueFilter(field, value) {
-  catalogue[field] = value;
-  catalogue.page = 1;
+  if (field) Object.assign(catalogue,{[field]:value,page:1});
+  else Object.assign(catalogue,initialCatalogue);
   const directory = screen.querySelector("[data-course-directory]");
   directory.innerHTML = catalogueContents();
-  directory.querySelector(`[data-catalog-filter="${field}"]`).focus({preventScroll:true});
+  directory.querySelector(field ? `[data-catalog-filter="${field}"]` : "#catalog-institution").focus({preventScroll:true});
 }
 function updateCourseResults() {
+  screen.querySelector('[data-action="reset-catalogue"]').disabled = !hasCatalogueFilter() && !catalogue.search;
   screen.querySelector("#catalog-results").innerHTML = filteredCourses();
 }
 function courseSwitcher(index, field) {
   return `<label class="library-language">切換課程
     <select class="select" data-field="${field}" data-course-switcher>
       ${groupedBy(catalogueRows,"institution").map(([institution,rows]) => `<optgroup label="${escapeHTML(institution)}">
-        ${rows.map(row => catalogOption(row.index,[row.title,row.code].filter(Boolean).join(" · "),index)).join("")}
+        ${rows.map(row => catalogOption(row.index,[row.title,row.code,row.fundingInfo.label].filter(Boolean).join(" · "),index)).join("")}
       </optgroup>`).join("")}
     </select>
   </label>`;
@@ -2048,6 +2082,7 @@ function openLibrary(index) {
     <article class="admission-card">
       <p class="admission-school">${courseIdentifier(official)}</p>
       <h3>${escapeHTML(official.title)}</h3>
+      ${fundingDetails(official)}
       <p class="hint">${[area,subject !== area ? subject : "",official.year ? official.year + " 學年" : "",info.duration,official.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
       ${info.modules?.length ? `<h4>官方課程單元</h4><ul class="list admission-notes">
         ${info.modules.map(([zh,en]) => `<li>${escapeHTML(zh)} <span class="hint" lang="en">· ${escapeHTML(en)}</span></li>`).join("")}
@@ -2101,6 +2136,7 @@ function openAdmissions(index) {
       <header>
         <p class="admission-school">${courseIdentifier(example)}</p>
         <h3>${escapeHTML(example.title)}</h3>
+        ${fundingDetails(example)}
         <p class="hint">${[example.year ? example.year + " 學年" : "",example.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
       </header>
       <button class="back small" data-library="${index}">院校資料及題庫</button>
@@ -3076,8 +3112,10 @@ document.addEventListener("click", event => {
       updateRecentFeedback(cleared ? "已按原本次序還原所有課程。" : "已將課程放返原本位置。").focus({preventScroll:true});
       return;
     }
+    case "reset-catalogue":
+      return changeCatalogueFilter();
     case "switch-course":
-      if (!catalogue.institution && !catalogue.subject && !catalogue.level) {
+      if (!hasCatalogueFilter()) {
         Object.assign(catalogue,{institution:officialCourse().institution,page:1});
       }
       if (catalogue.search) {
@@ -3089,6 +3127,14 @@ document.addEventListener("click", event => {
       return;
     case "catalog-scope":
       return openDialog("名錄覆蓋及來源", `<p class="hint">已核對 ${programs.length} 個香港全日制課程及專修選項。名錄以中六可報讀嘅學士、副學士同高級文憑為範圍，直接招生課程按可核對嘅官方來源納入。</p>
+        <h3>資助類別點分？</h3>
+        <p class="hint">按課程同報讀途徑分類，同一間院校可以同時有 UGC 資助同自資課程。實際學費同個人資助資格以所屬學年嘅官方公布為準。</p>
+        <ul class="list">
+          <li><strong>UGC 資助</strong>　由大學教育資助委員會撥款資助。<a href="https://www.jupas.edu.hk/tc/programmes-offered/by-funding-category/" target="_blank" rel="noopener noreferrer">聯招資助類別 ↗</a></li>
+          <li><strong>自資</strong>　包括有指定資助學額嘅自資課程。搜尋「SSSDP」可以搵到名錄中屬於指定專業／界別課程資助計劃嘅選項。</li>
+          <li><strong>其他公帑資助</strong>　包括職業訓練局全日制高級文憑同香港演藝學院學士課程。</li>
+        </ul>
+        <h3>課程名錄</h3>
         <ul class="list">
           ${catalogueCoverage.map(entry => `<li><strong>${escapeHTML(entry.title)}</strong><p>${escapeHTML(entry.detail)}</p>
           <a href="${escapeHTML(entry.url)}" target="_blank" rel="noopener noreferrer">開啟官方名錄 ↗</a></li>`).join("")}
