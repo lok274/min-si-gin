@@ -2,6 +2,7 @@ import './styles.css';
 import { createSceneView, sceneStage } from './scene-view.js';
 import { catalogueSubject, subjectAreas } from './catalogue-subjects.js';
 import { appliedCase } from './course-cases.js';
+import { activityLabel, activityQuestions, departureMessage, questionClarification } from './interview-activities.js';
 import { citeMaterial, materialFollowUp, materialQuestions } from './interview-materials.js';
 import { typedFollowUp } from './typed-follow-up.js';
 import { additionalQuestions, appliedQuestions, drawPractice, languages, practiceLanguage, practiceQuestionLanguage, practiceSlots, putonghuaQuestions, standardQuestions } from './practice-plan.js';
@@ -1551,7 +1552,8 @@ const screens = [
   [0, "主畫面", "揀課程後由面試通知開始。"],
   [2, "面試通知", "閱讀報到時間、地點、文件和語言，然後前往接待處。"],
   [4, "校園報到", "核對房間並出示文件，領取候考號碼。等候區叫到你嘅號碼先可以入場。"],
-  [5, "面試室", "選項一按即進下一題。打字和錄音可先確認，亦可返回上一題改答。"],
+  [5, "面試室", "可以喺答題工具請老師澄清題意。面試途中會按課程安排實作，部分課程有模擬小組討論。"],
+  [8, "離場", "補充最後一點後，聽老師交代模擬結果通知渠道，離場再睇練習報告。"],
   [6, "面試報告", "答完即睇一個優點、一個改進重點和一個參考答法。可展開逐題回顧。"]
 ];
 
@@ -1576,7 +1578,7 @@ const programs = [
 ];
 
 const questionLabels = {
-  intro:"自我介紹", motive:"報讀動機", experience:"個人經歷", scenario:"學科情境", "study-plan":"學習計劃", evidence:"即場材料", collaboration:"小組協作", closing:"學生反問", "course-case":"課程專題"
+  intro:"自我介紹", motive:"報讀動機", experience:"個人經歷", scenario:"學科情境", "study-plan":"學習計劃", evidence:"即場材料", collaboration:"小組協作", closing:"學生反問", "final-remarks":"最後補充", "course-case":"課程專題"
 };
 const closingQuestion = bankQuestion(
   "多謝你。臨完之前，你有冇問題想問我哋？",
@@ -1622,6 +1624,7 @@ const catalogueRows = admissionExamples.map((course,index) => {
   return {...course,level,area,subject,index,searchText};
 });
 const switchCoursePage = 7;
+const departurePage = 8;
 const recentCourseStorageKey = "interview.recentCourses.v1";
 const recentCourseLimit = 3;
 const recentUndoDuration = 5000;
@@ -1684,9 +1687,11 @@ function freeQuestion(key) {
 }
 function followOf(key) { return key + "-follow"; }
 function parentOf(key) { return key.endsWith("-follow") ? key.slice(0,-7) : null; }
-function questionLabel(key) {
+function questionLabel(key,index = state.course) {
   const parent = parentOf(key);
-  return parent ? questionLabels[parent] + "追問" : questionLabels[key];
+  const topic = parent || key;
+  const label = activityLabel(topic,admissionExamples[index],catalogueRows[index].area) || questionLabels[topic];
+  return parent ? label + "追問" : label;
 }
 function route() {
   return state.answers.get("motive")?.mode === "skip"
@@ -1783,7 +1788,8 @@ function interviewVariants(index, mode) {
   });
   const classification = catalogueRows[index];
   return [...existing,...applied].map((variant,set) => ({
-    ...variant,questions:{...variant.questions,...materialQuestions(classification,set)}
+    ...variant,questions:{...variant.questions,...materialQuestions(classification,set),
+      ...activityQuestions(course,classification.area,set)}
   }));
 }
 
@@ -2061,12 +2067,16 @@ function openLibrary(index) {
       ${standardQuestions.map(key => {
         const parent = parentOf(key);
         const prompts = variants.map(({questions}) => questions[key] || questions[parent].openFollow);
-        const field = practiceQuestionLanguage(language,key) === "en" ? "en" : "zh";
-        const unique = [...new Map(prompts.map(prompt => [prompt[field],prompt])).values()];
+        const promptLanguage = practiceQuestionLanguage(language,key);
+        const english = promptLanguage === "en";
+        const field = english ? "en" : "zh";
+        const unique = [...new Map(prompts.map(prompt => [prompt[field] + (prompt.activity?.brief?.[english ? 1 : 0] || ""),prompt])).values()];
         return `<details class="library-set">
-          <summary>${questionLabel(key)} · ${unique.length} 條${parent ? "追問例子" : "題目"}</summary>
-          ${key === "evidence" ? renderMaterial(unique[0].material,practiceQuestionLanguage(language,key)) : ""}
-          ${unique.map(prompt => libraryPrompt(prompt,language === "cmn")).join("")}
+          <summary>${questionLabel(key,index)} · ${unique.length} 條${parent ? "追問例子" : "題目"}</summary>
+          ${key === "evidence" ? renderMaterial(unique[0].material,promptLanguage) : ""}
+          ${unique.map(prompt =>
+            (prompt.activity?.kind === "group" ? renderActivity(prompt.activity,promptLanguage) : "")
+            + libraryPrompt(prompt,language === "cmn")).join("")}
         </details>`;
       }).join("")}
     </section>`, true);
@@ -2443,19 +2453,20 @@ async function recordAnswer() {
   }
 }
 function closingWords(entry) {
-  if (entry?.language === "cmn-Hant") return "謝謝你今天來參加面試。我們的面試到此結束。";
-  const english = isEnglish("closing");
+  if (!entry || entry.mode === "skip") return "";
+  if (entry.language === "cmn-Hant") return "謝謝你的回應。我們還有最後一問。";
+  const english = entry.language === "en";
   if (entry?.choice === 0) {
     return english
-      ? "The programme website lists the learning activities and study arrangements. Thank you for practising today."
-      : "院校課程頁有列出學習活動同修讀安排。多謝你今日練習。";
+      ? "You can find the learning activities and study arrangements on the programme website."
+      : "院校課程頁有列出學習活動同修讀安排。";
   }
   if (entry?.choice === 1) {
     return english
-      ? "Read the introductory course materials and bring in any questions to discuss with your tutor. Thank you for coming today."
-      : "可以先睇入門課程資料，有疑問可以記低同導師傾。多謝你今日嚟。";
+      ? "You could review the introductory materials and note down questions to discuss with your tutor."
+      : "可以先睇入門課程資料，有疑問可以記低同導師傾。";
   }
-  return english ? "Thank you for your time. That brings our interview to a close." : "多謝你今日嚟，面試到呢度結束。";
+  return english ? "Thank you. We have one last question." : "多謝你。我哋仲有最後一問。";
 }
 
 function renderMaterial(material,language) {
@@ -2478,6 +2489,31 @@ function materialCitationControls(material) {
     </div>
     <p class="hint">打字可以直接引用材料。錄音時可以先喺度標記你引用嘅一項。</p>
   </fieldset>`;
+}
+function renderActivity(activity,language,canRead = false) {
+  const english = language === "en";
+  const field = english ? 1 : 0;
+  if (activity.kind === "group") {
+    return `<section class="panel interview-activity" lang="${language}">
+      <h2>${english ? "Simulated group discussion" : "模擬小組討論"}</h2>
+      <p>${escapeHTML(activity.brief[field])}</p>
+      <ol class="candidate-turns">${activity.turns.map((turn,index) => `<li>
+        <div class="candidate-label">
+          <strong>${english ? "Candidate" : "考生"} ${index === 0 ? "A" : "B"}</strong>
+          ${canRead ? `<button class="outline small" data-read-candidate="${index}">${english ? "Read Candidate" : "朗讀考生"} ${index === 0 ? "A" : "B"}</button>` : ""}
+        </div>
+        <p>${escapeHTML(turn[field])}</p>
+      </li>`).join("")}</ol>
+    </section>`;
+  }
+  const portfolio = activity.kind === "portfolio";
+  const intro = portfolio
+    ? ["可以用課堂習作、個人創作或小組作品。小組作品請講清楚自己負責嘅部分。","You can use a class project, personal work or a group piece. For group work, explain your own contribution."]
+    : ["用約一分鐘，直接示範你會點向新手解說。","Take about a minute and demonstrate how you would explain it to a beginner."];
+  return `<section class="panel interview-activity" lang="${language}">
+    <h2>${portfolio ? (english ? "Portfolio walkthrough" : "作品講解") : (english ? "One-minute demonstration" : "一分鐘短示範")}</h2>
+    <p>${intro[field]}</p>
+  </section>`;
 }
 function answerPanel() {
   const key = question();
@@ -2528,8 +2564,11 @@ function interview() {
   const key = question();
   const details = content(key);
   const english = isEnglish(key);
+  const language = questionLanguage(key);
   const label = questionLabel(key);
   const previousAnswer = parentEntry(key);
+  const closing = state.answers.get("closing");
+  const closingReply = key === "final-remarks" ? closingWords(closing) : "";
   const index = state.index;
   const total = route().length;
   return `<div class="scene-header">
@@ -2537,13 +2576,15 @@ function interview() {
     ${index > 0 ? '<button class="back small previous-question" data-action="previous">← 上一題</button>' : ""}
   </div>${progress()}
   ${sceneStage("interview",{className:"campus-interview",note:`${escapeHTML(officialCourse().title)} · 模擬練習`})}
+  ${details.activity?.kind === "group" ? renderActivity(details.activity,language,true) : ""}
   <div class="prompt">
     <div class="prompt-label">
       <p class="speaker">${speakerFor(key)} <span aria-hidden="true"> · </span> ${english ? "ENGLISH" : state.lang === "cmn" ? "普通話" : "廣東話"}</p>
       <button type="button" class="prompt-read" data-action="speak">朗讀題目</button>
     </div>
     ${state.lang === "mixed" && key === "scenario" ? '<p class="handover" lang="en">Let’s switch to English for the next part.</p>' : ""}
-    <h1 lang="${questionLanguage(key)}">${escapeHTML(currentPrompt(key))}</h1>
+    ${closingReply ? `<p class="handover" lang="${closing.language}">${escapeHTML(closingReply)}</p>` : ""}
+    <h1 lang="${language}">${escapeHTML(currentPrompt(key))}</h1>
     ${parentOf(key) && previousAnswer?.mode === "choice"
       ? `<details><summary>重看上一題揀嘅思路</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${details.personalized && previousAnswer?.text
@@ -2552,13 +2593,15 @@ function interview() {
     ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML(details.meaning)}</p></details>` : ""}
     <details class="question-tools"><summary>答題工具</summary>
       <div class="tools"><button data-action="think">請老師稍等</button>
+      <button data-action="clarify">請老師澄清題意</button>
       <button data-action="reference">看資料卡</button>
       ${key === "motive" ? "" : '<button class="timer" data-action="timer">開始 60 秒計時</button>'}
       </div>
     </details>
     <p class="hint scene-status" id="speech-status" aria-live="polite">${response.status}</p>
   </div>
-  ${details.material ? renderMaterial(details.material,questionLanguage(key)) : ""}
+  ${details.activity && details.activity.kind !== "group" ? renderActivity(details.activity,language) : ""}
+  ${details.material ? renderMaterial(details.material,language) : ""}
   <section class="panel response" aria-label="回答問題" id="response-panel">${answerPanel()}</section>`;
 }
 function answeredCount() {
@@ -2609,7 +2652,7 @@ function reportPrompt(entry) {
   return `<p class="review-prompt" lang="${entry.language}">${escapeHTML(entry.prompt)}</p>`;
 }
 function reportHighlights(entries) {
-  const priority = ["scenario","scenario-follow","evidence","evidence-follow","collaboration","study-plan","experience","experience-follow","motive","motive-follow","course-case","intro","closing"];
+  const priority = ["scenario","scenario-follow","evidence","evidence-follow","collaboration","practical","study-plan","experience","experience-follow","motive","motive-follow","course-case","intro","closing","final-remarks"];
   const ranked = priority.map(key => entries.find(entry => entry.key === key)).filter(Boolean);
   const target = ranked.find(entry => entry.onlyStrategy || (entry.mode === "skip" && entry.key !== "closing"))
     || ranked.find(entry => entry.mode !== "pending") || ranked[0];
@@ -2623,6 +2666,7 @@ function reportHighlights(entries) {
 function reportReview(entries, sample) {
   const hasAudio = entries.some(entry => entry.clip);
   const closing = sample ? null : state.answers.get("closing");
+  const group = content("collaboration").activity;
   return `<details class="panel report-review">
     <summary>${hasAudio ? "逐題回顧及錄音" : "逐題回顧"}</summary>
     ${entries.map(entry => `<details class="review">
@@ -2631,9 +2675,11 @@ function reportReview(entries, sample) {
         ${reportPrompt(entry)}
         ${entry.key === "evidence" ? `<details><summary>重看即場材料</summary>
           ${renderMaterial(content(entry.key).material,entry.language)}</details>` : ""}
+        ${entry.key === "collaboration" && group ? `<details><summary>重看小組討論</summary>
+          ${renderActivity(group,entry.language)}</details>` : ""}
         ${entry.citedMaterial ? `<p class="hint">引用資料 ${entry.citedMaterial.id}${entry.citedMaterial.detail ? " · " + escapeHTML(entry.citedMaterial.detail) : ""}</p>` : ""}
         ${entry.clip || entry.text ? reportAnswer(entry) : ""}
-        ${entry.key === "closing" && closing && closing.mode !== "skip"
+        ${entry.key === "closing" && closing && closingWords(closing)
           ? `<p class="note" lang="${closing.language}">${closingWords(closing)}</p>` : ""}
         ${entry.mode === "choice" ? "" : `<p>${escapeHTML(entry.skill)}</p>`}
         <p class="hint">${escapeHTML(entry.next)}</p>
@@ -2711,6 +2757,17 @@ function showReport() {
   <div class="report-actions" id="report-actions">${reportActions()}</div>
   ${reportReview(entries,sample)}`;
 }
+function showDeparture() {
+  const language = questionLanguage("final-remarks");
+  return `${title("離場","面試已完成")}
+  ${sceneStage("exit",{className:"campus-strip"})}
+  <section class="panel">
+    <h2>老師交代下一步</h2>
+    <p class="hint">模擬結果通知</p>
+    <p lang="${language}">${escapeHTML(departureMessage(language))}</p>
+  </section>
+  <div class="actions end">${stepButton(6,"查看練習報告 →")}</div>`;
+}
 function updateMotivationFeedback() {
   const motive = latestMotive(reportEntries(false));
   if (!motive) return;
@@ -2725,7 +2782,7 @@ function showCourseSwitch() {
     ${choicesOfProgramme()}
   </section>`;
 }
-const renderPage = {0:home, 2:notice, 4:checkIn, 5:interview, 6:showReport, 7:showCourseSwitch};
+const renderPage = {0:home, 2:notice, 4:checkIn, 5:interview, 6:showReport, 7:showCourseSwitch, [departurePage]:showDeparture};
 
 function presentScreenScene() {
   sceneView.show(screen,{
@@ -2803,7 +2860,7 @@ function entryFor(key, skip) {
   const selected = !skip && response.mode === "choice" ? response.choice : undefined;
   const questionDetails = {key, english:isEnglish(key), language:questionLanguage(key), prompt:currentPrompt(key), preceding:parentEntry(key), ...reportGuidance(key,selected)};
   if (skip) return {...questionDetails, mode:"skip", text:"", skill:"你略過了這一題。",
-    next:content(key).material ? reflectionFor(key) : "可以先用選擇題試一種應對方式。"};
+    next:freeQuestion(key) ? reflectionFor(key) : "可以先用選擇題試一種應對方式。"};
   if (response.mode === "choice") {
     const {skill,next} = content(key).choices[response.choice];
     return {...questionDetails, mode:"choice", choice:response.choice, text:choiceOutline(key,response.choice), skill, next};
@@ -2834,7 +2891,7 @@ function saveAnswer(key, entry) {
   if (key === "motive") state.selfReview = [false,false];
   state.answers.set(key,entry);
   state.answers.delete(followOf(key));
-  if (state.index === route().length - 1) return go(6);
+  if (state.index === route().length - 1) return playScreenMotion("walk",() => go(departurePage),"exit");
   state.index++;
   go(5);
 }
@@ -2874,31 +2931,35 @@ function toggleTimer() {
   },1000);
   updateTimer();
 }
-function readQuestion() {
+function playInterviewSpeech(text,language) {
   const status = document.querySelector("#speech-status");
-  const english = isEnglish(question());
   const voices = "speechSynthesis" in window ? window.speechSynthesis.getVoices() : [];
-  const languagePattern = english ? /^en\b/i : state.lang === "cmn"
+  const languagePattern = language === "en" ? /^en\b/i : language === "cmn-Hant"
     ? /^(?:cmn\b|zh(?:-Hans)?[-_](?:CN|TW|SG)\b)/i : /^(yue|zh[-_]HK)/i;
   const voice = voices.find(item => item.localService && languagePattern.test(item.lang));
-  if (!voice) {
-    status.textContent = (english ? "“Of course. The question was…” " : "「可以。我再問一次。」") + currentPrompt(question());
-    return;
-  }
+  if (!voice) return false;
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(currentPrompt(question()));
+  const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = voice;
   utterance.lang = voice.lang;
   status.textContent = "正在朗讀…";
   utterance.onend = () => { status.textContent = ""; };
-  utterance.onerror = () => { status.textContent = "暫時無法播放，請看上方題目。"; };
+  utterance.onerror = () => { status.textContent = "暫時無法播放，請看畫面文字。"; };
   window.speechSynthesis.speak(utterance);
+  return true;
 }
-function openDialog(heading, body, wide = false) {
+function readQuestion() {
+  const text = currentPrompt(question());
+  if (!playInterviewSpeech(text,questionLanguage(question()))) {
+    const prefix = isEnglish(question()) ? "“Of course. The question was…” " : "「可以。我再問一次。」";
+    document.querySelector("#speech-status").textContent = prefix + text;
+  }
+}
+function openDialog(heading, body, wide = false, closeLabel = "關閉") {
   if (!dialog.open) pageBeforeDialog = document.activeElement;
   const restoreFocus = pageBeforeDialog;
   dialog.classList.toggle("admission-dialog",wide);
-  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${heading}</h2><button class="quiet small" data-action="close" autofocus>關閉</button></div>${body}`;
+  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${heading}</h2><button class="quiet small" data-action="close" autofocus>${escapeHTML(closeLabel)}</button></div>${body}`;
   if (!dialog.open) dialog.showModal();
   else dialog.querySelector('[data-action="close"]').focus();
   pageBeforeDialog = restoreFocus;
@@ -2953,6 +3014,14 @@ document.addEventListener("click", event => {
     return;
   }
   if (data.mode) return switchMode(data.mode);
+  if (data.readCandidate !== undefined && state.page === 5) {
+    const language = questionLanguage(question());
+    const turn = content(question()).activity?.turns?.[Number(data.readCandidate)];
+    if (!recording && turn && !playInterviewSpeech(turn[language === "en" ? 1 : 0],language)) {
+      document.querySelector("#speech-status").textContent = "呢部裝置暫時無法朗讀，請睇上面考生嘅發言。";
+    }
+    return;
+  }
   if (data.materialCitation && state.page === 5 && question() === "evidence") {
     response.materialCitation = response.materialCitation === data.materialCitation ? "" : data.materialCitation;
     for (const button of screen.querySelectorAll("[data-material-citation]")) {
@@ -3061,6 +3130,17 @@ document.addEventListener("click", event => {
     case "speak":
       if (!recording) return readQuestion();
       return;
+    case "clarify": {
+      if (state.page !== 5) return;
+      if (!recording) haltTimer();
+      const key = question();
+      const language = questionLanguage(key);
+      return openDialog("請老師澄清題意",`
+        <p class="eyebrow">${speakerFor(key)}</p>
+        <p class="note prep-note" lang="${language}">${escapeHTML(questionClarification(key,content(key),language))}</p>
+        <p class="hint prep-note">原題</p>
+        <p lang="${language}">${escapeHTML(currentPrompt(key))}</p>`,false,"繼續答原題");
+    }
     case "think": {
       haltTimer();
       const key = question();

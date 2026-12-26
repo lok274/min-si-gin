@@ -158,18 +158,25 @@ function materialPrompt(material,zh,en,next,guideZh,guideEn) {
 
 export function materialQuestions({area,subject},set) {
   const material = subjectHandouts[subject] ?? handouts[area] ?? handouts["跨學科及通識"];
-  const [zh,en] = set % 2 ? [
+  const alternate = set % 2 === 1;
+  const [zh,en] = alternate ? [
     "你會用哪一項資料支持一個初步判斷？請說明你引用的細節，以及這個判斷有甚麼限制。",
     "Which detail would you use to support a provisional judgement? Cite it and explain one limitation."
   ] : [
     material.task[0] + "請引用資料 A 或 B 的一個具體數字或觀察，解釋你的判斷。",
     material.task[1] + " Cite one specific figure or observation from record A or B to explain your judgement."
   ];
+  const clarification = alternate
+    ? ["選資料 A 或 B 中的一個細節，用它提出一個初步判斷，再指出這項資料有甚麼限制。",
+      "Choose one detail from record A or B. Use it to make a provisional judgement and name one limitation."]
+    : ["回應老師剛才要求你作的選擇，再用資料 A 或 B 的一個數字或觀察解釋原因。",
+      "Make the choice the question asks for, then support it with one figure or observation from record A or B."];
+  const evidence = materialPrompt(material,zh,en,"引用材料中的一項具體資料，再說明它如何支持你的判斷。",
+    "指出資料 A 或 B 的一個數字或觀察，連到你的選擇，再交代資料的限制。",
+    "Name one figure or observation from A or B, link it to your choice and explain a limitation.");
   return {
-    evidence:materialPrompt(material,zh,en,"引用材料中的一項具體資料，再說明它如何支持你的判斷。",
-      "指出資料 A 或 B 的一個數字或觀察，連到你的選擇，再交代資料的限制。",
-      "Name one figure or observation from A or B, link it to your choice and explain a limitation."),
-    "evidence-follow":materialFollowUp(material,undefined,set % 2)
+    evidence:{...evidence,clarification},
+    "evidence-follow":materialFollowUp(material,undefined,alternate)
   };
 }
 
@@ -222,5 +229,9 @@ export function materialFollowUp(material,citation,alternate = false) {
     en + (contextOnly ? "How would your judgement change if that observation could not be confirmed?" : record.follow.en),next,
     "講清楚你想再核對甚麼，以及核對結果會如何影響原本的判斷。",
     "Say what you would check and how the result could change your judgement.");
-  return {...follow,personalized:true};
+  return {...follow,personalized:true,clarification:contextOnly
+    ? ["假設剛才引用的那項觀察無法核實，說明你會保留、改變還是暫緩原本的判斷，以及原因。",
+      "Assume the specific observation you cited cannot be verified. Explain whether you would keep, change or suspend your judgement, and why."]
+    : [`只需回到你引用的資料 ${record.id}，說明你會採取哪一項核對或重試步驟，並講清楚想確認甚麼。`,
+      `Stay with record ${record.id}. Describe the specific check or retest asked for and what it should confirm.`]};
 }

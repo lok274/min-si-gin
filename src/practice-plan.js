@@ -17,7 +17,8 @@ export function practiceLanguage(course) {
 
 export const standardQuestions = [
   "intro", "motive", "motive-follow", "experience", "experience-follow",
-  "study-plan", "scenario", "scenario-follow", "course-case", "evidence", "evidence-follow", "collaboration", "closing",
+  "study-plan", "scenario", "scenario-follow", "course-case", "practical", "evidence", "evidence-follow",
+  "collaboration", "closing", "final-remarks",
 ];
 
 function prompt(zh, en, next, modelZh, modelEn) {
@@ -86,7 +87,7 @@ export function putonghuaQuestions(course, info, set) {
 
 export function practiceQuestionLanguage(mode, key) {
   const topic = key.replace(/-follow$/, "");
-  if (mode === "en" || (mode === "mixed" && ["scenario", "course-case", "evidence", "collaboration", "closing"].includes(topic))) return "en";
+  if (mode === "en" || (mode === "mixed" && ["scenario", "course-case", "practical", "evidence", "collaboration", "closing", "final-remarks"].includes(topic))) return "en";
   return mode === "cmn" ? "cmn-Hant" : "zh-HK";
 }
 

@@ -220,6 +220,23 @@ body[data-page="5"] .frame {
 .material-citations { min-width: 0; padding: 0; margin: 12px 0 0; border: 0; }
 .material-citations legend { padding: 0; font-weight: 700; }
 .response .material-citations .row-buttons { margin: 4px 0 0; padding: 0; border: 0; }
+.interview-activity { margin-block: 12px; }
+.interview-activity h2 { font-size: 17px; margin-bottom: 5px; }
+.candidate-turns {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.candidate-turns li {
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--teal);
+  border-radius: 6px;
+  background: var(--lime);
+}
+.candidate-turns p { margin-top: 2px; }
+.candidate-label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px; }
 
 @media (max-width: 899px) {
   :root { --scene-gutter: clamp(12px, 4vw, 25px); }
