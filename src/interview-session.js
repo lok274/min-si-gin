@@ -1,9 +1,10 @@
+import { adaptTimePrompt } from "./answer-timer.js";
 import { styleCue } from "./interviewer-style.js";
 import { activityLabel } from "./interview-activities.js";
 import { answerOption, admissionExamples, courseLibrary, programs, catalogueRows } from "./course-library.js";
 import { standardQuestions, practiceQuestionLanguage } from "./practice-plan.js";
-import { followModel } from "./follow-up-examples.js";
-import { citeMaterial, materialFollowUp } from "./interview-materials.js";
+import { followModel, openingModel } from "./follow-up-examples.js";
+import { resolveMaterialCitation, materialFollowUp } from "./interview-materials.js";
 import { typedFollowUp } from "./typed-follow-up.js";
 
 // One interview, with no dependency on storage, DOM or recording hardware.
@@ -27,7 +28,7 @@ export function createInterviewSession(state) {
     return parent ? label + "追問" : label;
   }
   function route() {
-    const keys = state.retry?.keys ?? standardQuestions;
+    const keys = state.retry?.keys ?? state.short?.keys ?? standardQuestions;
     return state.answers.get("motive")?.mode === "skip"
       ? keys.filter(key => key !== "motive-follow") : keys;
   }
@@ -47,6 +48,7 @@ export function createInterviewSession(state) {
 
   function selectedVariant(key) { return state.draw[parentOf(key) || key]; }
   function content(key, answers) {
+    if (state.short?.follow && key === state.short.keys[1]) return state.short.follow;
     if (key === "collaboration" && state.groupTask) return state.groupTask;
     const {questions} = selectedVariant(key);
     const parent = parentOf(key);
@@ -68,7 +70,7 @@ export function createInterviewSession(state) {
   function currentPrompt(key, answers) {
     const details = content(key,answers);
     const cue=styleCue(state.style,key,questionLanguage(key));
-    return [isEnglish(key) ? details.en : details.zh, cue].filter(Boolean).join(" ");
+    return adaptTimePrompt([isEnglish(key) ? details.en : details.zh, cue].filter(Boolean).join(" "),key,state);
   }
 
   function defaultResponse() {
@@ -111,19 +113,23 @@ export function createInterviewSession(state) {
     const guide = details.answer ?? variant.examples[key];
     const selected = choice === undefined ? undefined : details.choices[choice];
     let example;
-    if (parentOf(key)) {
+    if (details.drillFollow) {
+      example = details.answer[lang];
+    } else if (parentOf(key)) {
       const info = courseDetails();
       const set = variant.id === "base-1" ? 1 : 0;
       const field = lang === "en" ? 1 : 0;
       const topic = info.modules?.[set]?.[field] || (field ? info.subjectsEn : info.subjects)[set] || programme().title;
       example = followModel({key,details,code:officialCourse().code,id:variant.id,
         language:questionLanguage(key),topic,previous:parentEntry(key,answers)});
+      if (choice === 1) example = selected[lang] + (lang === "en" ? " " : "") + example;
     } else {
       example = (selected ?? guide ?? details.choices[0])[lang];
     }
     const improvement = selected?.next ?? guide?.next ?? details.sample?.next ??
       (parentOf(key) ? "回應追問新增嘅條件，舉一個具體做法。" : details.choices[0]?.next);
     return {onlyStrategy:choice !== undefined,personalized:details.personalized,
+      closingReply:selected?.closingReply?.[lang],
       example,improvement,guideOnly:example === guide?.[lang] && Boolean((details.activity && !details.activity.optional) || key === "final-remarks" || key === "evidence")};
   }
   function reportEntries(sample) {
@@ -173,13 +179,20 @@ export function createInterviewSession(state) {
     }
     const text = response.mode === "type" ? response.typed.trim() : "";
     const material = key === "evidence" ? content(key).material : undefined;
-    const citedMaterial = material ? citeMaterial(material,text,response.materialCitation) : undefined;
+    const {citation:citedMaterial,needsCitationChoice=false} = material
+      ? resolveMaterialCitation(material,text,response.materialCitation) : {};
+    const followUp = material ? (citedMaterial || needsCitationChoice ? materialFollowUp(material,citedMaterial) : undefined)
+      : text ? typedFollowUp(key,text,questionDetails.language,{previousAnswers:state.answers}) : undefined;
+    // A first attempt or an observation need not claim a completed project.
+    const opening = openingModel(followUp?.probe,questionDetails.language);
+    if (opening) {
+      questionDetails.example = opening;
+      questionDetails.improvement = followUp.answer.next;
+    }
     return {
       ...questionDetails, mode:response.mode, text,
       materialCitation:material ? response.materialCitation : undefined,
-      citedMaterial,
-      followUp:material ? (citedMaterial ? materialFollowUp(material,citedMaterial) : undefined)
-        : text ? typedFollowUp(key,text,questionDetails.language,{previousAnswers:state.answers}) : undefined,
+      citedMaterial, needsCitationChoice, followUp,
       clip:response.mode === "mic" ? response.clip : undefined,
       voice:response.mode === "mic" ? response.voice : undefined,
       skill:response.mode === "mic" ? "回聽錄音，再用下方的提示自評。" : "重讀原答，再用下方的提示自評。",

@@ -1,0 +1,53 @@
+.lesson-setup,.lesson-welcome,.observation,.share-panel {overflow-wrap:anywhere}
+.lesson-grid,.share-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.lesson-grid label:first-child {grid-column:1/-1}
+.lesson-grid label,.observation label,.share-grid label {font-weight:700;color:var(--ink);font-size:14px}
+.lesson-grid .select,.observation textarea,#lesson-link {display:block;min-width:0;width:100%;margin-top:5px;font-weight:400}
+.lesson-grid .select {text-overflow:ellipsis;min-height:44px}
+.lesson-setup label[hidden] {display:none}
+.lesson-preview,.share-panel,.lesson-welcome .panel {background:var(--light);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+.lesson-preview summary {font-weight:700;cursor:pointer}
+.lesson-preview p,.lesson-welcome p,.short-retry p,.observation p {margin-block:9px}
+.share-panel {scroll-margin-top:10px}
+.share-grid {align-items:center}
+.qr-frame svg {display:block;width:min(100%,300px);margin:auto}
+#lesson-link {border-radius:7px;border:1px solid #779683;color:var(--strong);padding:9px;font-size:16px}
+#lesson-link:focus-visible {outline:3px solid #688b56}
+.local-warning,.draft-warning {background:var(--yellow);padding:8px 12px;border-radius:6px;color:#63321c;margin-block:8px;font-size:14px}
+.share-grid .row-buttons,.observation label,.observation textarea,.observation [data-action] {margin-block:10px}
+.observation textarea {min-height:86px}
+.lesson-welcome {max-width:660px;margin:auto}
+.lesson-welcome h1 {margin-block:10px}
+.short-retry,.observation {margin-block:18px}
+.short-retry h2,.observation h2,.lesson-welcome h2 {font-size:clamp(19px,4vw,23px)}
+.lesson-print {display:none}
+@media(max-width:550px) {
+  .lesson-grid,.share-grid {grid-template-columns:minmax(0,1fr);gap:8px}
+  .lesson-setup select {font-size:16px}
+  .lesson-preview,.share-panel {padding:11px}
+  .lesson-setup .actions {gap:6px}
+  .lesson-setup button,.lesson-setup a,.observation button {min-height:42px}
+}
+@media print {
+  body.printing-lesson {color:#152e25;background:white;margin:0}
+  body.printing-lesson > :not(.lesson-print),body.printing-lesson dialog::backdrop {display:none!important}
+  body.printing-lesson > .lesson-print {display:block;overflow-wrap:anywhere;line-height:1.45;font-size:10pt;padding:4mm}
+  .lesson-print h1 {border-bottom:2px solid #235347;padding-bottom:3mm;font-size:20pt}
+  .lesson-print h2,.lesson-print h3 {font-size:13pt;margin:5mm 0 3mm}
+  .lesson-print p {margin:3mm 0}
+  .lesson-print div {border:1px solid #819888;padding:4mm;min-height:39mm;white-space:pre-wrap;break-inside:avoid}
+}
+/* Keep prompts visible on compact screens, including the class entrance. */
+.admission-dialog .dialog-head::before {
+  content:"";position:absolute;bottom:100%;left:0;right:0;height:22px;background:var(--paper)
+}
+.active-style [hidden] {display:none}
+.library-set [data-practise-this] {margin-bottom:12px;max-width:100%;white-space:normal}
+@media(max-width:550px) {
+  body[data-lesson] .frame,body[data-lesson][data-page="5"] .frame {padding-top:clamp(26px,10dvh,100px)}
+  .lesson-setup .lesson-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .lesson-setup .lesson-grid select {padding-inline:4px}
+}
+@media(max-width:350px) {
+  .lesson-setup .lesson-grid {grid-template-columns:minmax(0,1fr)}
+}

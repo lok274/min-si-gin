@@ -1,3 +1,4 @@
+import { appliedModels } from "./choice-examples.js";
 export const languages = {
   mixed: "廣東話及英文",
   yue: "廣東話",
@@ -118,10 +119,9 @@ export function drawPractice(variants, previous, mode, random = Math.random) {
 
 // Applied exercises use published module names where available. A scenario is
 // paired with a method and model answer so the report matches the actual draw.
-export function appliedQuestions(context, projectContext, topic, set) {
+export function appliedQuestions(context, projectContext, topic, set, models=appliedModels(context,topic,set)) {
   const [zh, en] = topic;
   const [caseZh, caseEn] = context.case;
-  const [stepZh, stepEn] = context.step;
   const intro = [
     ["從一件你做過的作品或習作開始。哪個細節最能介紹你，以及你對這個範疇的興趣？","Introduce yourself through something you have made or a task you have done. Which detail best shows who you are and why this area interests you?"],
     ["以一次取得意外結果的經歷介紹自己。你當時留意到甚麼，又如何應對？","Introduce yourself through a time you got an unexpected result. What did you notice and how did you respond?"],
@@ -162,14 +162,10 @@ export function appliedQuestions(context, projectContext, topic, set) {
     [`你想預早適應「${zh}」的學習。你會問老師哪項具體準備最值得先做？`,`To prepare for studying ${en}, what specific question would you ask the panel about where to start?`],
     [`你較想了解自己如何改進「${zh}」的實作。你會怎麼問這課程如何安排示範或回饋？`,`What would you ask about demonstrations or feedback to help you improve in ${en}?`],
   ][set];
-  const methodAnswer = [
-    `我會先${stepZh}，留下可以由其他組員核對的記錄。`,
-    `I'd first ${stepEn} and leave a record another teammate could verify.`,
-  ];
   const inCase = ([zh, en]) => [`假設${caseZh}。${zh}`,`Suppose this happens: ${caseEn}. ${en}`];
 
   return {
-    intro: prompt(...intro, "用自己做過的一步引入，交代觀察或結果。", `我會談一次和「${zh}」有關的學習經歷，講清自己做過的一步及驗證方法。`, `I would describe one learning experience relevant to ${en}, give a specific action I took and explain how I checked the result.`),
+    intro: prompt(...intro, "用自己做過的一步引入，交代觀察或結果。", ...models.intro[set]),
     motive: prompt(...motive, "用一個親身細節解釋學習動機。", `我曾發現同伴對同一份結果有不同理解。我想在「${zh}」練習用更清晰的記錄來檢查自己的判斷。`, `I saw teammates read the same result differently. In ${en}, I would like to practise keeping clearer records to check my own judgement.`),
     "motive-follow": prompt(
       ["哪個具體細節令你確定想深入研究這個問題？","你當時親手做過哪一步？那一步如何連到你想學的能力？","你之後做過甚麼去核對自己改變了的看法？"][set],
@@ -177,7 +173,7 @@ export function appliedQuestions(context, projectContext, topic, set) {
       "回應剛才的例子，說清楚一項可觀察的細節。",
       ["同一組數字，兩位同學卻用了不同的比較基準。我想學會判斷哪一個基準更合適。","我把兩份紀錄排在一起，找出兩人用詞不同的地方。我想練習訂立一致的記錄方法。","我請另一組用相同規則再看一次資料，確認他們也發現了同一個差異。"][set],
       ["Two classmates used different baselines for the same figures. I wanted to learn how to choose a fair baseline.","I compared both sets of notes and marked differences in terminology. I want to learn how to standardise records.","I asked another team to review the data with the same rules and checked that they found the same discrepancy."][set]),
-    experience: prompt(...experience, "交代情況、自己的行動及結果。", "有次小組合併資料時，兩人的分類不同。我記低兩份表的定義，和組員先用一項記錄試做，再更新整份表。", "While combining group records, I noticed we used different categories. I documented both definitions and tested one record with my teammate before revising the table."),
+    experience: prompt(...experience, "交代情況、自己的行動及結果。", ...models.experience[set]),
     "experience-follow": prompt(
       ["另一個組員怎樣核對你留下的記錄？","收到意見後，你怎樣確認自己的修改真的有幫助？","你會保留哪一項當時未能驗證的假設，等下次再試？"][set],
       ["How could another teammate verify your record?", "How did you check whether the change you made after feedback helped?", "Which assumption would you carry forward to check the next time?"][set],
@@ -185,7 +181,7 @@ export function appliedQuestions(context, projectContext, topic, set) {
       ["我交出原始表格和分類準則，請組員獨立重做其中三行，再核對結果。","我用同樣數量的新例子重試，記錄修改前後有多少項要重新分類，發現分歧減少了。","我先假設兩組的分類方法適用於其他資料。下次我會抽一組未見過的例子再測試。"][set],
       ["I gave my teammate the original sheet and the rules, then asked them to classify three rows independently before we compared results.","I repeated the task with an equally sized set of new cases. Fewer entries needed reclassification after the change.","I assumed the rules would work on other data too. I'd test that assumption on an unseen sample next time."][set]),
     "study-plan": prompt(...study, "定一個具體練習成果，交代如何獲得回饋。", `我會按「${zh}」選一個小任務，先留下初稿和一個卡住的位置，再用導師的回饋重做，對照兩次紀錄。`, `I'd pick one task in ${en}, keep the first attempt and note where I got stuck, then use feedback to retry and compare.`),
-    scenario: prompt(...inCase(scenario), "提出優先行動及一項可核實的理由。", ...methodAnswer),
+    scenario: prompt(...inCase(scenario), "提出優先行動及一項可核實的理由。", ...models.scenario[set]),
     "scenario-follow": prompt(
       ["如果第一項資料找不到，你會改查哪個替代來源？","如果十分鐘後結果仍不清楚，下一次測試你會調整哪一個條件？","如果接手的組員不同意你的優先次序，你會用哪條記錄說明？"][set],
       ["If the first record is unavailable, what alternative source would you check?", "If the result after ten minutes is inconclusive, what single condition would you change in the next test?", "If your teammate disagrees with your priority, what record would you use to explain it?"][set],
@@ -195,12 +191,12 @@ export function appliedQuestions(context, projectContext, topic, set) {
     "course-case": prompt(
       `假設${projectContext.case[0]}。${project[0]}`,`Suppose this happens: ${projectContext.case[1]}. ${project[1]}`,
       "定出可以重做的試行方法和指標。",
-      `我會先${projectContext.step[0]}，再用相同準則重做，記低兩次結果和未能控制的因素。`,
+      `我會先${projectContext.step[0].replace(/^先/u,"")}，再用相同準則重做，記低兩次結果和未能控制的因素。`,
       `I'd first ${projectContext.step[1]}, then repeat using the same criteria and log both results and anything I couldn't control.`),
     collaboration: prompt(
       `你在「${zh}」的小組習作負責整合每位組員交來的結果。${group[0]}`,
       `You are combining your teammates' results for a group assignment on ${en}. ${group[1]}`,
       "提出分工、共同準則和最後確認的時間。", "我會請每人說明優先次序背後的理據，定出一項共同指標，一人核對記錄，一人整理，交付前一起複核。", "I'd ask each person to explain their priority, agree on a shared measure, divide verification and documentation, and review together before submitting."),
-    closing: prompt(...closing, "問一項和課程實作或練習有關的具體問題。", `想請問「${zh}」的入門習作通常會給甚麼回饋，讓學生知道下一步應練習甚麼？`, `What feedback do students get on early ${en} assignments to help them decide what to practise next?`),
+    closing: prompt(...closing, "問一項和課程實作或練習有關的具體問題。", ...models.closing[set]),
   };
 }

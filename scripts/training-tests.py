@@ -198,7 +198,11 @@ def run(pw, url):
         print('PASS friendly, quiet, rigorous and probing, restored history, no external requests', flush=True)
     finally:
         if sys.exc_info()[0]:
-            print(errors, loc('body').inner_text()[:540])
+            print('Browser errors:', errors)
+            try:
+                print(loc('body').inner_text(timeout=1500)[:540])
+            except Exception as diagnostic_error:
+                print('Page unavailable for diagnostics:', diagnostic_error)
         browser.close()
 
 

@@ -258,56 +258,7 @@ export function materialQuestions(course,set,round=0) {
   };
 }
 
-function normalizeCitation(value) {
-  return value.normalize("NFKC").toLowerCase()
-    .replace(/(\d)\s+(?:out of|of)\s+(?=\d)/gu,"$1/")
-    .replace(/\s*\/\s*/gu,"/").replace(/\s+/gu," ");
-}
-
-// Prefer a deliberate selection. For text alone, handle common alternatives
-// without guessing when two sources are equally plausible.
-function stance(answer,index,end) {
-  const before = answer.slice(0,index).split(/[，,。；;！？!?\n]/u).at(-1).trim();
-  const after = answer.slice(end).trim();
-  if (/(?:不|唔|冇|未有|沒有)(?:會|想|打算|再)?(?:採用|用|揀|選擇?|使用|考慮|支持|引用|信|是|係|建議)$|(?:放棄|排除|否定|拒絕)$|\b(?:rather than|instead of|reject|ignore|avoid|exclude|not|never|(?:not|(?:do|would|will|did|should|can|wo|could)n['’]t) (?:use|choose|pick|trust|cite|prefer|recommend))$/iu.test(before)
-    || /^(?:並非|唔係|不是|不宜|不適用|唔適用|is (?:not|unreliable)|isn['’]t)/iu.test(after)) return -1;
-  if (/(?:選擇?|優先|揀|改用|引用|採用|支持|建議|使用|根據|以|用)$|\b(?:prefer|choose|use|cite|recommend|select|pick|prioriti[sz]e|based on)$/iu.test(before)) return 2;
-  return 1;
-}
-
-export function citeMaterial(material,text,selected) {
-  const answer = normalizeCitation(text);
-  const mentions = [];
-  const explicit = /(?:資料|記錄|紀錄|方案|選項|圖示|(?:^|\b)(?:record|source|row|option|entry|model|route|sign)\b)\s*[:：]?\s*([ab甲乙])(?![a-z0-9])/gu;
-  for (const match of answer.matchAll(explicit)) {
-    const id = match[1] === "a" || match[1] === "甲" ? "A" : "B";
-    mentions.push({id,index:match.index,end:match.index+match[0].length});
-  }
-  for (const record of material.records) {
-    for (const alias of record.aliases) {
-      const escaped = normalizeCitation(alias).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-      const pattern = new RegExp(`(?<![a-z0-9/])${escaped}(?![a-z0-9/])`,"gu");
-      for (const match of answer.matchAll(pattern))
-        mentions.push({id:record.id,index:match.index,end:match.index+match[0].length,detail:alias});
-    }
-  }
-  mentions.sort((a,b) => a.index - b.index || b.end - a.end);
-  const references = [];
-  for (const mention of mentions) {
-    // e.g. 未包括送貨 is one observation even though 包括送貨 is also a keyword.
-    if (mention.index < (references.at(-1)?.end ?? 0)) continue;
-    references.push({...mention,weight:stance(answer,mention.index,mention.end)});
-  }
-  const rejected = new Set(references.filter(r => r.weight < 0).map(r => r.id));
-  const eligible = references.filter(r => r.weight > 0 && (!rejected.has(r.id) || r.weight === 2));
-  const manual = material.records.some(record => record.id === selected);
-  const preferred = eligible.filter(r => r.weight === 2);
-  const ids = new Set((preferred.length ? preferred : eligible).map(r => r.id));
-  if (!manual && ids.size !== 1) return undefined;
-  const id = manual ? selected : ids.values().next().value;
-  const detail = eligible.find(r => r.id === id && r.detail)?.detail;
-  return detail ? {id,detail} : {id};
-}
+export { citeMaterial, resolveMaterialCitation } from "./material-citation.js";
 
 export function materialFollowUp(material,citation,alternate = false) {
   const record = material.records.find(item => item.id === citation?.id);

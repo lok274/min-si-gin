@@ -29,7 +29,11 @@ test("original sources, conditional transfers and earlier self-financed versions
     const now = latest.find(r=>r.series===item.series);
     assert.equal(now.year,"2027/28");
     assert.equal(now.fundingInfo.type,"sssdp");
-    assert.equal(now.requirements.length,0);
+    // Subsidy-only rows stay empty. The UI may only add independently sourced admission data.
+    const raw=officialProgrammeRecords.find(r=>r.series===item.series && !r.archived);
+    assert.equal(raw.requirements.length,0);
+    assert.equal(now.requirements.length,now.review?.requirements?.length ?? 0);
+    assert.ok(now.review.reviewed && now.review.sources.length);
   }
   assert.equal(latest.filter(r=>r.fundingNote?.includes("須獲評審批准")).length,2);
   assert.equal(latest.find(r=>r.aliases?.includes("HP819")).fundingInfo.type,"sssdp");
@@ -59,4 +63,26 @@ test("official links use HTTPS and duplicate links on one card are removed",()=>
   for(const entry of [...catalogueCoverage,...courseLibrary.flatMap(c=>c.publicExamples??[])]) {
     assert.equal(new URL(entry.url).protocol,"https:");
   }
+});
+
+test("the 39 priority rows distinguish current entry requirements from unconfirmed annual data",()=>{
+  const selected=catalogueRows.filter(r=>r.review);
+  assert.equal(selected.length,39);
+  for(const row of selected) {
+    assert.equal(row.year,"2027/28");
+    assert.ok(!row.archived && row.review.reviewed==="2026-12-26");
+    assert.ok(row.review.sources.every(([,url])=>row.sources.some(([,v])=>v===url)));
+    if (!row.review.requirements) {
+      assert.equal(row.requirements.length,0);
+      assert.equal(row.interviewLabel,"面試安排待核實");
+    }
+  }
+  assert.equal(selected.filter(r=>r.interviewLabel==="須面試").length,6);
+  assert.equal(selected.filter(r=>r.interviewLabel==="按甄選邀請面試").length,9);
+  assert.equal(selected.filter(r=>r.requirements.length).length,15);
+  assert.equal(selected.filter(r=>r.requirements.flat().join("").includes("數學必修")).length,1);
+  assert.match(selected.find(r=>r.title==="護理學高級文憑").review.note,/廣東話/);
+  assert.doesNotMatch(selected.find(r=>r.title==="健康科學高級文憑").review.note,/廣東話/);
+  assert.equal(selected.find(r=>r.title==="醫療及保健產品管理高級文憑").review.sources.length,3);
+  assert.ok(selected.find(r=>r.title.startsWith("社會工作 ")).review.note.includes("副學士"));
 });

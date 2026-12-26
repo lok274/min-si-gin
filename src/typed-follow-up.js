@@ -1,3 +1,4 @@
+import { isUncertain } from "./report-feedback.js";
 import { scanAnswer, excerpt } from "./answer-signals.js";
 
 const vagueChinese = /(?:我哋|我們|我们|我|其實|其实|覺得|觉得|認為|认为|可能|只係|只是|就係|就是|會|会|先|想|應該|应该|都|真係|真的|非常|好|很|太|比較|比较|有啲|有|呢個|这个|這個|呢件事|這件事|这件事|會做|去做|做|係|是|嘅|的|喇|啦|呀|啫|啊|吧|了|咗|不清楚|唔清楚|不知道|唔知道|唔知|唔識|點答|怎麼答|諗唔到|沒想法|冇諗法|唔記得|忘記|隨便|努力|盡力|學習|学习|感興趣|興趣|兴趣|有用|重要|想試|做好|做到|幾好|唔錯|差唔多|可以|沒甚麼|没什么|提升自己|好多嘢|很多東西|很多东西|想學|想学|負責|负责|分析|核對|核对|測試|测试|試下|睇下|睇吓)/gu;
@@ -87,7 +88,11 @@ const probes = {
 };
 
 const prompts = { motive:"shortMotive",experience:"shortExperience",scenario:"shortScenario" };
-const refersBack = /上(?:一)?題|頭先(?:講|提|嗰)|剛才(?:說|提|講|的)|前面(?:講|提|說)|同上|as (?:I |we )?(?:said|mentioned|explained|described)|(?:previous|last|earlier) (?:answer|example|question)|same as (?:before|above)/iu;
+// Mentioning a previous answer is not permission to reuse it. Only a
+// positive reference may supply context. Treat disagreement as a fresh prompt.
+const previous = /上(?:一)?[題题]|頭先(?:講|提|嗰)|剛才(?:說|提|講|的)|前面(?:講|提|說)|同上|(?:previous|last|earlier) (?:answer|example|question)|same as (?:before|above)/iu;
+const declines = /唔同|不同|唔係|不是|不要|唔好|別用|無關|无关|冇關|沒(?:有)?關|没(?:有)?关|唔關|不(?:再|想|用|要|一樣|一样|相同|相關|相关)|另一|另外|\b(?:unrelated|unlike|different|another|instead|ignore|forget|not|no|nothing|don['’]?t|doesn['’]?t|isn['’]?t|separate)\b/iu;
+const refersBack = /(?:上(?:一)?[題题]|頭先|剛才|前面).{0,8}(?:一樣|一样|相同|相似|提過|提到|講過|說過)|同上(?:[。.!！\s]|$)|(?:如|正如|就係|跟返|用返|沿用)(?:我)?(?:上(?:一)?[題题]|頭先|剛才|前面)|\bas (?:I |we )?(?:said|mentioned|explained|described)|\bsame as (?:before|above|(?:in )?(?:(?:my|the) )?(?:previous|last|earlier) (?:answer|example|question))/iu;
 
 function hasDetail(text) {
   const han = text.match(/\p{Script=Han}/gu) ?? [];
@@ -103,12 +108,14 @@ function nextProbe(key,text) {
   const result = change ?? cue.result;
   const evidence = !cue.noProof && cue.source && cue.checked;
   const short = {probe:prompts[key]};
-  if (cue.noExperience) {
+  if (isUncertain({key,mode:"type",text})) return short;
+  if (cue.noExperience && !cue.individual && !(action && (key === "scenario" || cue.future))) {
     if (cue.observer)
       return {probe:key === "motive" ? "courseLink" : "observation",detail:cue.observer};
     return {probe:key === "motive" ? "exploreInterest" : "firstTry",detail:cue.noExperience};
   }
   if (!hasDetail(text)) return short;
+  if (cue.deniedRole && !action && !cue.observer) return short;
   if (key === "motive") {
     if (cue.learning) return {probe:"applyLearning",detail:cue.learning};
     return {probe:"courseLink",detail:cue.observer ?? cue.reflection ?? action ?? {text,index:0}};
@@ -146,7 +153,12 @@ export function typedFollowUp(key, answer, language, {previousAnswers} = {}) {
   const text = answer.trim();
   let {probe,detail} = nextProbe(key,text);
   let sourceKey;
-  if (refersBack.test(text) && previousAnswers && !scanAnswer(text).noExperience &&
+  const unrelated = previous.test(text) && declines.test(text);
+  if (unrelated && (!detail || detail.text === text && ["verifyPlan","courseLink"].includes(probe))) {
+    probe = prompts[key];
+    detail = undefined;
+  }
+  if (!unrelated && refersBack.test(text) && previousAnswers && !scanAnswer(text).noExperience &&
       (!detail || detail.text === text && ["verifyPlan","courseLink"].includes(probe))) {
     for (const priorKey of earlier[key]) {
       const prior = previousAnswers.get(priorKey);

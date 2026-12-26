@@ -31,9 +31,38 @@ const criteria = {
 const escape = value => String(value ?? "").replace(/[&<>"']/g, ch =>
   ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[ch]);
 
+const probeCriteria = {
+  firstTry:["我講出一個可行嘅第一步。","我解釋咗點解會由呢一步開始。"],
+  exploreInterest:["我講出一個想了解嘅問題。","我講咗想點探索呢個問題。"],
+  observation:["我指出一個親眼見到或聽到嘅細節。","我分開咗實際觀察同自己嘅推測。"],
+  teamRole:["我指出小組要完成嘅工作。","我講清楚邊一步由我負責。"],
+  personalAction:["我交代自己有冇參與。","我解釋咗自己做過或觀察到嘅一步。"],
+  assessAction:["我講出檢查做法有冇幫助嘅方法。","我講出一項前後差異或冇改變嘅地方。"],
+  verifyResult:["我指出一項資料來源。","我解釋咗點樣核對結果。"],
+  fairComparison:["我指出比較時要保持相同嘅條件。","我解釋咗點解呢個條件重要。"],
+  evidenceLimit:["我講出證據嘅一項限制。","我解釋咗可以點樣再核對。"],
+  transfer:["我指出下次可以用到嘅經驗。","我講出會點樣實際應用。"],
+  testPlan:["我提出一項可以觀察嘅指標。","我講出比較結果嘅方法。"],
+  verifyPlan:["我講出打算先核對嘅資料。","我解釋咗佢可以確認邊一點。"],
+  addressChallenge:["我講出一個可行嘅第一步。","我解釋咗呢一步可以處理邊個問題。"],
+  planLimit:["我指出一項可能影響結果嘅限制。","我講出可以點樣處理。"],
+  tradeOff:["我指出有資源限制時會保留嘅部分。","我解釋咗自己嘅取捨。"],
+  shortExperience:["我講出一個具體情況。","我指出一個觀察或打算嘗試嘅做法。"],
+  shortScenario:["我指出想先了解嘅一件事。","我講出佢點樣影響判斷。"],
+  shortMotive:["我講出想學嘅內容。","我講出令我感興趣嘅原因。"],
+  courseLink:["我講出一個具體細節。","我解釋咗佢點樣影響我揀課程。"],
+  applyLearning:["我指出一個實際問題。","我解釋想學嘅技能可以點樣幫到我。"]
+};
+
 function prompts(entry) {
-  if (entry.mode === "mic" && entry.clip) return ["我已回聽呢段錄音。", ...criteria[entry.key]];
-  if (entry.mode === "type" && !isUncertain(entry)) return criteria[entry.key];
+  const previous = entry.preceding?.followUp?.probe;
+  const current = entry.followUp?.probe;
+  let items = probeCriteria[previous] ?? criteria[entry.key];
+  if (["firstTry","exploreInterest","observation"].includes(current)) items = probeCriteria[current];
+  if (entry.key === "experience" && ["testPlan","planLimit","tradeOff"].includes(current))
+    items = ["我分清楚計劃同已做過嘅事。","我提出一個可行嘅做法。"];
+  if (entry.mode === "mic" && entry.clip) return ["我已回聽呢段錄音。", ...items];
+  if (entry.mode === "type" && !isUncertain(entry)) return items;
   return [];
 }
 
@@ -53,7 +82,11 @@ export function competencyResults(entries, checks = new Map()) {
       : !attempted.length ? "今局未有提交相關答案。"
       : attempted.some(entry => prompts(entry).length) ? "重讀或回聽原答，再勾選自己有做到嘅重點。"
       : "未有可供自評嘅完整回答。試用自己嘅說話重答一次。";
-    return {title, status, reason, questions, tip, retry:questions.find(entry => !entry.key.endsWith("-follow"))?.key};
+    const probe = questions.find(entry=>entry.followUp?.probe)?.followUp.probe;
+    const suggestion = probe === "firstTry" ? "未試過都可以。提出一個可行嘅第一步，再解釋點解會咁做。"
+      : probe === "observation" ? "描述一項你見到嘅細節，講明邊部分仲要確認。"
+      : probe === "exploreInterest" ? "諗一個自己想了解嘅問題，再講會點搵答案。" : tip;
+    return {title, status, reason, questions, tip:suggestion, retry:questions.find(entry => !entry.key.endsWith("-follow"))?.key};
   });
 }
 

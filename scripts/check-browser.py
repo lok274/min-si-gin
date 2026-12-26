@@ -1,0 +1,30 @@
+"""Run the complete browser suite serially. Each test starts its own loopback server."""
+from pathlib import Path
+from subprocess import run
+import sys
+
+HERE = Path(__file__).resolve().parent
+CASES = [
+    ("browser", "320"), ("browser", "390"), ("browser", "1366"),
+    ("retry", "320"), ("retry", "1366"), ("search-voice",), ("training",),
+    ("catalogue-mobile",), ("timer",), ("classroom",),
+]
+
+
+def main():
+    if not (HERE.parent / 'dist' / 'index.html').is_file():
+        sys.exit("Run npm run check or npm run build first.")
+    failed = []
+    for name, *args in CASES:
+        label = ' '.join([name, *args])
+        print(f'\nRunning {label}', flush=True)
+        result = run([sys.executable, str(HERE / f'{name}-tests.py'), *args], cwd=HERE.parent)
+        if result.returncode:
+            failed.append(label)
+    if failed:
+        sys.exit('Failed: ' + ', '.join(failed))
+    print(f'Passed all {len(CASES)} browser runs.')
+
+
+if __name__ == '__main__':
+    main()

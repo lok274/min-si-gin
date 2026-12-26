@@ -36,12 +36,62 @@
   .catalog-hints { gap:5px }
   .catalog-hints button, #catalog-query-note button { min-height:44px; padding-inline:7px }
   #screen .catalog-filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  #screen .catalog-filters .cohort-field, #screen .catalog-filters .catalog-field:has(#catalog-interview) { grid-column:1/-1 }
-  #screen .catalog-field:has(#catalog-funding) { grid-column:1; grid-row:4 }
-  #screen .catalog-field:has(#catalog-level) { grid-column:2; grid-row:4 }
+  #screen .catalog-filters .catalog-field:has(#catalog-interview) { grid-column:1/-1 }
 }
 @media (max-width:384px) {
   .catalog-hints>span { display:none }
   #screen .catalog-filters { grid-template-columns:minmax(0,1fr) }
-  #screen .catalog-field:has(#catalog-funding), #screen .catalog-field:has(#catalog-level) { grid-row:auto; grid-column:auto }
+}
+
+/* Keep selected criteria visible while hiding unused filters during a search. */
+.catalog-hints[hidden] { display:none }
+.catalog-filter-header {
+  display:grid;
+  align-items:end;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+}
+.catalog-filter-header button { min-height:44px }
+#screen .catalog-filter-header .cohort-field { grid-column:auto }
+#catalog-controls:has([aria-expanded=false]) #catalog-advanced .catalog-field:has(option[value=""]:checked),
+#catalog-controls:has([aria-expanded=false]) #catalog-guidance { display:none }
+#catalog-controls:has([aria-expanded=true]) #catalog-advanced,
+#catalog-advanced:has(option:not([value=""]):checked) { margin-top:10px }
+.tile-actions,.library-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px;
+  padding:5px 8px;
+}
+.library-actions { padding-inline:0; margin-block:6px }
+#screen .tile-actions button,.library-actions button {
+  padding-inline:6px;
+  margin:0;
+  min-height:42px;
+  white-space:normal;
+}
+#screen .tile-actions button { flex:1 0 auto; max-width:100% }
+#screen .tile-actions button + button,.library-actions .back { background:#edf3e9 }
+.admission-dialog,.reading-material,.interview-activity { overflow-wrap:anywhere }
+.admission-dialog :is(button,select,summary,a) { scroll-margin-block:6px }
+@media (max-width:550px) {
+  body[data-page="0"] .frame:has(#catalog-search) { padding-top:clamp(18px,3dvh,40px) }
+  #screen .catalog-header { margin-bottom:6px }
+  #screen .catalog-search input { font-size:16px }
+  .catalog-filter-header .cohort-field select { padding-inline:4px }
+  .catalog-filter-header { margin-top:6px }
+  #screen .tile-actions button,.library-actions button { min-height:44px; padding-inline:4px }
+  .tile-actions { padding-inline:5px }
+  #screen .privacy-controls { margin-top:4px }
+  #screen #privacy-hint { display:inline; margin-right:6px }
+  #screen .school-entry { padding-block:3px }
+  body[data-page="0"] #screen .course-section { margin-top:8px }
+  .reading-material .reading-records > div { grid-template-columns:minmax(0,1fr); gap:3px }
+  .reading-material .reading-records { grid-template-columns:minmax(0,1fr) }
+  #screen .retry-buttons button { min-width:min(9em,100%) }
+  #screen .email-details { grid-template-columns:minmax(0,1fr); gap:2px }
+  #screen .email-details dd { margin-bottom:6px }
+  #screen .waiting-board { grid-template-columns:repeat(auto-fit,minmax(min(100%,7em),1fr)) }
+  #screen .prompt, #screen .interview-email, #screen .waiting-board { overflow-wrap:anywhere }
 }

@@ -10,6 +10,9 @@ export function isUncertain(entry) {
     // Naming a record or marking it with the button is not a reason.
     text = text.replace(/^(?:(?:我)?(?:揀|選擇|選|用)|(?:i )?(?:choose|pick|use))?\s*(?:資料|記錄|record)?\s*[ab](?![a-z])[,.:。\s]*/u,"");
   }
+  // Whole answers only. A hesitant opening followed by a proposal is still an attempt.
+  if (/^(?:我)?(?:真係|真的|真是|實在|实在|而家|暫時|暂时|依家|都|還是|還|真|完全|有啲|有點|有点|仲)*(?:唔知|唔知道|唔識|不知道|不懂|不會|不会|不清楚|諗唔到|想不到|沒有想法|冇諗法)(?:應該|应该|該|该|要)?(?:點樣|點|如何|怎樣|怎样|怎麼|怎么)?(?:回答|作答|答|做|講|說|说)?(?:呢條問題|這個問題|这个问题|這道題|这道题|呢題|這題|这题|呢個問題|呢一題)?(?:呀|啊|喎|啦)?$/u.test(text)
+      || /^(?:i(?:['’]m| am)? )?(?:really |honestly |just |still )*(?:don['’]?t know|do not know|can['’]?t answer|cannot answer|not sure|have no idea)(?: how to (?:answer|respond to)| what to (?:say|do))?(?: this| that| the)?(?: question| one)?$/u.test(text)) return true;
   return !/[\p{L}\p{N}]/u.test(text)
     || /^(?:我)?(?:唔知(?:道|點答)?|唔識(?:答)?|不知道|不清楚|不懂|不知道怎麼答|未諗到|諗唔到|冇諗法|算啦|跳過|ok(?:ay)?|idk|n\/a|no idea|(?:i )?(?:don['’]?t know|do not know|am not sure)|i['’]m not sure|not sure|pass|skip)(?:呀|啊|喎|啦)?$/u.test(text);
 }
@@ -17,6 +20,8 @@ export function isUncertain(entry) {
 export function reportHighlights(entries,label) {
   const byKey = new Map(entries.map(entry => [entry.key,entry]));
   const ranked = priority.map(key => byKey.get(key)).filter(Boolean);
+  // Short drills can add a follow-up to any topic, including introductions.
+  for (const entry of entries) if (!priority.includes(entry.key)) ranked.push(entry);
   const answered = ranked.filter(entry => !["skip","pending"].includes(entry.mode));
   const spoken = answered.filter(entry => entry.mode === "mic");
   const written = answered.filter(entry => entry.mode === "type" && !isUncertain(entry));
@@ -59,7 +64,13 @@ export function reportHighlights(entries,label) {
   return {target,heading,good,next};
 }
 
-export function motivationSummary([example,link]) {
+export function motivationSummary([example,link],entry) {
+  if (entry?.followUp?.probe === "exploreInterest") {
+    if (example && link) return "按你嘅自評，你有一個想了解嘅問題，亦講咗探索方法。下次試講點樣知道自己有進展。";
+    if (example) return "你已提出感興趣嘅問題。試講一個做得到嘅方法，幫你搵答案。";
+    if (link) return "你已提出探索方法。再講清楚最想了解邊個課程問題。";
+    return "諗一個想了解嘅問題，再講可以點樣探索。唔需要假設自己做過。";
+  }
   if (example && link) return "按你嘅自評，你講咗具體親身例子，亦解釋咗同課程嘅關係。下一局試用另一個例子。";
   if (example) return "按你嘅自評，你講咗具體親身例子。再加一句解釋嗰個細節點解令你想學某項能力。";
   if (link) return "按你嘅自評，你解釋咗經歷同課程嘅關係。再講一個你做過或者親身留意到嘅細節。";

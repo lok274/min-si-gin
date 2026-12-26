@@ -94,9 +94,20 @@ export function baseFollowExample(code,id,key,language,topic) {
   return model[key]?.[language === "en" ? 1 : 0];
 }
 
+// Distinguish an honest opening from its follow-up. The initial example
+// acknowledges the student's situation without supplying an invented past.
+const opening = {
+  firstTry:["我還沒有親自試過。如果有機會，我會先看一份已完成的記錄，找出自己需要學習的部分。","I have not tried this yet. I would start by studying a completed record to see what I need to learn."],
+  exploreInterest:["我暫時沒有這方面的經驗。我想了解同一項指示為何有人聽得懂，有人卻需要再解釋。","I have no direct experience yet. I am curious why the same instruction is clear to one person but confusing to another."],
+  observation:["我在旁邊看到兩位同學填表時停下來。他們都指着同一格，但我還不知道原因。","I watched two classmates pause while filling in a form. Both pointed to the same field, though I do not yet know why."]
+};
+export function openingModel(probe,language) {
+  return opening[probe]?.[language === "en" ? 1 : 0];
+}
+
 // Illustrations, not claims about the student's experience.
 const probes = {
-  firstTry:["我還沒有親自試過。我會先請同學示範一次，然後自己試做第一步，記下有疑問的地方。","I haven't done it myself yet. I'd watch a classmate demonstrate, try the first step and note what is unclear."],
+  firstTry:["如果有機會，我會先請一位同學示範如何填寫一行記錄，再自己試填一行。這樣可以先找出自己不明白的欄目。","I'd ask a classmate to demonstrate one row of the log and then try a row myself. That would help me identify any fields I do not understand."],
   exploreInterest:["我想了解為甚麼同一句指示會有不同解讀。我會先看一個課堂例子，再試用兩種說法解釋。","I'm curious about why people read the same instruction differently. I'd start with a classroom example and try explaining it in two ways."],
   observation:["我看到兩位同學都停在同一格，還不能確定原因。他們可能看不清楚，也可能不明白格式。","I saw two students stop at the same field. They might have had trouble seeing it or understanding the format."],
   teamRole:["小組一起準備了展覽。我負責把展板按參觀路線排列，其他組員負責講解。","Our group prepared an exhibition. I arranged the boards along the route and other members gave the talks."],

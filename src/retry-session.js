@@ -17,9 +17,10 @@ export function beginRetry(state,key,changed=false,previous,random=Math.random) 
   if (state.retry || !practiceSlots.includes(topic) || !state.answers.has(topic)) return false;
   if (changed && !canChangeContext(topic)) return false;
   const saved = {answers:state.answers,index:state.index,groupTask:state.groupTask,draw:state.draw,round:state.round};
-  const keys=standardQuestions.filter(k=>baseTopic(k)===topic);
+  // In a five-minute drill the third turn revisits just the original main prompt.
+  const keys=state.short ? [topic] : standardQuestions.filter(k=>baseTopic(k)===topic);
   const answers=new Map(state.answers);
-  for (const k of keys) answers.delete(k);
+  for (const k of state.short?.keys ?? keys) answers.delete(k);
   const retry={topic,keys,saved,changed};
   if (changed) {
     const row=catalogueRows[state.course];

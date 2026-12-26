@@ -1,3 +1,4 @@
+import { admissionReview } from "./admission-review.js";
 import { officialProgrammeRecords, interviewStatus } from './programmes.js';
 import { catalogueSubject } from './catalogue-subjects.js';
 import { catalogueFunding } from './catalogue-funding.js';
@@ -5,6 +6,8 @@ import { studyField } from './study-fields.js';
 import { appliedContexts } from './course-cases.js';
 import { activityQuestions } from './interview-activities.js';
 import { materialQuestions } from './interview-materials.js';
+import { appliedModels, practiceModels, directionAdvice, closingReplies } from './choice-examples.js';
+import { authoredDirections } from './authored-directions.js';
 import { additionalQuestions, appliedQuestions, putonghuaQuestions } from './practice-plan.js';
 
 // Cantonese and English are paired so switching language preserves the branch.
@@ -1163,22 +1166,25 @@ function mockProgramme(item,index) {
   };
 }
 
-function compilePracticeSet(set) {
+function compilePracticeSet(set,models,authored=false) {
   const bank = {};
   const approaches = {};
   const examples = {};
   for (const [key,topic] of Object.entries(set)) {
     const model = topic.answer;
+    const suggestion = (i,direction) => authored
+      ? '試用自己的例子示範「'+direction+'」，再講清楚原因。'
+      : directionAdvice(key,i);
     if (topic.branches) {
       const [openZh,openEn] = topic.openFollow;
-      bank[key] = bankQuestion(topic.zh,topic.en,topic.branches.map(([directionZh,directionEn,zh,en,replyZh,replyEn]) =>
-        answerOption(model.zh,model.en,directionZh,model.next,
+      bank[key] = bankQuestion(topic.zh,topic.en,topic.branches.map(([directionZh,directionEn,zh,en,replyZh,replyEn],i) =>
+        answerOption(...models[key][i],directionZh,suggestion(i,directionZh),
           followOption(zh,en,replyZh,replyEn,directionZh,"試補充一項原因或可以核對嘅例子。"))
       ),openZh,openEn);
       approaches[key] = topic.branches.map(([zh,en]) => [zh,en]);
     } else {
-      bank[key] = bankQuestion(topic.zh,topic.en,topic.approaches.map(([zh]) =>
-        answerOption(model.zh,model.en,zh,model.next)));
+      bank[key] = bankQuestion(topic.zh,topic.en,topic.approaches.map(([zh],i) =>
+        answerOption(...models[key][i],zh,suggestion(i,zh))));
       approaches[key] = topic.approaches;
     }
     examples[key] = model;
@@ -1188,7 +1194,7 @@ function compilePracticeSet(set) {
 
 for (const entry of extendedCourses) {
   const exercises = extendedQuestionBanks.find(bank => bank.code === entry.admission.code);
-  const sets = exercises.sets.map(compilePracticeSet);
+  const sets = exercises.sets.map((set,i) => compilePracticeSet(set,authoredDirections[entry.admission.code][i],true));
   admissionExamples.push({...entry.admission});
   courseLibrary.push({...entry,motives:exercises.motives,extra:exercises.extra});
   courseClassification.push({subject:entry.subject,level:entry.level});
@@ -1235,8 +1241,11 @@ for (const record of officialProgrammeRecords) {
   }
 
   const field = studyField(record);
+  const review = admissionReview(record);
+  if (review) links.unshift(...review.sources);
   const admission = {
-    ...record,fundingInfo,code:record.code || "",tab:field.label,requirements:record.requirements || [],
+    ...(review ? {review} : {}),
+    ...record,fundingInfo,code:record.code || "",tab:field.label,requirements:review?.requirements ?? record.requirements ?? [],
     notes:[
       ...(record.campus ? [`開辦院校／上課地點 · ${record.campus}`] : []),
       ...(record.officialNote ? [record.officialNote] : []),
@@ -1246,7 +1255,7 @@ for (const record of officialProgrammeRecords) {
   };
   const info = {
     duration:record.duration || "",
-    interview:record.interview || "甄選及面試細節請以官方課程資料同院校通知為準。",
+    interview:review?.interview || record.interview || "甄選及面試細節請以官方課程資料同院校通知為準。",
     subjects:field.contexts.map(context => context.area[0]),
     subjectsEn:field.contexts.map(context => context.area[1]),
     modules:record.modules,
@@ -1277,7 +1286,7 @@ function practiceStrategies(context,topic) {
       "Check specific evidence first",
       `就住「${situation}」，你會記低邊一項資訊？點解？`,
       `${situationEn}. What specific evidence would you collect first, and why?`,
-      `我會先${step}，記低我觀察到嘅一項具體結果。`,
+      `我會先${step.replace(/^先/u,"")}，記低我觀察到嘅一項具體結果。`,
       `I would ${stepEn} and record one specific result.`
     ],
     [
@@ -1326,7 +1335,7 @@ function makeScenario(context,course,field) {
     `用「${course.title}」相關嘅角度諗。 ${situation}。你會先點做？`,
     `Consider how this relates to ${course.englishTitle}. ${situationEn}. What would you do first?`,
     coaching("講清優先做法，再講一項可以核對嘅結果。",
-      `我會先${step}。做完之後，我會揀一項觀察，同原本情況比較。`,
+      `我會先${step.replace(/^先/u,"")}。做完之後，我會揀一項觀察，同原本情況比較。`,
       `I would first ${stepEn}. Afterwards I would choose one observation to compare with the starting point.`),
     [`如果「${step}」做唔到，你仲可以點樣收集一項有用資料？`,
       `If you cannot ${stepEn}, how else would you get one useful piece of information?`],
@@ -1376,7 +1385,7 @@ function ensureCourseQuestions(index) {
         ["講一件小組習作入面自己做過嘅事","Share your own contribution to a group project"]
       ]
     );
-    return compilePracticeSet(practiceSet(intro,makeExperience(context,courses[1-set],course),makeScenario(context,course,field)));
+    return compilePracticeSet(practiceSet(intro,makeExperience(context,courses[1-set],course),makeScenario(context,course,field)),practiceModels(context));
   });
   const [a,b]=courses;
   info.extra = longPrompt(
@@ -1493,19 +1502,22 @@ function interviewVariants(index, mode, round=0) {
   const applied = appliedContexts(course,classification.subject).map(({situation,project},set) => {
     const topics = info.modules?.length ? info.modules :
       index < curatedByCode.size ? info.subjects.map((subject,i) => [subject,info.subjectsEn[i]]) : [situation.area];
-    const prompts = appliedQuestions(situation,project,topics[set % topics.length],set);
+    const topic = topics[set % topics.length];
+    const models = appliedModels(situation,topic,set);
+    const prompts = appliedQuestions(situation,project,topic,set,models);
     const questions = Object.fromEntries(Object.entries(prompts).map(([key,item]) => [key,openQuestion(item)]));
     if (!mandarin) {
       for (const [key,directions] of Object.entries(appliedApproaches)) {
         const item = prompts[key];
         const follow = prompts[followOf(key)];
-        const options = directions.map(([zh,en]) => answerOption(
-          item.answer.zh,item.answer.en,zh,item.answer.next,
+        const options = directions.map(([zh,en],i) => answerOption(
+          ...models[key][i],zh,directionAdvice(key,i),
           follow && followOption(
             `你打算「${zh}」。${follow.zh}`,`You chose this approach: ${en.toLowerCase()}. ${follow.en}`,
             follow.answer.zh,follow.answer.en,zh,follow.answer.next
           )
         ));
+        if (key === "closing") options.forEach((option,i) => { option.closingReply = closingReplies[i]; });
         questions[key] = {...bankQuestion(item.zh,item.en,options,follow?.zh,follow?.en),answer:item.answer,followAnswer:follow?.answer};
         if (follow) delete questions[followOf(key)];
       }

@@ -1,3 +1,6 @@
+import "./classroom.css";
+import { practiceButtons, openPracticeSetup, classroomWelcome, observationForm, printObservation } from "./classroom.js";
+import { topics, readLesson, prepareLesson } from "./short-practice.js";
 import './catalogue-search.css';
 import './competency-review.css';
 import './voice-coach.css';
@@ -6,12 +9,13 @@ import { competencyReview, updateCompetencyReview } from './competency-review.js
 import { voiceMeter, updateVoiceMeter, voiceFeedback } from './voice-coach.js';
 import { interviewerStyles, styleCue, stylePicker } from './interviewer-style.js';
 import { beginRetry, endRetry, baseTopic, nextRound, canChangeContext, twoChecks } from './retry-session.js';
-import { parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears } from './catalogue-search.js';
+import { parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears, groupSearch } from './catalogue-search.js';
 import { groupPractice } from "./group-practice.js";
 import { createInterviewSession } from "./interview-session.js";
 import { reportHighlights, motivationSummary } from './report-feedback.js';
 import { courseId, clearHistory, recentKey as recentCourseStorageKey, drawPrefix, sameSubmission, hasDraft } from "./history.js";
 import { createMicrophone } from "./microphone.js";
+import { answerLimit, createAnswerTimer, adaptTimePrompt } from "./answer-timer.js";
 import { catalogueCoverage, inYear, cohortLabel } from './programmes.js';
 import { createSceneView, sceneStage } from './scene-view.js';
 import { subjectAreas } from './catalogue-subjects.js';
@@ -45,10 +49,13 @@ let response;
 const microphone = createMicrophone({
   onLevel:updateVoiceMeter,
   refresh: selector => updateResponse(dialog.open ? undefined : selector),
-  running: () => Boolean(timerHandle), halt: () => haltTimer(), resume: toggleTimer
+  running: () => answerTimer.running, halt: () => haltTimer(), resume: startRecordingTimer
 });
 const drafts = new Map();
-const sharedEntrance = new URLSearchParams(location.search).get("shared") === "1";
+const entryParams = new URLSearchParams(location.search);
+const invitation = readLesson(entryParams);
+const sharedEntrance = entryParams.get("shared")==="1" || entryParams.has("lesson");
+let notes;
 let sharedDevice = sharedEntrance;
 const competencyChecks = new Map();
 const comparisons = new Map();
@@ -57,11 +64,11 @@ function resetTraining() {
   competencyChecks.clear();
   comparisons.clear();
   viewedComparison=undefined;
-  Object.assign(state,{style:"standard",retry:null,round:0});
+  notes=undefined;
+  Object.assign(state,{style:"standard",timeLimit:undefined,retry:null,round:0,short:null});
 }
 const playbackURLs = [];
-let timerHandle;
-let timerRemaining;
+const answerTimer = createAnswerTimer({onChange:updateTimer, onExpire:expireTimer});
 let queueTimer;
 const waitingCallInterval = 3000;
 const candidatesAhead = 2;
@@ -169,6 +176,15 @@ function startCourse(chosenCourse) {
   };
   return exitWithConfirmation(begin);
 }
+function startLesson(lesson) {
+  return exitWithConfirmation(()=>{
+    clearPractice();
+    notes={role:0,values:[["",""],["",""]]};
+    Object.assign(state,lesson,{venue:""});
+    go(5);
+  });
+}
+
 function clearPractice() {
   microphone.cancel();
   drafts.clear();
@@ -177,13 +193,13 @@ function clearPractice() {
   Object.assign(state,{draw:null,groupTask:null,answers:new Map(),index:0,queue:null,selfReview:[false,false]});
 }
 function hasAnswerRecords() {
-  return comparisons.size>0 || !!state.retry || [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
+  return notes?.values.some(pair=>pair.some(text=>text.trim())) || comparisons.size>0 || !!state.retry || [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
     || [...drafts.values()].some(hasDraft) || (state.page === 5 && (hasDraft(response) || microphone.busy));
 }
 function exitWithConfirmation(next) {
   if (!hasAnswerRecords()) return next();
   pendingExit = next;
-  openDialog("清除作答紀錄？", `<p>繼續會清除本局答案、錄音同自評。</p>
+  openDialog("清除作答紀錄？", `<p>繼續會清除本局答案、草稿、錄音、自評同觀察表。</p>
     <div class="actions end"><button class="quiet" data-action="close">留低回顧</button>
       <button class="cta" data-action="confirm-exit">清除並繼續</button></div>`);
 }
@@ -279,6 +295,7 @@ function courseTile(row) {
     ${courseButton(row,meta)}
     <div class="tile-actions">
       <button class="back small tile-link" data-library="${index}" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)} · ${escapeHTML(cohortLabel(row))} · 課程詳情及題庫">詳情及題庫 <span aria-hidden="true">↗</span></button>
+      ${practiceButtons(index)}
     </div>
   </article>`;
 }
@@ -295,13 +312,24 @@ function filteredCourses(query) {
   return `<p class="hint catalog-count" id="catalog-count" tabindex="-1" role="status">${matches.length
     ? `共 ${matches.length} 個課程${pages > 1 ? ` · 顯示 ${first + 1}–${first + visible.length}` : ""}`
     : "搵唔到符合嘅課程，試吓改關鍵字。"}</p>
-  ${!matches.length && hasCatalogueFilter() && query.terms.length && !catalogueNote(query) ? '<button class="outline small" data-catalog-query="clear-filters">只按關鍵字搜尋</button>' : ""}
+  ${!matches.length && hasCatalogueFilter() && query.terms.length && !yearConflict(query) ? '<button class="outline small" data-catalog-query="clear-filters">只按關鍵字搜尋</button>' : ""}
   ${visible.length ? `<div class="courses">${visible.map(courseTile).join("")}</div>` : ""}
   ${pages > 1 ? `<nav class="catalog-pagination" aria-label="課程分頁">
     <button class="outline small" data-catalog-page="${catalogue.page-1}" ${catalogue.page === 1 ? "disabled" : ""}>← 上一頁</button>
     <span class="hint">第 ${catalogue.page}／${pages} 頁</span>
     <button class="outline small" data-catalog-page="${catalogue.page+1}" ${catalogue.page === pages ? "disabled" : ""}>下一頁 →</button>
   </nav>` : ""}`;
+}
+let expandedFilters = null;
+function filtersOpen() {
+  return expandedFilters ?? !catalogue.search.trim();
+}
+function syncFilterDisclosure() {
+  const open = filtersOpen();
+  const toggle = screen.querySelector('[data-action="toggle-filters"]');
+  toggle.setAttribute("aria-expanded",String(open));
+  toggle.textContent = open ? "收起篩選" : "更多篩選";
+  screen.querySelector(".catalog-hints").hidden = Boolean(catalogue.search.trim());
 }
 function catalogueControls() {
   const interviewRows = catalogueScope("interview");
@@ -310,13 +338,16 @@ function catalogueControls() {
     return count ? catalogOption(value,`${label} · ${count}`,catalogue.interview) : "";
   }).join("");
   const yearOptions = [["","每項最新記錄（跨學年）"], ...searchYears.map(y => [y,y]), ["unknown","學年待核實"]];
-  return `<div class="catalog-filters">
+  return `<div class="catalog-filter-header">
       <div class="catalog-field cohort-field">
         <label for="catalog-year">收生學年</label>
         <select id="catalog-year" class="select" data-catalog-filter="year" aria-describedby="catalog-guidance">
           ${yearOptions.map(([value,label]) => catalogOption(value,label,catalogue.year)).join("")}
         </select>
       </div>
+      <button type="button" class="outline small" data-action="toggle-filters" aria-controls="catalog-advanced" aria-expanded="${filtersOpen()}">${filtersOpen() ? "收起篩選" : "更多篩選"}</button>
+    </div>
+    <div class="catalog-filters" id="catalog-advanced">
       <div class="catalog-field">
         <label for="catalog-funding">資助類別</label>
         <select id="catalog-funding" class="select" data-catalog-filter="funding">
@@ -348,11 +379,14 @@ function catalogueControls() {
         </select>
       </div>
     </div>
-    <p class="hint" id="catalog-guidance">${catalogue.year ? "只列出所選學年嘅已有記錄，未涵蓋所有課程。" : "每項只顯示最新記錄，請按學年核對資助同面試安排。"}模擬小組練習唔代表院校設有小組面試。</p>`;
+    <p class="hint" id="catalog-guidance">${catalogue.year ? "只顯示所選學年已有記錄。" : "每項只顯示最新記錄。"}面試安排以院校通知為準。</p>`;
+}
+function yearConflict(query) {
+  return query.unsupported || query.years.length > 1 || (query.year && query.year !== catalogue.year);
 }
 function catalogueNote(query) {
   const label = year => year === "unknown" ? "學年待核實" : escapeHTML(year);
-  if (query.unsupported || query.years.length > 1 || (query.year && query.year !== catalogue.year)) {
+  if (yearConflict(query)) {
     const issue = query.unsupported ? "名錄未收錄搜尋中嘅學年。"
       : query.years.length > 1 ? "每次只可以搜尋一個學年。"
       : `搜尋嘅 ${label(query.year)} 同已選嘅 ${label(catalogue.year)} 唔一致。`;
@@ -361,8 +395,14 @@ function catalogueNote(query) {
       `<button data-catalog-query="year:${escapeHTML(year)}" data-year-switch="${escapeHTML(year)}">切換至 ${label(year)}</button>`).join("")}
       <button data-catalog-query="keep-year">移除搜尋中嘅學年</button>`;
   }
-  if (catalogue.autoYear) return `已按搜尋切換至 ${label(query.year)}，移除學年字眼可返回最新記錄。`;
-  return "";
+  const notes = [];
+  if (catalogue.autoYear) notes.push(`已按搜尋切換至 ${label(query.year)}，移除學年字眼可返回最新記錄。`);
+  for (const term of query.terms) {
+    if (term.alias) notes.push(`「${term.alias}」按學銜「${term.title}」搜尋。`);
+    if (term.practice === "group") notes.push('模擬練習，非院校安排。<button data-catalog-query="group-official">只看小組面試課程</button>');
+    if (term.interview === "group") notes.push('名錄列明設小組面試。<button data-catalog-query="group-practice">不限課程練小組討論</button>');
+  }
+  return [...new Set(notes)].join(" ");
 }
 function catalogueContents() {
   const query = parseCatalogueQuery(catalogue.search);
@@ -373,15 +413,15 @@ function catalogueContents() {
       <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search ? "" : "disabled"}>重設篩選</button>
     </div>
     <label class="catalog-field catalog-search" for="catalog-search">搜尋課程
-      <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="院校簡稱、課程名、編號或學年" aria-describedby="catalog-query-note">
+      <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="例如 PolyU護理、港大社工、JS3648" aria-describedby="catalog-query-note catalog-count" enterkeyhint="search">
     </label>
-    <div class="catalog-hints" role="group" aria-label="搜尋例子">
+    <div class="catalog-hints" role="group" aria-label="搜尋例子" ${catalogue.search.trim() ? "hidden" : ""}>
       <span>試吓</span>
       ${["理大 護理",`SSSDP ${searchYears.at(-1)}`,"小組面試"].map(example =>
         `<button data-catalog-query="${escapeHTML(example)}">${escapeHTML(example)}</button>`).join("")}
     </div>
-    <div id="catalog-query-note" class="hint" role="status">${catalogueNote(query)}</div>
     <div id="catalog-controls">${catalogueControls()}</div>
+    <div id="catalog-query-note" class="hint" role="status">${catalogueNote(query)}</div>
     </div>
     <div id="catalog-results">${filteredCourses(query)}</div>`;
 }
@@ -404,7 +444,36 @@ function syncQueryYear(query) {
 function refreshCatalogue(field) {
   const directory = screen.querySelector("[data-course-directory]");
   directory.innerHTML = catalogueContents();
-  directory.querySelector(field ? `[data-catalog-filter="${field}"]` : "#catalog-search").focus({preventScroll:true});
+  const fieldTarget = field && directory.querySelector(`[data-catalog-filter="${field}"]`);
+  focusCatalogueItem(fieldTarget?.getClientRects().length ? fieldTarget : directory.querySelector("#catalog-search"));
+}
+function focusCatalogueItem(element) {
+  if (!element) return;
+  element.focus({preventScroll:true});
+  const rect = element.getBoundingClientRect();
+  if (rect.top < 4 || rect.bottom > innerHeight - 4) element.scrollIntoView({block:"center"});
+}
+// Returning from the simulated invitation should land back on the same visible
+// card, even when a different programme was chosen in the library dialog.
+let catalogueOrigin;
+document.addEventListener("click",event => {
+  if (![0,switchCoursePage].includes(state.page) || dialog.open) return;
+  const button = event.target.closest(".course-tile button");
+  if (!button) return;
+  const tile = button.closest(".course-tile");
+  const index = Number(tile.querySelector("[data-start-course]").dataset.startCourse);
+  catalogueOrigin = {index, recent: Boolean(tile.closest(".recent-courses")),
+    button:[...tile.querySelectorAll("button")].indexOf(button), scroll:window.scrollY};
+},true);
+function restoreCatalogueFocus() {
+  if (!catalogueOrigin) return;
+  const {index,recent,button,scroll} = catalogueOrigin;
+  catalogueOrigin = null;
+  const root = recent ? "#recent-practices" : "#catalog-results";
+  const tile = screen.querySelector(`${root} [data-start-course="${index}"]`)?.closest(".course-tile");
+  if (!tile) return;
+  window.scrollTo(0,scroll);
+  focusCatalogueItem(tile.querySelectorAll("button")[button]);
 }
 function applyCatalogueHint(value) {
   const query = parseCatalogueQuery(catalogue.search);
@@ -413,9 +482,13 @@ function applyCatalogueHint(value) {
     if (!searchYears.includes(year) && year !== "unknown") return;
     setCatalogueYear(year);
     catalogue.search = query.withoutYear;
+  } else if (value === "group-practice" || value === "group-official") {
+    catalogue.search = groupSearch(catalogue.search,value === "group-practice");
+    if (value === "group-practice") catalogue.interview = "";
   } else if (value === "keep-year") catalogue.search = query.withoutYear;
   else if (value === "clear-filters") Object.assign(catalogue,initialCatalogue,{search:catalogue.search});
   else catalogue.search = value;
+  expandedFilters = null;
   catalogue.page = 1;
   refreshCatalogue();
 }
@@ -424,13 +497,18 @@ function changeCatalogueFilter(field, value) {
     if (!value) catalogue.search = parseCatalogueQuery(catalogue.search).withoutYear;
     setCatalogueYear(value);
   } else if (field) Object.assign(catalogue,{[field]:value,page:1});
-  else Object.assign(catalogue,initialCatalogue);
+  else {
+    expandedFilters = null;
+    Object.assign(catalogue,initialCatalogue);
+  }
   refreshCatalogue(field);
 }
 function updateCourseResults() {
   // Keep the original search input and its IME composition/cursor while typing.
   const query = parseCatalogueQuery(catalogue.search);
   if (syncQueryYear(query)) screen.querySelector("#catalog-controls").innerHTML = catalogueControls();
+  if (screen.querySelector(".catalog-hints").hidden !== Boolean(catalogue.search.trim())) expandedFilters = null;
+  syncFilterDisclosure();
   screen.querySelector("#catalog-query-note").innerHTML = catalogueNote(query);
   screen.querySelector('[data-action="reset-catalogue"]').disabled = !hasCatalogueFilter() && !catalogue.search;
   screen.querySelector("#catalog-results").innerHTML = filteredCourses(query);
@@ -459,6 +537,25 @@ function admissionButton(index, style = "outline small") {
   return `<button class="${style}" data-admissions="${index}">查看 DSE 入讀要求</button>`;
 }
 
+function reviewNote(row) {
+  if (!row.review) return "";
+  const {reviewed,scope,note}=row.review;
+  return `<p class="note admission-review"><strong>${escapeHTML(scope)}</strong><br>${escapeHTML(note)}<br>查閱日期 <time>${reviewed}</time> · 名錄${escapeHTML(cohortLabel(row))}</p>`;
+}
+function libraryActions(index) {
+  const row = catalogueRows[index];
+  return `<div class="library-actions" role="group" aria-label="${escapeHTML(row.title)} · ${escapeHTML(cohortLabel(row))}">
+    <button type="button" class="cta small" data-start-course="${index}">開始這個課程</button>
+    ${practiceButtons(index)}
+  </div>`;
+}
+
+function practiseThis(index,topic,set,round=0) {
+  const lang=practiceLanguage(admissionExamples[index]);
+  const english=practiceQuestionLanguage(lang,topic)==="en";
+  return `<button class="outline small" data-practise-this="${index}" data-topic="${topic}" data-set="${set}" data-round="${round}">
+    直接練這題 · ${english?"英文":lang==="cmn"?"普通話":"廣東話"} →</button>`;
+}
 function openLibrary(index) {
   const official = admissionExamples[index];
   const info = courseLibrary[index];
@@ -473,14 +570,19 @@ function openLibrary(index) {
     <article class="admission-card">
       <p class="admission-school">${courseIdentifier(official)}</p>
       <h3>${escapeHTML(official.title)}</h3>
+      <p class="course-cohort">${escapeHTML(cohortLabel(official))} · ${escapeHTML(catalogueRows[index].interviewLabel)}</p>
+      ${libraryActions(index)}
       ${fundingDetails(official)}
-      <p class="hint">${[area,subject !== area ? subject : "",cohortLabel(official),info.duration,official.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
+      <p class="hint">${[area,subject !== area ? subject : "",info.duration,official.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
       ${info.modules?.length ? `<h4>官方課程單元</h4><ul class="list admission-notes">
         ${info.modules.map(([zh,en]) => `<li>${escapeHTML(zh)} <span class="hint" lang="en">· ${escapeHTML(en)}</span></li>`).join("")}
       </ul>` : ""}
       <h4>${escapeHTML(info.focusLabel || "課程重點")}</h4>
       <ul class="list admission-notes">${info.subjects.map(subject => `<li>${escapeHTML(subject)}</li>`).join("")}</ul>
-      <h4>面試資料</h4><p class="hint">${escapeHTML(info.interview)}</p>
+      <h4>面試資料</h4><p class="hint">${matchesInterview(catalogueRows[index],"unknown")
+        ? "名錄未有確定面試安排，請向院校核實。下方題庫只供模擬練習。"
+        : escapeHTML(info.interview)}</p>
+      ${reviewNote(official)}
       <div class="admission-entry">${admissionButton(index)}</div>
       <ul class="admission-sources" aria-label="官方資料">
         ${official.sources.map(([label,url]) => `<li><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(label)} ↗</a></li>`).join("")}
@@ -505,9 +607,10 @@ function openLibrary(index) {
               const extra=!material && !task.activity ? groupPractice(area,promptLanguage,i) : null;
               return `<h4>情境 ${i+1}</h4>
               ${material ? renderMaterial(task.material,promptLanguage) : task.activity ? renderActivity(task.activity,promptLanguage) : ""}
-              ${[...new Map(round.map(({questions})=>[questions[key][field],questions[key]])).values()]
-                .slice(0,material?2:1).map(q=>libraryPrompt(q,language==="cmn")).join("")}
-              ${extra ? renderActivity(extra.activity,promptLanguage)+libraryPrompt(extra,language==="cmn") : ""}`;
+              ${[...new Map(round.map(v=>[v.questions[key][field],v])).values()]
+                .slice(0,material?2:1).map(v=>libraryPrompt(v.questions[key],language==="cmn")
+                  + (extra ? "" : practiseThis(index,key,v.id,i))).join("")}
+              ${extra ? renderActivity(extra.activity,promptLanguage)+libraryPrompt(extra,language==="cmn")+practiseThis(index,key,round[0].id,i) : ""}`;
             }).join("")}
           </details>`;
         }
@@ -516,11 +619,12 @@ function openLibrary(index) {
           <summary>${questionLabel(key,index)} · ${unique.length} 條${parent ? "追問例子" : "題目"}</summary>
           ${unique.map(prompt =>
             (prompt.activity?.kind === "group" ? renderActivity(prompt.activity,promptLanguage) : "")
-            + libraryPrompt(prompt,language === "cmn")).join("")}
+            + libraryPrompt(prompt,language === "cmn")
+            + (parent ? "" : practiseThis(index,key,variants[prompts.indexOf(prompt)].id))).join("")}
         </details>`;
       }).join("")}
     </section>`, true);
-  if (alreadyOpen) dialog.querySelector("[data-course-switcher]").focus({preventScroll:true});
+  if (alreadyOpen) dialog.querySelector("[data-course-switcher]").focus();
 }
 
 function libraryPrompt(prompt, mandarin) {
@@ -544,13 +648,15 @@ function openAdmissions(index) {
         ${fundingDetails(example)}
         <p class="hint">${[cohortLabel(example),example.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
       </header>
+      ${libraryActions(index)}
       <button class="back small" data-library="${index}">院校資料及題庫</button>
       <h4>HKDSE 最低科目要求</h4>
       ${example.requirements.length ? `<dl class="admission-levels">
         ${example.requirements.map(([subject,level]) =>
           `<div><dt>${escapeHTML(subject)}</dt><dd>${escapeHTML(level)}</dd></div>`
         ).join("")}
-      </dl>` : '<p class="hint">請按下方官方來源，向開辦院校核對科目等級、指定選修及認可資格。</p>'}
+      </dl>` : '<p class="hint">最低科目要求待核實。名錄未收錄完整科目等級，請按下方官方來源核對指定選修及認可資格。</p>'}
+      ${reviewNote(example)}
       <ul class="list admission-notes">${example.notes.map(note => `<li>${escapeHTML(note)}</li>`).join("")}</ul>
       ${example.history ? `<aside class="admission-history">
         <h4>${example.history.year} 實際收生成績</h4>
@@ -562,7 +668,7 @@ function openAdmissions(index) {
         ${example.sources.map(([label,url]) => `<li><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(label)} ↗</a></li>`).join("")}
       </ul>
     </article>`, true);
-  if (alreadyOpen) dialog.querySelector("[data-course-switcher]").focus({preventScroll:true});
+  if (alreadyOpen) dialog.querySelector("[data-course-switcher]").focus();
 }
 
 function recentPractices() {
@@ -610,7 +716,7 @@ function expireRecentUndo() {
 function privacyHint() {
   if (sharedEntrance) return "學校共用入口已啟用。重新整理後仍不會讀取或寫入最近課程和抽題紀錄。";
   return sharedDevice ? "本分頁暫停讀寫最近課程及抽題紀錄。重載後模式會重設。"
-    : "本機只記住最近課程及抽題編號。在共用裝置上可先開啟共用電腦模式。";
+    : "本機只記住課程及抽題編號。";
 }
 function clearDevice() {
   cancelRecentUndo();
@@ -626,25 +732,25 @@ function home() {
   return `<section class="hero">
   <div class="hero-copy"><p class="eyebrow">為香港中四至中六學生而設</p>
   <h1>升學面試模擬器</h1>
-  <p class="sub">完整報到、標準面試，答完即睇回饋。</p>
+  <p class="sub">揀課程，試 5 分鐘短練或完整模擬面試。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   <div class="privacy-controls">
     <label><input type="checkbox" id="shared-device" ${sharedDevice ? "checked" : ""} ${sharedEntrance ? "disabled" : ""}> 共用電腦模式</label>
     ${sharedEntrance ? "" : `<button class="back small" data-action="clear-device">清除此裝置的練習紀錄</button>`}
   </div>
   <p class="hint" id="privacy-hint">${privacyHint()}</p>
-  ${sharedEntrance ? "" : '<a class="school-entry" href="?shared=1">使用學校共用入口 ↗</a>'}
-  <div id="recent-practices">${recentPractices()}</div>
-  <div class="recent-feedback">
-    <p id="recent-status" class="hint" role="status" tabindex="-1"></p>
-    <button id="recent-undo" class="quiet small" data-action="undo-recent-change" hidden>撤銷</button>
-  </div>
+  ${sharedEntrance ? "" : '<a class="school-entry" href="?shared=1">學校共用入口 ↗</a>'}
   <section class="course-section" aria-label="揀課程開始">
     ${choicesOfProgramme()}
     <div class="catalog-extras">
       <button class="back small" data-action="catalog-scope">名錄覆蓋及來源</button>
     </div>
-  </section>`;
+  </section>
+  <div id="recent-practices">${recentPractices()}</div>
+  <div class="recent-feedback">
+    <p id="recent-status" class="hint" role="status" tabindex="-1"></p>
+    <button id="recent-undo" class="quiet small" data-action="undo-recent-change" hidden>撤銷</button>
+  </div>`;
 }
 function noticeBody() {
   const {slot,schoolDocument} = programme();
@@ -789,30 +895,37 @@ function audioPlayer(clip) {
   playbackURLs.push(url);
   return `<audio controls preload="metadata" src="${url}" aria-label="回聽語音回答"></audio>`;
 }
+function pausePlayback() {
+  for (const audio of document.querySelectorAll("audio")) audio.pause();
+}
 function clearPlayback() {
+  pausePlayback();
   for (const url of playbackURLs) URL.revokeObjectURL(url);
   playbackURLs.length = 0;
 }
 function micPanel() {
   const error = `<p class="mic-error" role="status">${escapeHTML(response.micError)}</p>`;
   if (response.mic === "review") {
-    return `<div class="mic-panel"><p><strong>回聽你的回答</strong></p>
+    return `<div class="mic-panel"><p><strong>回聽你的回答</strong> · 咪已關閉</p>
       ${audioPlayer(response.clip)}${voiceFeedback(response.voice)}
       <p class="hint">確認後可在本局報告再聽一次。</p>${error}
-      <button class="outline small" data-action="record">重新錄音</button></div>`;
+      <button class="outline small" data-action="record">重新錄音</button>
+      ${state.style==="timed" ? `<p class="hint">重新錄音會由 ${answerLimit(state)} 秒重新計時。只按「繼續計時」唔會開咪。</p>` : ""}</div>`;
   }
   if (response.mic === "recording") {
-    return `<div class="mic-panel"><p role="status"><strong>正在錄音</strong> · ${state.style==="timed" && timerHandle ? "倒數完結時自動停錄" : "最長 90 秒"}</p>
+    return `<div class="mic-panel"><p role="status"><strong>正在錄音</strong> · ${state.style==="timed" ? "倒數完結時自動停錄" : "最長 90 秒，自選計時只作提醒"}</p>
       ${voiceMeter()}<button class="outline" data-action="stop-record">停止錄音</button></div>`;
   }
   if (response.mic === "requesting" || response.mic === "stopping") {
-    return `<div class="mic-panel"><p role="status">${response.mic === "requesting" ? "請在瀏覽器提示中允許咪高峰。" : "正在準備錄音回放…"}</p></div>`;
+    return `<div class="mic-panel"><p role="status">${response.mic === "requesting" ? "請在瀏覽器提示中允許咪高峰。等候期間不計時。" : "咪已關閉，正在準備錄音回放…"}</p>
+      ${response.mic === "requesting" ? '<button class="outline small" data-action="cancel-record-request">取消等候</button>' : ""}</div>`;
   }
   return `<div class="mic-panel"><p>錄音只留在本局分頁，開新一局或關閉分頁即清除。聲音強弱及停頓只在裝置內估算，不會轉寫或評分。請勿說出姓名、電話或證件號碼。</p>${error}
     <button class="outline" data-action="record">開始錄音</button></div>`;
 }
 function closingWords(entry) {
   if (!entry || entry.mode === "skip") return "";
+  if (entry.closingReply) return entry.closingReply;
   if (entry.language === "cmn-Hant") return "謝謝你的回應。我們還有最後一問。";
   const english = entry.language === "en";
   if (entry?.choice === 0) {
@@ -849,7 +962,7 @@ function materialCitationControls(material) {
     <p class="hint">打字可以直接引用材料。如果提及兩項資料，會以你手動標記嘅一項為準。錄音時亦可以手動標記。</p>
   </fieldset>`;
 }
-function renderActivity(activity,language,canRead = false) {
+function renderActivity(activity,language,canRead = false,preview) {
   const english = language === "en";
   const field = english ? 1 : 0;
   if (activity.kind === "group") {
@@ -866,11 +979,13 @@ function renderActivity(activity,language,canRead = false) {
     </section>`;
   }
   const portfolio = activity.kind === "portfolio";
+  const limit = preview ? preview.timeLimit : state.page===5 && state.style==="timed" ? answerLimit(state) : null;
   const intro = portfolio
     ? ["可以用課堂習作、個人創作或小組作品。小組作品請講清楚自己負責嘅部分。","You can use a class project, personal work or a group piece. For group work, explain your own contribution."]
+    : limit ? [`請在 ${limit} 秒內直接示範你會點向新手解說。`,`Demonstrate how to explain this to a beginner in ${limit} seconds.`]
     : ["用約一分鐘，直接示範你會點向新手解說。","Take about a minute and demonstrate how you would explain it to a beginner."];
   return `<section class="panel interview-activity" lang="${language}">
-    <h2>${portfolio ? (english ? "Portfolio walkthrough" : "作品講解") : (english ? "One-minute demonstration" : "一分鐘短示範")}</h2>
+    <h2>${portfolio ? (english ? "Portfolio walkthrough" : "作品講解") : (english ? "Short demonstration" : "短示範")}</h2>
     <p>${intro[field]}</p>
   </section>`;
 }
@@ -884,12 +999,13 @@ function answerPanel() {
         <span class="letter" aria-hidden="true">${"ABC"[index]}</span><span>${escapeHTML(choiceOutline(key,index))}</span>
       </button>`).join("")}</div>`;
   } else if (response.mode === "type") {
-    fields = `<label class="group-label" for="typed">你的回答</label><textarea id="typed" maxlength="1000" data-field="typed" placeholder="寫下你的回答，可以先記幾個重點。">${escapeHTML(response.typed)}</textarea>`;
+    fields = `<label class="group-label" for="typed">你的回答</label><textarea id="typed" maxlength="1000" data-field="typed" autocomplete="off" placeholder="寫下你的回答，可以先記幾個重點。">${escapeHTML(response.typed)}</textarea>`;
   } else {
     fields = micPanel();
   }
   return `<div class="row-buttons" role="group" aria-label="回答方式">${Object.entries(modes).filter(([mode]) => mode !== "choice" || !freeQuestion(key)).map(([mode,label]) =>
     `<button class="segment" data-mode="${mode}" aria-pressed="${response.mode === mode}">${label}</button>`).join("")}</div>
+  ${hasOtherDraft(response) ? '<p class="hint draft-warning" role="status">已暫存另一種回答。可以切換返去繼續，提交前會再確認。</p>' : ""}
   ${fields}
   ${key === "evidence" ? materialCitationControls(content(key).material) : ""}
   <div class="actions">
@@ -931,15 +1047,15 @@ function interview() {
   const index = state.index;
   const total = route().length;
   return `<div class="scene-header">
-    <p>${state.retry ? state.retry.changed ? "換情境 · " : "原題重答 · " : ""}${index + 1} / ${total} · ${label}</p>
+    <p>${state.short ? (invitation && state.short===invitation.short ? "教師同題 · " : "短練 · ") : ""}${state.retry ? state.retry.changed ? "換情境 · " : "原題重答 · " : ""}${index + 1} / ${total} · ${label}</p>
     ${index > 0 ? '<button class="back small previous-question" data-action="previous">← 上一題</button>' : ""}
   </div>${progress()}
   ${state.retry ? `<div class="retry-back"><span>不影響原報告</span><button class="back small" data-action="cancel-retry">取消練習，返回報告</button></div>` : ""}
   ${state.style && state.style!=="standard" ? `<div class="active-style"><span>${interviewerStyles[state.style][0]}</span>
-    ${state.style==="timed" ? '<button class="timer" data-action="timer">開始 45 秒計時</button>' : ""}
+    ${state.style==="timed" ? `<span id="timer-mic-state" role="status"></span><button class="timer" data-action="timer">開始 ${answerLimit(state)} 秒計時</button>` : ""}
     </div>` : ""}
   ${sceneStage("interview",{className:"campus-interview",note:`${escapeHTML(officialCourse().title)} · 模擬練習`})}
-  ${!state.retry && key === "collaboration" && (!details.activity || details.activity.optional)
+  ${!state.short && !state.retry && key === "collaboration" && (!details.activity || details.activity.optional)
     ? `<button class="outline small group-toggle" data-action="group-toggle">${state.groupTask ? "返回原協作題" : "改練模擬小組討論"}</button>` : ""}
   ${details.activity?.kind === "group" ? renderActivity(details.activity,language,true) : ""}
   <div class="prompt">
@@ -956,7 +1072,7 @@ function interview() {
     ${details.personalized && previousAnswer?.text
       ? `<details><summary>重看上一題答案</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${key === "motive" && !["quiet","timed"].includes(state.style) ? motivationTools(english) : ""}
-    ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML([details.meaning,styleCue(state.style,key,"zh-HK")].filter(Boolean).join(" "))}</p></details>` : ""}
+    ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML([adaptTimePrompt(details.meaning,key,state),styleCue(state.style,key,"zh-HK")].filter(Boolean).join(" "))}</p></details>` : ""}
     <details class="question-tools"><summary>答題工具</summary>
       <div class="tools"><button data-action="think">請老師稍等</button>
       <button data-action="clarify">請老師澄清題意</button>
@@ -995,11 +1111,11 @@ function reportReview(entries, sample) {
         ${entry.citedMaterial ? `<p class="hint">引用資料 ${entry.citedMaterial.id}${entry.citedMaterial.detail ? " · " + escapeHTML(entry.citedMaterial.detail) : ""}</p>` : ""}
         ${entry.clip || entry.text ? reportAnswer(entry) : ""}
         ${entry.key === "closing" && closing && closingWords(closing)
-          ? `<p class="note" lang="${closing.language}">${closingWords(closing)}</p>` : ""}
+          ? `<p class="note" lang="${closing.language}">${escapeHTML(closingWords(closing))}</p>` : ""}
         ${entry.mode === "choice" ? "" : `<p>${escapeHTML(entry.skill)}</p>`}
         <p class="hint">${escapeHTML(entry.next)}</p>
         ${entry.example ? `<details><summary>${entry.guideOnly ? "答題思路" : "參考答法"}</summary><p lang="${entry.language}">${escapeHTML(entry.example)}</p></details>` : ""}
-        ${sample || parentOf(entry.key) ? "" : retryButtons(entry.key)}
+        ${sample || state.short || parentOf(entry.key) ? "" : retryButtons(entry.key)}
       </div>
     </details>`).join("")}
   </details>`;
@@ -1019,6 +1135,7 @@ function feedbackCards(target, good, next, heading) {
   </section>`;
 }
 function retryButtons(key) {
+  if (state.short) return `<div class="retry-buttons"><button class="cta" data-retry-topic="${state.short.topic}">重答主題</button></div>`;
   const topic = baseTopic(key);
   return `<div class="retry-buttons">
     <button type="button" class="cta" data-retry-topic="${topic}">重答這題</button>
@@ -1062,7 +1179,8 @@ function returnToReport(save) {
   drafts.clear();
   response=undefined;
   go(6);
-  const focus=document.getElementById(result ? "compare-"+result.topic : "retry-select");
+  const focus=result ? document.getElementById("compare-"+result.topic)
+    : screen.querySelector(state.short ? ".short-retry button" : "#retry-select");
   focus?.focus({preventScroll:true});
   focus?.scrollIntoView({block:"start"});
 }
@@ -1087,7 +1205,9 @@ function comparisonPanels() {
     ${[...comparisons.values()].reverse().map(item=>{
       const key=item.topic;
       const first=[state.answers.get(key),state.answers.get(followOf(key))].filter(Boolean);
-      const checks=twoChecks(key);
+      const probe=item.entries[0]?.followUp?.probe;
+      const checks=probe==="exploreInterest" ? ["我有提出想了解的問題","我有說明如何探索"] :
+        probe==="firstTry" ? ["我有講想嘗試的第一步","我有解釋原因"] : twoChecks(key);
       return `<details class="comparison" ${key===viewedComparison?"open":""}>
         <summary id="compare-${key}">${questionLabel(key)} · ${item.changed?"新情境":"原題重答"}</summary>
         <div class="attempts">${comparisonColumn("第一次",first,content(key))}
@@ -1106,18 +1226,44 @@ function reportActions() {
 }
 function motivationSelfReview(entry, sample) {
   if (sample) return "";
+  const explore = entry.followUp?.probe==="exploreInterest";
   if (["skip","pending"].includes(entry.mode)) return '<p class="note">報讀動機 · 未練習</p>';
   return `<section class="panel self-review" aria-label="報讀動機自評">
     <div><h2>報讀動機自評</h2><p class="hint">自選 · 以報讀動機主答為準</p></div>
     <div class="self-checks">
-      <label><input type="checkbox" data-self="0" ${state.selfReview[0] ? "checked" : ""}> 我有講真實親身例子，同一個具體細節。</label>
-      <label><input type="checkbox" data-self="1" ${state.selfReview[1] ? "checked" : ""}> 我有解釋嗰個細節點樣連到想學嘅課程內容或能力。</label>
+      <label><input type="checkbox" data-self="0" ${state.selfReview[0] ? "checked" : ""}> ${explore?"我講出一個想了解嘅問題。":"我有講真實親身例子，同一個具體細節。"}</label>
+      <label><input type="checkbox" data-self="1" ${state.selfReview[1] ? "checked" : ""}> ${explore?"我講咗想點探索呢個問題。":"我有解釋嗰個細節點樣連到想學嘅課程內容或能力。"}</label>
     </div>
-    <p class="hint" id="motivation-feedback" aria-live="polite">${escapeHTML(motivationSummary(state.selfReview))}</p>
+    <p class="hint" id="motivation-feedback" aria-live="polite">${escapeHTML(motivationSummary(state.selfReview,entry))}</p>
     <details><summary>${entry.clip ? "回聽錄音" : "重讀答案"}</summary>${reportAnswer(entry)}</details>
   </section>`;
 }
+function shortReport() {
+  const entries=reportEntries(false);
+  const {topic}=state.short;
+  const {target,good,next,heading}=reportHighlights(entries,questionLabel);
+  const count=answeredCount();
+  const done=count>0 || comparisons.has(topic);
+  const classroom=invitation?.short===state.short;
+  return `<header class="report-intro">
+    <div><h1>${classroom?"同題練習":"短練"}回顧</h1><p class="sub">${escapeHTML(officialCourse().title)}</p></div>
+    <span class="tag">已回答 ${count} / ${entries.length}</span></header>
+    ${sceneStage("exit",{className:"campus-strip campus-report"})}
+    <p class="hint" id="drill-progress">${done?"已練主題":"尚未作答"} · ${topics[topic]}　${comparisons.has(topic)?"已完成重答。":"可重答主題，再比較兩次回答。"} 只列出今次短練的題目。</p>
+    <section class="panel short-retry"><h2>用自己的話再答一次</h2>
+      <p>保留首答與追問，重答只練主題。再練會更新最近一次對照。</p>
+      ${retryButtons(topic)}</section>
+    ${comparisonPanels()}
+    <p class="hint">以下回饋按首輪回答整理。參考答法為虛構例子，錄音只供自行回聽。</p>
+    ${feedbackCards(target,good,next,heading)}
+    ${reportReview(entries,false)}
+    ${topic==="motive"?motivationSelfReview(entries[0],false):""}
+    ${observationForm(notes)}
+    <div class="actions"><button class="back" data-step="0">清除本局，返回選課</button>
+    ${classroom?'<button class="cta" data-step="9">下一位同學 →</button>':`<button class="cta" data-quick="${state.course}">揀另一項短練</button>`}</div>`;
+}
 function showReport() {
+  if (state.short) return shortReport();
   const sample = state.answers.size === 0;
   const entries = reportEntries(sample);
   const motive = latestMotive(entries);
@@ -1153,7 +1299,7 @@ function showDeparture() {
 }
 function updateMotivationFeedback() {
   const feedback = document.querySelector("#motivation-feedback");
-  if (feedback) feedback.textContent = motivationSummary(state.selfReview);
+  if (feedback) feedback.textContent = motivationSummary(state.selfReview,state.answers.get("motive"));
 }
 function showCourseSwitch() {
   return `<section aria-label="換課程">
@@ -1163,7 +1309,12 @@ function showCourseSwitch() {
     ${choicesOfProgramme()}
   </section>`;
 }
-const renderPage = {0:home, 2:notice, 4:checkIn, 5:interview, 6:showReport, 7:showCourseSwitch, [departurePage]:showDeparture};
+function welcome() {
+  const body=invitation ? classroomWelcome(invitation) :
+    '<section class="lesson-welcome"><h1>同題連結已失效</h1><p role="alert">題本版本、學年或材料不符。請向老師索取新連結，或返回共用名錄重新選題。</p><button class="cta" data-step="0">重新選題</button></section>';
+  return sceneStage("campus",{className:"campus-strip"})+body;
+}
+const renderPage = {9:welcome,0:home, 2:notice, 4:checkIn, 5:interview, 6:showReport, 7:showCourseSwitch, [departurePage]:showDeparture};
 
 function presentScreenScene() {
   sceneView.show(screen,{
@@ -1175,6 +1326,7 @@ function presentScreenScene() {
 function render() {
   clearPlayback();
   document.body.dataset.page = state.page;
+  document.body.toggleAttribute("data-lesson",Boolean(state.short) || state.page===9);
   screen.innerHTML = renderPage[state.page]();
   presentScreenScene();
 }
@@ -1199,6 +1351,7 @@ function playScreenMotion(effect, complete, destination) {
 }
 
 function go(page) {
+  const from=state.page;
   clearTimeout(queueTimer);
   sceneView.cancel();
   microphone.cancel();
@@ -1214,29 +1367,45 @@ function go(page) {
   }
   render();
   if (page === 4 && state.queue) updateWaitingCall();
-  if (startedPractice && !state.retry) rememberCourse(state.course);
+  if (startedPractice && !state.retry) {
+    rememberCourse(state.course);
+    guardPractice();
+  }
   if (page===5 && state.style==="timed") toggleTimer();
   if (dialog.open) dialog.close();
-  else dialog.innerHTML = "";
+  dialog.replaceChildren();
   screen.focus({preventScroll:true});
   window.scrollTo(0,0);
+  if(page===0 && (from===2 || from>=5)) restoreCatalogueFocus();
 }
 function updateResponse(focusSelector) {
   clearPlayback();
   document.querySelector("#response-panel").innerHTML = answerPanel();
+  updateTimer();
   if (focusSelector) document.querySelector(focusSelector)?.focus({preventScroll:true});
 }
+function hasOtherDraft(draft) {
+  return Boolean(draft.mode!=="type" && draft.typed?.trim() || draft.mode!=="mic" && draft.clip);
+}
 function submit(skip = false) {
-  if (microphone.busy) { microphone.stop(); return; }
+  if (microphone.busy) return stopBeforeAction(skip ? () => submit(true) : undefined);
   if (!skip && !canSubmit()) return;
   const key = question();
   const entry = entryFor(key,skip,response);
+  if (entry.needsCitationChoice) {
+    return openDialog("你想引用哪項資料？",`<p>未能確定你引用哪一項。選擇後會按你的標記提交。亦可以返回修改。</p>
+      <div class="actions"><button class="outline" data-cite="A">資料 A</button>
+      <button class="outline" data-cite="B">資料 B</button>
+      <button class="quiet" data-cite="none">暫未引用</button>
+      <button class="back" data-action="close">繼續編輯</button></div>`);
+  }
   const follow = followOf(key);
   const updated = !sameSubmission(state.answers.get(key),entry);
   const invalidated = updated && (hasDraft(drafts.get(follow)) || (state.answers.has(follow) && state.answers.get(follow).mode !== "skip"));
-  if (invalidated || skip && (hasDraft(response) || (state.answers.has(key) && state.answers.get(key).mode !== "skip"))) {
+  const discardsAlternative = !skip && hasOtherDraft(response);
+  if (discardsAlternative || invalidated || skip && (hasDraft(response) || (state.answers.has(key) && state.answers.get(key).mode !== "skip"))) {
     pendingExit = () => saveAnswer(key,entry);
-    return openDialog("確認更改回答？", `<p>${invalidated ? "改動上一題的答案會清除相關追問的舊答案及草稿。" : "略過會清除本題的草稿或錄音。"}</p>
+    return openDialog("確認更改回答？", `<p>${discardsAlternative ? "提交「"+modes[entry.mode]+"」會清除另一種回答的文字或錄音。" : ""}${invalidated ? "改動上一題的答案會清除相關追問的舊答案及草稿。" : ""}${skip ? "略過會清除本題的草稿或錄音。" : ""}</p>
       <div class="actions"><button class="quiet" data-action="close">繼續編輯</button>
       <button class="cta" data-action="confirm-exit">確認更改</button></div>`);
   }
@@ -1253,54 +1422,79 @@ function saveAnswer(key, entry) {
   }
   state.answers.set(key,entry);
   if (state.retry && state.index===route().length-1) return returnToReport(true);
+  if (state.short && state.index === route().length - 1) return go(6);
   if (state.index === route().length - 1) return playScreenMotion("walk",() => go(departurePage),"exit");
   state.index++;
   go(5);
 }
 function previousQuestion() {
   if (state.index <= 0) return;
-  if (microphone.busy) { microphone.stop(); return; }
+  if (microphone.busy) return stopBeforeAction(previousQuestion);
   drafts.set(question(),{...response,status:""});
   state.index--;
   go(5);
 }
 
+function stopBeforeAction(action) {
+  const draft = response;
+  microphone.stop(() => {
+    if (state.page===5 && response===draft && !dialog.open && !document.hidden) action?.();
+  });
+}
+const timeoutMessage = "時間到，已暫停。你可重試或確認回答，系統不會自動交卷。";
+const reminderMessage = "自選計時已結束，錄音仍在進行。";
 function updateTimer() {
-  const button = document.querySelector(".timer");
+  if (state.page !== 5) return;
+  const button = screen.querySelector(".timer");
   if (!button) return;
-  if (timerRemaining === undefined) {
-    button.textContent = state.style==="timed" ? "開始 45 秒計時" : "開始 60 秒計時";
-  } else if (timerRemaining === 0) {
-    button.textContent = "時間到 · 重設";
-  } else {
-    button.textContent = pad(timerRemaining) + " 秒 · " + (timerHandle ? "暫停" : "繼續");
+  const remaining = answerTimer.remaining;
+  const recording = response?.mic === "recording";
+  const waiting = response?.mic === "requesting";
+  button.disabled = waiting || response?.mic === "stopping";
+  if (waiting) button.textContent = "等候授權 · 不計時";
+  else if (remaining === undefined) button.textContent = `開始 ${answerLimit(state)} 秒計時`;
+  else if (!remaining) button.textContent = "時間到 · 重設";
+  else {
+    const label = answerTimer.running ? (recording ? "暫停計時並停錄" : "暫停計時") : "繼續計時";
+    button.textContent = `${pad(remaining)} 秒 · ${label}`;
   }
+  const badge = screen.querySelector("#timer-mic-state");
+  if (badge) {
+    const label = response?.mode !== "mic" ? "" : recording ? "咪已開啟" : waiting ? "等候咪高峰授權" : "咪已關閉";
+    if (badge.textContent !== label) badge.textContent = label;
+    badge.hidden = !label;
+  }
+  const status = screen.querySelector("#speech-status");
+  if (status && (waiting || (!recording && status.textContent === reminderMessage) ||
+      (answerTimer.running && status.textContent === timeoutMessage))) status.textContent = "";
 }
 function haltTimer(reset = false) {
-  clearInterval(timerHandle);
-  timerHandle = undefined;
-  if (reset) timerRemaining = undefined;
-  updateTimer();
+  answerTimer.pause(reset);
+}
+function expireTimer() {
+  const status = screen.querySelector("#speech-status");
+  if (state.style === "timed") {
+    if (microphone.busy) microphone.stop();
+    if (status) status.textContent = timeoutMessage;
+  } else if (status && response?.mic === "recording") {
+    status.textContent = reminderMessage;
+  }
+}
+function startRecordingTimer({wasRunning,retake}) {
+  const timed = state.style === "timed";
+  const status = screen.querySelector("#speech-status");
+  if (status) status.textContent = "";
+  if (timed || wasRunning) answerTimer.start(answerLimit(state), timed && retake);
+  return timed;
 }
 function toggleTimer() {
-  if (timerHandle) {
-    if(microphone.busy) microphone.stop();
+  if (response?.mic === "requesting" || response?.mic === "stopping") return;
+  if (answerTimer.running) {
+    if (microphone.busy) microphone.stop();
     haltTimer();
     return;
   }
-  if (!timerRemaining) timerRemaining = state.style==="timed" ? 45 : 60;
-  timerHandle = setInterval(() => {
-    timerRemaining--;
-    if (timerRemaining === 0) {
-      haltTimer();
-      if(state.style==="timed") {
-        if(microphone.busy) microphone.stop();
-        document.querySelector("#speech-status").textContent="時間到，已暫停。你可重試或確認回答，系統不會自動交卷。";
-      }
-    }
-    updateTimer();
-  },1000);
-  updateTimer();
+  answerTimer.start(answerLimit(state));
 }
 function playInterviewSpeech(text,language) {
   const status = document.querySelector("#speech-status");
@@ -1326,6 +1520,7 @@ function readQuestion() {
   }
 }
 function openDialog(heading, body, wide = false, closeLabel = "關閉") {
+  if (state.page===5) haltTimer();
   if (microphone.busy) {
     microphone.stop();
     body = '<p role="status" class="note">咪高峰已停止。返回後可回聽或重新錄音。</p>' + body;
@@ -1336,16 +1531,26 @@ function openDialog(heading, body, wide = false, closeLabel = "關閉") {
   dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${heading}</h2><button class="quiet small" data-action="close" autofocus>${escapeHTML(closeLabel)}</button></div>${body}`;
   if (!dialog.open) dialog.showModal();
   else dialog.querySelector('[data-action="close"]').focus();
+  dialog.scrollTop = 0;
+  if (wide) dialog.style.scrollPaddingTop = Math.ceil(dialog.querySelector(".dialog-head").getBoundingClientRect().height + 8) + "px";
+  else dialog.style.removeProperty("scroll-padding-top");
   pageBeforeDialog = restoreFocus;
 }
 dialog.addEventListener("close",() => {
   if (dialog.open) return;
   pendingExit = undefined;
-  if (screen.contains(pageBeforeDialog) || document.querySelector(".top").contains(pageBeforeDialog)) pageBeforeDialog.focus({preventScroll:true});
+  dialog.replaceChildren();
+  // A navigation may already have moved focus to a new page or restored a card.
+  if (pageBeforeDialog?.isConnected && !dialog.contains(pageBeforeDialog)
+      && [document.body,pageBeforeDialog].includes(document.activeElement)) focusCatalogueItem(pageBeforeDialog);
+  pageBeforeDialog=undefined;
 });
 
 function switchMode(mode) {
-  if (mode !== "mic" && microphone.busy) { microphone.stop(); return; }
+  if (microphone.busy) {
+    if (mode !== "mic") stopBeforeAction(() => switchMode(mode));
+    return;
+  }
   response.mode = mode;
   updateResponse(`[data-mode="${mode}"]`);
 }
@@ -1356,6 +1561,32 @@ document.addEventListener("click", event => {
   const data = target.dataset;
   if (data.skipTransition !== undefined) return sceneView.skip();
   if (screenMotion) return;
+  if (data.practiseThis!==undefined) {
+    const course=Number(data.practiseThis);
+    const lesson=prepareLesson({course,topic:data.topic,round:Number(data.round),set:data.set,
+      lang:practiceLanguage(admissionExamples[course]),seconds:0});
+    if (lesson) return startLesson(lesson);
+    return;
+  }
+  if (data.quick!==undefined || data.teacher!==undefined) {
+    return openPracticeSetup(Number(data.quick??data.teacher),data.teacher!==undefined,
+      {dialog,openDialog,start:startLesson,renderMaterial,renderActivity});
+  }
+  if (data.action==="join-lesson" && invitation && state.page===9) return startLesson(invitation);
+  if (data.role!==undefined && state.short && state.page===6) {
+    notes.role=Number(data.role);
+    screen.querySelector(".observation").outerHTML=observationForm(notes);
+    screen.querySelector('.observation [aria-pressed="true"]').focus();
+    return;
+  }
+  if (data.action==="print-feedback" && state.short && state.page===6)
+    return printObservation(state,notes.role,notes.values[notes.role]);
+  if (data.cite && state.page===5 && question()==="evidence") {
+    response.materialCitation=data.cite;
+    dialog.close();
+    updateResponse();
+    return submit();
+  }
   if (data.catalogQuery !== undefined) return applyCatalogueHint(data.catalogQuery);
   if (data.retryTopic && state.page===6) return startRetry(data.retryTopic, data.changeContext==="true");
   if (data.action==="cancel-retry" && state.retry) return cancelRetry();
@@ -1373,7 +1604,7 @@ document.addEventListener("click", event => {
   if (data.admissions !== undefined) return openAdmissions(Number(data.admissions));
   if (data.library !== undefined) return openLibrary(Number(data.library));
   if (data.step !== undefined) {
-    if (Number(data.step) < 5 && state.page >= 5) {
+    if ((Number(data.step) < 5 || data.step==="9") && state.page >= 5) {
       return exitWithConfirmation(() => { clearPractice(); go(Number(data.step)); });
     }
     if (data.step === "0") { clearPractice(); return go(0); }
@@ -1407,11 +1638,16 @@ document.addEventListener("click", event => {
     return;
   }
   if (data.answer !== undefined) {
+    const previousChoice = response.choice;
     response.choice = Number(data.answer);
-    return submit();
+    submit();
+    if (dialog.open && response) response.choice = previousChoice;
+    return;
   }
   switch(data.action) {
     case "flow":
+      if (state.short || state.page===9) return openDialog("同題與短練流程",
+        "<ol><li>先閱讀題目或材料。</li><li>回答主題和追問。</li><li>回顧首答，按「重答主題」再練一次。</li><li>填寫觀察表後清除本局，再交給下一位同學。</li></ol>");
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "clear-device":
@@ -1470,6 +1706,10 @@ document.addEventListener("click", event => {
       updateRecentFeedback(cleared ? "已按原本次序還原所有課程。" : "已將課程放返原本位置。").focus({preventScroll:true});
       return;
     }
+    case "toggle-filters":
+      expandedFilters = !filtersOpen();
+      syncFilterDisclosure();
+      return;
     case "reset-catalogue":
       return changeCatalogueFilter();
     case "switch-course":
@@ -1531,7 +1771,7 @@ document.addEventListener("click", event => {
 
       return playScreenMotion("door",() => go(5));
     case "group-toggle": {
-      if (state.retry || state.page !== 5 || question() !== "collaboration" || (content("collaboration").activity && !state.groupTask)) return;
+      if (state.short || state.retry || state.page !== 5 || question() !== "collaboration" || (content("collaboration").activity && !state.groupTask)) return;
       const change = () => {
         state.groupTask = state.groupTask ? null : groupPractice(catalogueRows[state.course].area,questionLanguage("collaboration"),state.round);
         state.answers.delete("collaboration");
@@ -1573,7 +1813,10 @@ document.addEventListener("click", event => {
       return;
     }
     case "timer": return toggleTimer();
-    case "record": return microphone.start(response);
+    case "record":
+      pausePlayback();
+      return microphone.start(response);
+    case "cancel-record-request":
     case "stop-record": return microphone.stop();
     case "skip": return submit(true);
     case "submit": return submit();
@@ -1625,6 +1868,10 @@ window.addEventListener("storage",event => {
 document.addEventListener("input",event => {
   const target = event.target;
   const field = target.dataset.field;
+  if (state.page===6 && state.short && target.dataset.observe!==undefined) {
+    notes.values[notes.role][Number(target.dataset.observe)]=target.value;
+    return;
+  }
   if (state.page===6 && target.hasAttribute("data-competency-check"))
     return updateCompetencyReview(target,reportEntries(false),competencyChecks);
   if (state.page===6 && target.dataset.compareKey) {
@@ -1644,12 +1891,41 @@ document.addEventListener("input",event => {
   }
   if (field === "typed") {
     response[field] = target.value;
+    if (response.materialCitation==="none") response.materialCitation="";
     document.querySelector('[data-action="submit"]').disabled = !canSubmit();
   }
 });
 
-window.addEventListener("pagehide", microphone.cancel);
+function pauseForBackground() {
+  if (state.page===5) haltTimer();
+  if (microphone.busy) microphone.stop();
+  pausePlayback();
+  window.speechSynthesis?.cancel();
+}
+window.addEventListener("pagehide", pauseForBackground);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && microphone.busy) microphone.stop();
+  if (document.hidden) pauseForBackground();
 });
-go(0);
+// One history entry per active practice, never one per answer. No student
+// content goes into the URL, history state, localStorage or sessionStorage.
+function guardPractice() {
+  if (history.state?.practice) return;
+  try {history.pushState({practice:true},"");} catch { /* beforeunload remains available */ }
+}
+window.addEventListener("popstate",()=>{
+  if (![5,6,7,8].includes(state.page)) return;
+  if (screenMotion) sceneView.skip();
+  if (dialog.open) {
+    guardPractice();
+    dialog.close();
+    return;
+  }
+  if (hasAnswerRecords()) guardPractice();
+  exitWithConfirmation(()=>{clearPractice();go(invitation?9:0);});
+});
+window.addEventListener("beforeunload",event=>{
+  if(!hasAnswerRecords()) return;
+  event.preventDefault();
+  event.returnValue=true;
+});
+go(entryParams.has("lesson") ? 9 : 0);

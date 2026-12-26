@@ -54,7 +54,7 @@ export const interviewFilters = {
 };
 const interviews = new Map([
   ...Object.entries(interviewFilters).map(([key,label]) => [catalogueSearch(label),key]),
-  ["小組面試","group"], ["無面試","none"], ["不用面試","none"], ["毋須面試","none"],
+  ["小組面試","group"], ["小組討論","group"], ["無面試","none"], ["不用面試","none"], ["毋須面試","none"],
   ["邀請面試","invited"], ["面試待核實","unknown"], ["group-interview","group"]
 ]);
 export function matchesInterview(row, value) {
@@ -62,7 +62,12 @@ export function matchesInterview(row, value) {
 }
 
 function parseTerms(text) {
-  const words = text.replace(/\bgroup interview\b/g, "group-interview").split(" ").filter(Boolean);
+  // Split on script boundaries before resolving multi-word institutions.
+  // HKU SPACE CC護理 should still match the college, never its parent.
+  const words = text.replace(/([a-z])(?=\p{Script=Han})/gu,"$1 ")
+    .replace(/\bgroup interview\b/g,"group-interview")
+    .replace(/\bgroup discussion\b/g,"小組討論")
+    .split(" ").filter(Boolean);
   const terms = [];
   for (let i = 0; i < words.length; i++) {
     let word = words[i];
@@ -81,6 +86,9 @@ function parseTerms(text) {
     if (!word) continue;
     if (funding.has(word)) terms.push({funding:funding.get(word)});
     else if (interviews.has(word)) terms.push({interview:interviews.get(word)});
+    else if (word === "練習小組討論") terms.push({practice:"group"});
+    else if (word === "醫科") terms.push({alias:"醫科",title:"內外全科"});
+    else if (word === "社工") terms.push({alias:"社工",title:"社會工作"});
     // Short codes may precede digits (IT114105). Avoid hits inside unrelated
     // English words such as "creative" for IVE or "training" for AI.
     else if (word === "ai") terms.push({pattern:/\bai\b|人工智能|artificial intelligence/});
@@ -114,9 +122,17 @@ export function matchesQuery(row, query) {
     if (term.school) return row.institution === term.school;
     if (term.funding) return row.fundingInfo.type === term.funding;
     if (term.interview) return matchesInterview(row,term.interview);
+    if (term.practice === "group") return true;
+    // A programme may only mention social work as an excluded major.
+    if (term.title) return row.title.includes(term.title) && !/社會工作[）)]?除外/.test(row.title);
     if (term.pattern) return term.pattern.test(row.searchText);
     return row.searchText.includes(term.text);
   });
+}
+
+export function groupSearch(text,practice) {
+  const choice = practice ? "練習小組討論" : "小組面試";
+  return text.normalize("NFKC").replace(/練習小組討論|設小組面試|小組面試|小組討論|\bgroup[ -]+(?:discussion|interview)\b/gi,choice);
 }
 
 // Keep the most compatible criteria after a change of year. Tie-break in key order.
