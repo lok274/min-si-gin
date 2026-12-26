@@ -114,6 +114,7 @@ function lessonCode(lesson) {
 }
 
 export function lessonUrl(lesson, address) {
+  if (!lesson?.short?.settings || lesson.short.career) return null;
   const url=new URL(address);
   url.hash="";
   url.search="";

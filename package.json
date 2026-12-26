@@ -11,7 +11,8 @@
     "check:practice": "node scripts/check-practice.mjs",
     "check:training": "node scripts/check-training.mjs",
     "catalogue:export": "node scripts/export-catalogue.mjs",
-    "check": "npm test && npm run check:practice && npm run check:training && npm run check:classroom && npm run build",
+    "check": "npm test && npm run check:practice && npm run check:training && npm run check:classroom && npm run check:careers && npm run build",
+    "check:careers": "node scripts/check-careers.mjs",
     "check:classroom": "node scripts/check-classroom.mjs"
   },
   "dependencies": {

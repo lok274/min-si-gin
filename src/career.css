@@ -1,0 +1,76 @@
+/* Career exploration shares the catalogue palette and dialog keyboard behaviour. */
+.path-line,.selection-line,.no-path,.job-hints,.path-sources {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px;
+}
+.path-line,.selection-line { justify-content:space-between }
+.path-line>* { min-width:0 }
+.search-header { gap:0 8px; margin:-6px 0 3px; font-size:14px; font-weight:700 }
+.path-text {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  padding:5px 3px; border:0; min-height:40px; color:var(--strong);
+  background:transparent; font-size:14px; font-weight:700; text-align:start;
+}
+.path-text:hover,.path-text:focus-visible { text-decoration:underline; text-underline-offset:4px }
+.search-header .path-text { background:#edf3e9; min-height:38px; padding:4px 10px }
+#career-status:empty { display:none }
+#screen .course-directory .tile-actions {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  padding:6px; gap:5px; margin:0;
+}
+#screen .tile-actions button.tile-link { background:#f1f2ec; align-self:stretch }
+#screen .tile-actions button.tile-path { background:var(--lime); color:var(--strong) }
+#screen .tile-actions button { min-width:0; font-weight:650; line-height:1.45 }
+#screen .tile-actions button:hover { background:#dbe8d4 }
+#screen .course-directory .tile-actions button { min-height:42px; margin:0; padding-block:4px }
+.job-picker { background:#edf3e9; border:1px solid #cedecd; border-radius:12px; padding:6px 12px 10px; margin:10px 0 }
+.job-picker label { font-weight:700 }
+.job-picker input { flex:1 1 175px; min-height:44px; font-size:16px; padding:6px 10px; border:1px solid #8da993; border-radius:8px; color:var(--ink); background:var(--light) }
+.job-hints[hidden] { display:none }
+.job-hints { gap:7px; margin-top:9px }
+.job-hints button { background:var(--light); border:1px solid #bdcdbd; padding:6px 10px; font-size:14px; min-height:40px; color:var(--strong) }
+.job-hints button:hover { border-color:var(--strong); background:var(--lime) }
+.job-group { padding:8px 0; border-bottom:1px solid var(--line) }
+.job-group summary { font-weight:700; cursor:pointer; padding-block:8px }
+#career-tray:not(:empty) { margin-top:10px; background:#e9f1eb; border-radius:12px; padding:8px 12px }
+.career-match { margin:0 10px 2px; padding:5px 7px; background:var(--lime); border-radius:5px; font-size:13px; line-height:1.5; color:var(--strong); font-weight:650; overflow-wrap:anywhere }
+.path-view { overflow-wrap:anywhere; line-height:1.6; font-size:15px }
+.path-view h3 { font-size:20px; margin:4px 0 }
+.path-view h4 { font-size:17px; line-height:1.48; margin:15px 0 5px; color:var(--ink) }
+.path-view .role-heading h4 { margin:0 }
+.path-meta { font-size:13px; color:var(--muted) }
+.path-view .selection-line { margin:12px 0; gap:6px 12px }
+.selection-line .outline[aria-pressed=true] { background:var(--lime) }
+.role-heading { margin:12px 0 8px }
+.role-heading label { display:flex; align-items:center; font-size:13px; gap:8px }
+.role-heading .select { width:auto; max-width:100%; min-height:40px }
+.role-detail { padding:13px 15px 5px; margin-bottom:9px; border:1px solid var(--line); border-radius:12px; background:var(--light) }
+.role-detail.job-match { border-left:4px solid var(--teal); background:#eff5e8 }
+.role-name { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; line-height:1.5 }
+.role-name strong { color:var(--strong); font-size:17px }
+.role-en { display:block; font-size:13px; color:var(--muted) }
+.role-detail p,.compare-role p { margin:5px 0 0 }
+.regulated { display:inline-block; font-size:12px; font-weight:700; padding:3px 7px; background:#f8ebd5; color:#783e11; border-radius:5px }
+.path-warning { background:#faf0e0; padding:11px 14px; border-left:3px solid #ad712a; color:#643914; font-size:14px }
+.path-steps,.path-practice { background:#e8f1e5; padding:14px; border-radius:10px; margin:12px 0; color:var(--ink); overflow-wrap:anywhere }
+.path-steps h4:first-child { margin-top:0 }
+.path-sources { margin-block:8px 14px; font-size:14px; gap:2px 16px }
+.path-sources a { display:inline-block; padding-block:7px; text-underline-offset:3px }
+.path-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(15em,100%),1fr)); gap:12px; margin:14px 0 }
+.path-grid article { min-width:0; border:1px solid var(--line); border-radius:12px; background:var(--light); padding:0 13px 14px }
+.path-grid h3 { font-size:17px }
+.path-grid h4 { font-size:15px; border-top:1px solid var(--line); padding-top:10px }
+.path-grid .outline,.path-view>.cta { margin-top:14px }
+.compare-role { margin:12px 0; font-size:14px }
+.compare-role .role-name strong { font-size:15px }
+.role-detail [data-career-related] { margin-left:12px; font-weight:500; text-decoration:underline; text-underline-offset:3px }
+@media (max-width:550px) {
+  #screen #catalog-query-note:not(:empty) { padding-block:4px; margin-bottom:0 }
+  #screen .catalog-picker { padding-block:10px }
+  #screen .catalog-picker .catalog-header { margin-bottom:3px }
+  .path-view button,.job-hints button,#screen .course-directory .tile-actions button { min-height:44px }
+  .search-header { margin-top:-8px }
+  .role-heading label { flex-wrap:wrap }
+  .path-view .selection-line button,.job-picker button { white-space:normal; max-width:100% }
+  .job-picker .path-line:nth-child(2) { gap:4px 8px }
+  .job-picker input { flex-basis:140px }
+}

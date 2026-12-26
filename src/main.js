@@ -1,4 +1,5 @@
 import "./classroom.css";
+import "./career.css";
 import { practiceButtons, openPracticeSetup, classroomWelcome, observationForm, printObservation } from "./classroom.js";
 import { topics, readLesson, prepareLesson } from "./short-practice.js";
 import './catalogue-search.css';
@@ -75,8 +76,112 @@ const candidatesAhead = 2;
 const nextTicketByBlock = new Map();
 let pageBeforeDialog;
 let pendingExit;
-const initialCatalogue = {year:"", autoYear:false, institution:"", subject:"", level:"", funding:"", interview:"", search:"", page:1};
+const initialCatalogue = {year:"", autoYear:false, institution:"", subject:"", level:"", funding:"", interview:"", search:"", byJob:false, job:"", browse:false, page:1};
 const catalogue = {...initialCatalogue};
+const selectedPaths=[];
+let careerTools;
+let careerRequest=0;
+// Occupations are never written to history, invitation URLs or shared storage.
+function resetPaths() {
+  selectedPaths.length=0;
+  catalogue.byJob=false;
+  catalogue.job="";
+  catalogue.browse=false;
+}
+function refreshTray() {
+  const tray=screen.querySelector("#career-tray");
+  if (tray) tray.innerHTML=careerTools?.comparisonTray(selectedPaths)??"";
+}
+function displayPath(index) {
+  openDialog("畢業出路",careerTools.profileView(index,selectedPaths,catalogue.job.trim()),true);
+}
+function displayComparison() {
+  if(!selectedPaths.length) return dialog.close();
+  openDialog("比較課程出路",careerTools.comparisonView(selectedPaths),true);
+}
+function filterByJob(text) {
+  if(dialog.open) dialog.close();
+  Object.assign(catalogue,{job:text,byJob:true,page:1,browse:false});
+  expandedFilters=null;
+  refreshCatalogue();
+  focusCatalogueItem(screen.querySelector("#occupation"));
+}
+async function careerAction(target) {
+  if(![0,switchCoursePage].includes(state.page))return;
+  const data=target.dataset;
+  const seq=++careerRequest;
+  const status=screen.querySelector("#career-status");
+  if(!careerTools) {
+    if(!status)return;
+    status.textContent="正在載入職業資料…";
+    try { careerTools=await import("./career-view.js"); }
+    catch {
+      if(!target.isConnected || seq!==careerRequest || dialog.open!==dialog.contains(target))return;
+      const msg="暫時未能載入職業資料，請檢查連線後重新整理。其他練習仍可使用。";
+      if(dialog.open) openDialog("畢業出路",'<p role="alert">'+msg+'</p>');
+      else status.textContent=msg;
+      return;
+    }
+    status.textContent="";
+  }
+  if(!target.isConnected || seq!==careerRequest || dialog.open!==dialog.contains(target))return;
+  if(data.careers!==undefined)return displayPath(Number(data.careers));
+  if(data.careerRelated!==undefined) {
+    Object.assign(catalogue,initialCatalogue,{year:catalogue.year});
+    return filterByJob(data.careerRelated);
+  }
+  if(data.careerMode!==undefined) {
+    if(data.careerMode==="close") {
+      Object.assign(catalogue,{byJob:false,job:"",page:1});
+      expandedFilters=null;
+      return refreshCatalogue();
+    }
+    let text="";
+    if(data.careerMode==="use-query") {
+      text=parseCatalogueQuery(catalogue.search).withoutYear;
+      catalogue.search="";
+      catalogue.autoYear=false;
+    }
+    return filterByJob(text);
+  }
+  if(data.job!==undefined)return filterByJob(data.job);
+  if(data.careerList!==undefined) {
+    const query=parseCatalogueQuery(catalogue.search);
+    const rows=catalogueScope().filter(row=>matchesQuery(row,query));
+    return openDialog("職業一覽",careerTools.jobList(rows),true);
+  }
+  if(data.careerWiden!==undefined) {
+    const text=catalogue.job;
+    Object.assign(catalogue,initialCatalogue);
+    return filterByJob(text);
+  }
+  if(data.careerStart!==undefined) {
+    const lesson=careerTools.careerLesson(Number(data.careerStart),Number(data.occupation),dialog.querySelector("#career-lang").value);
+    if(lesson)return startLesson(lesson);
+    return;
+  }
+  if(data.careerClear!==undefined) {
+    selectedPaths.length=0; refreshTray();
+    return focusCatalogueItem(screen.querySelector("#catalog-search"));
+  }
+  if(data.careerCompare!==undefined)return displayComparison();
+  const index=Number(data.careerToggle??data.careerRemove);
+  if(!catalogueRows[index])return;
+  const fromTray=pageBeforeDialog?.closest("#career-tray");
+  const at=selectedPaths.indexOf(index);
+  if(at>=0)selectedPaths.splice(at,1);
+  else if(data.careerToggle!==undefined && selectedPaths.length<2)selectedPaths.push(index);
+  refreshTray();
+  if(fromTray)pageBeforeDialog=screen.querySelector("#career-tray button") ?? screen.querySelector("#catalog-search");
+  if(data.careerRemove!==undefined) {
+    if(!selectedPaths.length)pageBeforeDialog=screen.querySelector("#catalog-search");
+    return displayComparison();
+  }
+  const lang=dialog.querySelector("#career-lang").value;
+  displayPath(index);
+  dialog.querySelector("#career-lang").value=lang;
+  dialog.querySelector("[data-career-toggle]").focus();
+}
 const cataloguePageSize = 15;
 const switchCoursePage = 7;
 const departurePage = 8;
@@ -293,17 +398,22 @@ function courseTile(row) {
   const meta = [row.institution,row.subject,row.level,row.code].filter(Boolean).map(escapeHTML).join(" · ");
   return `<article class="course-tile" style="--stripe:${programs[index].color}">
     ${courseButton(row,meta)}
+    ${catalogue.job.trim()?'<p class="career-match">相關職業 · '+careerTools.matchRoles(index,catalogue.job).map(role=>escapeHTML(role.title)+(role.gated?"（核對資格）":"")).join("、")+'</p>':""}
     <div class="tile-actions">
       <button class="back small tile-link" data-library="${index}" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)} · ${escapeHTML(cohortLabel(row))} · 課程詳情及題庫">詳情及題庫 <span aria-hidden="true">↗</span></button>
+      <button class="back small tile-path" data-careers="${index}" aria-label="${escapeHTML(row.title)} · 畢業出路">畢業出路</button>
       ${practiceButtons(index)}
     </div>
   </article>`;
 }
 function filteredCourses(query) {
-  if (!hasCatalogueFilter() && !query.terms.length && !query.year) {
-    return `<p class="hint catalog-count" id="catalog-count" role="status">共 ${catalogueScope().length} 個選項。揀一項或多項條件，或者直接搜尋課程。</p>`;
+  if (!catalogue.browse && !hasCatalogueFilter() && !query.terms.length && !query.year && !catalogue.job.trim()) {
+    return `<p class="hint catalog-count" id="catalog-count" role="status">共 ${catalogueScope().length} 個選項。<button type="button" class="path-text" data-browse-all>瀏覽全部課程 →</button></p>`;
   }
-  const matches = catalogueScope().filter(row => matchesQuery(row,query)).sort((left,right) => left.title.localeCompare(right.title,"zh-HK")
+  const job=catalogue.job.trim();
+  const code=query.withoutYear.toUpperCase().replace(/^JS[ -]+/,"JS");
+  const matches = catalogueScope().filter(row => matchesQuery(row,query) && (!job || careerTools.matchRoles(row.index,job).length))
+    .sort((left,right) => Number(right.code===code)-Number(left.code===code) || left.title.localeCompare(right.title,"zh-HK")
     || left.institution.localeCompare(right.institution,"zh-HK"));
   const pages = Math.ceil(matches.length / cataloguePageSize);
   catalogue.page = Math.min(catalogue.page, Math.max(1,pages));
@@ -312,6 +422,10 @@ function filteredCourses(query) {
   return `<p class="hint catalog-count" id="catalog-count" tabindex="-1" role="status">${matches.length
     ? `共 ${matches.length} 個課程${pages > 1 ? ` · 顯示 ${first + 1}–${first + visible.length}` : ""}`
     : "搵唔到符合嘅課程，試吓改關鍵字。"}</p>
+  ${!matches.length && job && !yearConflict(query) ? `<div class="no-path">
+    <button class="outline small" data-career-list>瀏覽職業一覽</button>
+    ${hasCatalogueFilter() || catalogue.search ? '<button class="outline small" data-career-widen>只按職業搜尋</button>':""}</div>`:""}
+  ${!matches.length && !job && query.terms.length && !yearConflict(query) ? '<button class="outline small" data-career-mode="use-query">改按職業搜尋</button>':""}
   ${!matches.length && hasCatalogueFilter() && query.terms.length && !yearConflict(query) ? '<button class="outline small" data-catalog-query="clear-filters">只按關鍵字搜尋</button>' : ""}
   ${visible.length ? `<div class="courses">${visible.map(courseTile).join("")}</div>` : ""}
   ${pages > 1 ? `<nav class="catalog-pagination" aria-label="課程分頁">
@@ -322,14 +436,16 @@ function filteredCourses(query) {
 }
 let expandedFilters = null;
 function filtersOpen() {
-  return expandedFilters ?? !catalogue.search.trim();
+  return expandedFilters ?? !(catalogue.search.trim() || catalogue.byJob);
 }
 function syncFilterDisclosure() {
   const open = filtersOpen();
   const toggle = screen.querySelector('[data-action="toggle-filters"]');
   toggle.setAttribute("aria-expanded",String(open));
   toggle.textContent = open ? "收起篩選" : "更多篩選";
-  screen.querySelector(".catalog-hints").hidden = Boolean(catalogue.search.trim());
+  screen.querySelector(".catalog-hints").hidden = Boolean(catalogue.search.trim()) || catalogue.byJob;
+  const jobHints=screen.querySelector(".job-hints");
+  if(jobHints)jobHints.hidden=Boolean(catalogue.job);
 }
 function catalogueControls() {
   const interviewRows = catalogueScope("interview");
@@ -410,12 +526,19 @@ function catalogueContents() {
   return `<div class="panel catalog-picker">
     <div class="catalog-header">
       <h2 id="catalog-heading" tabindex="-1">揀課程開始面試</h2>
-      <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search ? "" : "disabled"}>重設篩選</button>
+      <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search || catalogue.byJob || catalogue.browse ? "" : "disabled"}>重設篩選</button>
     </div>
-    <label class="catalog-field catalog-search" for="catalog-search">搜尋課程
+    <div class="path-line search-header">
+      <label for="catalog-search">搜尋課程</label>
+      <button type="button" class="path-text" data-career-mode="${catalogue.byJob?"close":"open"}" aria-expanded="${catalogue.byJob}">
+        ${catalogue.byJob?"移除職業條件":"按職業搵課程"} <span aria-hidden="true">${catalogue.byJob?"−":"＋"}</span></button>
+    </div>
+    <div class="catalog-field catalog-search">
       <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="例如 PolyU護理、港大社工、JS3648" aria-describedby="catalog-query-note catalog-count" enterkeyhint="search">
-    </label>
-    <div class="catalog-hints" role="group" aria-label="搜尋例子" ${catalogue.search.trim() ? "hidden" : ""}>
+    </div>
+    <p role="status" class="hint" id="career-status"></p>
+    ${catalogue.byJob?careerTools.jobSearch(catalogue.job):""}
+    <div class="catalog-hints" role="group" aria-label="搜尋例子" ${catalogue.search.trim() || catalogue.byJob ? "hidden" : ""}>
       <span>試吓</span>
       ${["理大 護理",`SSSDP ${searchYears.at(-1)}`,"小組面試"].map(example =>
         `<button data-catalog-query="${escapeHTML(example)}">${escapeHTML(example)}</button>`).join("")}
@@ -423,6 +546,7 @@ function catalogueContents() {
     <div id="catalog-controls">${catalogueControls()}</div>
     <div id="catalog-query-note" class="hint" role="status">${catalogueNote(query)}</div>
     </div>
+    <div id="career-tray">${careerTools?.comparisonTray(selectedPaths)??""}</div>
     <div id="catalog-results">${filteredCourses(query)}</div>`;
 }
 function choicesOfProgramme() {
@@ -486,7 +610,7 @@ function applyCatalogueHint(value) {
     catalogue.search = groupSearch(catalogue.search,value === "group-practice");
     if (value === "group-practice") catalogue.interview = "";
   } else if (value === "keep-year") catalogue.search = query.withoutYear;
-  else if (value === "clear-filters") Object.assign(catalogue,initialCatalogue,{search:catalogue.search});
+  else if (value === "clear-filters") Object.assign(catalogue,initialCatalogue,{search:catalogue.search,byJob:catalogue.byJob,job:catalogue.job});
   else catalogue.search = value;
   expandedFilters = null;
   catalogue.page = 1;
@@ -507,10 +631,10 @@ function updateCourseResults() {
   // Keep the original search input and its IME composition/cursor while typing.
   const query = parseCatalogueQuery(catalogue.search);
   if (syncQueryYear(query)) screen.querySelector("#catalog-controls").innerHTML = catalogueControls();
-  if (screen.querySelector(".catalog-hints").hidden !== Boolean(catalogue.search.trim())) expandedFilters = null;
+  if (screen.querySelector(".catalog-hints").hidden !== (Boolean(catalogue.search.trim()) || catalogue.byJob)) expandedFilters = null;
   syncFilterDisclosure();
   screen.querySelector("#catalog-query-note").innerHTML = catalogueNote(query);
-  screen.querySelector('[data-action="reset-catalogue"]').disabled = !hasCatalogueFilter() && !catalogue.search;
+  screen.querySelector('[data-action="reset-catalogue"]').disabled = !hasCatalogueFilter() && !catalogue.search && !catalogue.byJob && !catalogue.browse;
   screen.querySelector("#catalog-results").innerHTML = filteredCourses(query);
 }
 function courseSwitcher(index, field) {
@@ -572,6 +696,7 @@ function openLibrary(index) {
       <h3>${escapeHTML(official.title)}</h3>
       <p class="course-cohort">${escapeHTML(cohortLabel(official))} · ${escapeHTML(catalogueRows[index].interviewLabel)}</p>
       ${libraryActions(index)}
+      <button class="outline small library-careers" data-careers="${index}">畢業出路及升學方向 →</button>
       ${fundingDetails(official)}
       <p class="hint">${[area,subject !== area ? subject : "",info.duration,official.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
       ${info.modules?.length ? `<h4>官方課程單元</h4><ul class="list admission-notes">
@@ -649,6 +774,7 @@ function openAdmissions(index) {
         <p class="hint">${[cohortLabel(example),example.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
       </header>
       ${libraryActions(index)}
+      <button class="outline small library-careers" data-careers="${index}">畢業出路及升學方向 →</button>
       <button class="back small" data-library="${index}">院校資料及題庫</button>
       <h4>HKDSE 最低科目要求</h4>
       ${example.requirements.length ? `<dl class="admission-levels">
@@ -719,6 +845,8 @@ function privacyHint() {
     : "本機只記住課程及抽題編號。";
 }
 function clearDevice() {
+  resetPaths();
+  refreshCatalogue();
   cancelRecentUndo();
   recentDraws.clear();
   recentCourseIds = [];
@@ -732,7 +860,7 @@ function home() {
   return `<section class="hero">
   <div class="hero-copy"><p class="eyebrow">為香港中四至中六學生而設</p>
   <h1>升學面試模擬器</h1>
-  <p class="sub">揀課程，試 5 分鐘短練或完整模擬面試。</p>
+  <p class="sub">揀課程、睇出路，試短練或完整模擬面試。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   <div class="privacy-controls">
     <label><input type="checkbox" id="shared-device" ${sharedDevice ? "checked" : ""} ${sharedEntrance ? "disabled" : ""}> 共用電腦模式</label>
@@ -1058,6 +1186,7 @@ function interview() {
   ${!state.short && !state.retry && key === "collaboration" && (!details.activity || details.activity.optional)
     ? `<button class="outline small group-toggle" data-action="group-toggle">${state.groupTask ? "返回原協作題" : "改練模擬小組討論"}</button>` : ""}
   ${details.activity?.kind === "group" ? renderActivity(details.activity,language,true) : ""}
+  ${state.short?.career && key==="motive" ? `<aside class="path-practice"><strong>${escapeHTML(state.short.career.title)} · 探索示例</strong><p>${escapeHTML(state.short.career.task)}</p>${state.short.career.gated?"<small>這個職業另需核對專業資格或訓練要求。</small>":""}</aside>`:""}
   <div class="prompt">
     <div class="prompt-label">
       <p class="speaker">${speakerFor(key)} <span aria-hidden="true"> · </span> ${english ? "ENGLISH" : state.lang === "cmn" ? "普通話" : "廣東話"}</p>
@@ -1249,6 +1378,7 @@ function shortReport() {
     <div><h1>${classroom?"同題練習":"短練"}回顧</h1><p class="sub">${escapeHTML(officialCourse().title)}</p></div>
     <span class="tag">已回答 ${count} / ${entries.length}</span></header>
     ${sceneStage("exit",{className:"campus-strip campus-report"})}
+    ${state.short.career?`<p class="path-practice"><strong>職業方向 · ${escapeHTML(state.short.career.title)}</strong><br>回聽或重讀時，看看自己有否把一項工作、一個例子及一項想學的能力連起來。</p>`:""}
     <p class="hint" id="drill-progress">${done?"已練主題":"尚未作答"} · ${topics[topic]}　${comparisons.has(topic)?"已完成重答。":"可重答主題，再比較兩次回答。"} 只列出今次短練的題目。</p>
     <section class="panel short-retry"><h2>用自己的話再答一次</h2>
       <p>保留首答與追問，重答只練主題。再練會更新最近一次對照。</p>
@@ -1360,6 +1490,12 @@ function go(page) {
   cancelRecentUndo();
   const startedPractice = page === 5 && state.page !== 5;
   state.page = page;
+  if (sharedDevice && (page===0 || page===9) && from>=5) {
+    catalogueOrigin=null;
+    resetPaths();
+    Object.assign(catalogue,initialCatalogue);
+    expandedFilters=null;
+  }
   if (page === 5) {
     if (!state.draw) beginQuestionDraw();
     state.index = Math.min(state.index,route().length - 1);
@@ -1561,6 +1697,12 @@ document.addEventListener("click", event => {
   const data = target.dataset;
   if (data.skipTransition !== undefined) return sceneView.skip();
   if (screenMotion) return;
+  if (Object.keys(data).some(key=>key.startsWith("career") || key==="job")) return careerAction(target);
+  if (data.browseAll!==undefined) {
+    catalogue.browse=true;
+    updateCourseResults();
+    return focusCatalogueItem(screen.querySelector("#catalog-count"));
+  }
   if (data.practiseThis!==undefined) {
     const course=Number(data.practiseThis);
     const lesson=prepareLesson({course,topic:data.topic,round:Number(data.round),set:data.set,
@@ -1716,6 +1858,9 @@ document.addEventListener("click", event => {
       // Keep explicit filters only. A previous school or parsed year should not hide other courses.
       if (catalogue.autoYear) setCatalogueYear("");
       catalogue.search = "";
+      catalogue.byJob=false;
+      catalogue.job="";
+      catalogue.browse=false;
       catalogue.page = 1;
       go(switchCoursePage);
       screen.querySelector("#catalog-heading")?.focus({preventScroll:true});
@@ -1838,6 +1983,10 @@ document.addEventListener("change",event => {
   }
   if (event.target.id === "shared-device") {
     sharedDevice = sharedEntrance || event.target.checked;
+    resetPaths();
+    Object.assign(catalogue,initialCatalogue);
+    expandedFilters=null;
+    screen.querySelector("[data-course-directory]").innerHTML=catalogueContents();
     cancelRecentUndo();
     recentDraws.clear();
     recentCourseIds = [];
@@ -1878,6 +2027,12 @@ document.addEventListener("input",event => {
     const item=comparisons.get(target.dataset.compareKey);
     if (target.type==="checkbox") item.checks[Number(target.dataset.comparePoint)]=target.checked;
     else item.note=target.value;
+    return;
+  }
+  if (target.id==="occupation") {
+    catalogue.job=target.value;
+    catalogue.page=1;
+    updateCourseResults();
     return;
   }
   if (target.hasAttribute("data-catalog-search")) {
