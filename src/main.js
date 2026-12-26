@@ -2,6 +2,7 @@ import './styles.css';
 import { createSceneView, sceneStage } from './scene-view.js';
 import { catalogueSubject, subjectAreas } from './catalogue-subjects.js';
 import { appliedCase } from './course-cases.js';
+import { typedFollowUp } from './typed-follow-up.js';
 import { additionalQuestions, appliedQuestions, drawPractice, languages, practiceLanguage, practiceQuestionLanguage, practiceSlots, putonghuaQuestions, standardQuestions } from './practice-plan.js';
 
 // Cantonese and English are paired so switching language preserves the branch.
@@ -1804,9 +1805,10 @@ function beginQuestionDraw() {
 function selectedVariant(key) { return state.draw[parentOf(key) || key]; }
 function content(key, answers) {
   const {questions} = selectedVariant(key);
-  if (questions[key]) return questions[key];
   const parent = parentOf(key);
-  const entry = parentEntry(key, answers);
+  const entry = parent ? parentEntry(key,answers) : undefined;
+  if (entry?.followUp) return entry.followUp;
+  if (questions[key]) return questions[key];
   const parentQuestion = questions[parent];
   const follow = entry?.mode === "choice" ? parentQuestion.choices[entry.choice].follow : parentQuestion.openFollow;
   const thinking = answerOption(
@@ -2470,6 +2472,8 @@ function interview() {
     <h1 lang="${questionLanguage(key)}">${escapeHTML(currentPrompt(key))}</h1>
     ${parentOf(key) && previousAnswer?.mode === "choice"
       ? `<details><summary>重看上一題揀嘅思路</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
+    ${details.personalized
+      ? `<details><summary>重看上一題答案</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${key === "motive" ? motivationTools(english) : ""}
     ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML(details.meaning)}</p></details>` : ""}
     <details class="question-tools"><summary>答題工具</summary>
@@ -2496,7 +2500,7 @@ function reportGuidance(key, choice, answers) {
       ? "試用自己的說話回應同一條追問，講清楚你會做的第一步。"
       : "先直接答追問，再交代你會用的具體做法。"
     : guide?.next || details.choices[choice ?? 0].next;
-  return {onlyStrategy, improvement:next,
+  return {onlyStrategy, personalized:details.personalized, improvement:next,
     example:onlyStrategy ? choiceOutline(key,choice) : isEnglish(key) ? model.en : model.zh};
 }
 function reportEntries(sample) {
@@ -2555,7 +2559,7 @@ function reportReview(entries, sample) {
           ? `<p class="note" lang="${closing.language}">${closingWords(closing)}</p>` : ""}
         ${entry.mode === "choice" ? "" : `<p>${escapeHTML(entry.skill)}</p>`}
         <p class="hint">${escapeHTML(entry.next)}</p>
-        ${entry.example ? `<details><summary>${entry.onlyStrategy ? "答題思路" : "參考答法"}</summary><p lang="${entry.language}">${escapeHTML(entry.example)}</p></details>` : ""}
+        ${entry.example ? `<details><summary>${entry.onlyStrategy || entry.personalized ? "答題思路" : "參考答法"}</summary><p lang="${entry.language}">${escapeHTML(entry.example)}</p></details>` : ""}
       </div>
     </details>`).join("")}
   </details>`;
@@ -2588,7 +2592,7 @@ function feedbackCards(target, good, next) {
     <section class="panel"><h2>最值得改善嘅地方</h2><p>${escapeHTML(next)}</p></section>
   </div>
   <section class="report-card reference-answer">
-    <div class="reference-heading"><h2>${target.onlyStrategy ? "答題思路" : "參考答法"}</h2><p class="hint">${questionLabel(target.key)}</p></div>
+    <div class="reference-heading"><h2>${target.onlyStrategy || target.personalized ? "答題思路" : "參考答法"}</h2><p class="hint">${questionLabel(target.key)}</p></div>
     <blockquote lang="${target.language}">${escapeHTML(target.example)}</blockquote>
     <details><summary>重看題目</summary>${reportPrompt(target)}</details>
   </section>`;
@@ -2723,8 +2727,10 @@ function entryFor(key, skip) {
     const {skill,next} = content(key).choices[response.choice];
     return {...questionDetails, mode:"choice", choice:response.choice, text:choiceOutline(key,response.choice), skill, next};
   }
+  const text = response.mode === "type" ? response.typed.trim() : "";
   return {
-    ...questionDetails, mode:response.mode, text:response.mode === "type" ? response.typed.trim() : "",
+    ...questionDetails, mode:response.mode, text,
+    followUp:text ? typedFollowUp(key,text,questionDetails.language) : undefined,
     clip:response.mode === "mic" ? response.clip : undefined,
     skill:response.mode === "mic" ? "回聽錄音，再用下方的提示自評。" : "重讀原答，再用下方的提示自評。",
     next:reflectionFor(key)
