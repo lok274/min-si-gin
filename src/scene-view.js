@@ -7,19 +7,22 @@ const stageDescriptions = {
   exit: '面試結束後從校園走廊望向學校出口',
 }
 
-const still = (name, mobile = false) => `${import.meta.env.BASE_URL}scenes/${name}${mobile ? '-mobile' : ''}.webp`
+const still = (name, mobile = false) => `${import.meta.env?.BASE_URL ?? './'}scenes/${name}${mobile ? '-mobile' : ''}.webp`
 
 export function sceneStage(name, options = {}) {
   const { className = '', note = '' } = options
   return `<div class="campus-stage ${className}" data-campus-stage="${name}">
     <span class="campus-picture" role="img" aria-label="${stageDescriptions[name]}"></span>
     ${note ? `<span class="art-note">${note}</span>` : ''}
-    <button type="button" class="quiet small campus-skip" data-skip-transition hidden>跳過過場</button>
   </div>`
 }
 
-export function createSceneView() {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+export function createSceneView({ view = window, loadWorld = () => import('./scene-world.js') } = {}) {
+  const { document, navigator } = view
+  const reducedMotion = view.matchMedia('(prefers-reduced-motion: reduce)')
+  const reducedData = view.matchMedia('(prefers-reduced-data: reduce)')
+  const selector = document.querySelector('#scene-mode')
+  const feedback = document.querySelector('#scene-feedback')
   const backdrop = document.querySelector('#scene-backdrop')
   const host = backdrop.querySelector('.campus-model')
   const mobileStill = backdrop.querySelector('source')
@@ -27,8 +30,16 @@ export function createSceneView() {
   let current
   let world
   let loading
-  let staticOnly = false
+  let staticOnly = reducedMotion.matches || reducedData.matches || navigator.connection?.saveData === true
   let onComplete
+
+  selector.value = staticOnly ? 'static' : 'live'
+  selector.addEventListener('change', () => {
+    feedback.textContent = ''
+    if (selector.value === 'static') return useStatic()
+    staticOnly = false
+    present()
+  })
 
   function setMode(mode) {
     backdrop.dataset.sceneMode = mode
@@ -50,12 +61,20 @@ export function createSceneView() {
   function useStatic() {
     if (staticOnly) return
     staticOnly = true
+    selector.value = 'static'
     setMode('static')
     const previous = world
     world = undefined
     previous?.dispose()
+    delete host.dataset.roomModel
     current?.onStatic?.()
     finishMotion()
+  }
+
+  function onFailure() {
+    if (staticOnly) return
+    feedback.textContent = '暫時未能顯示 3D，已轉用靜態場景。你可以繼續練習。'
+    useStatic()
   }
 
   function present() {
@@ -68,8 +87,15 @@ export function createSceneView() {
         world.present(host, current.name, { ...current, fullScreen: true })
         if (!staticOnly) setMode('live')
       } catch {
-        useStatic()
+        onFailure()
       }
+    } else if (!loading) {
+      // A user can switch back to static mode while the 3D module is in flight.
+      loading = loadWorld().then(({ createSceneWorld }) => {
+        if (staticOnly) return
+        world = createSceneWorld(onFailure)
+        present()
+      }).catch(onFailure).finally(() => { loading = undefined })
     }
   }
 
@@ -84,12 +110,6 @@ export function createSceneView() {
     picture.setAttribute('aria-label', stageDescriptions[name])
     current = { ...options, stage, name }
     present()
-    if (staticOnly || world || loading) return
-
-    loading = import('./scene-world.js').then(({ createSceneWorld }) => {
-      world = createSceneWorld(useStatic)
-      present()
-    }).catch(useStatic)
   }
 
   return {

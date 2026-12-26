@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test",
+    "check:practice": "node scripts/check-practice.mjs",
+    "catalogue:export": "node scripts/export-catalogue.mjs",
+    "check": "npm test && npm run check:practice && npm run build"
   },
   "dependencies": {
     "three": "0.188.0"

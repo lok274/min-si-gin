@@ -94,12 +94,13 @@ export function typedFollowUp(key, answer, language) {
   const detail = findDetail(answer);
   if (!detail) return undefined;
   const quote = excerpt(detail);
-  const {question,guide} = probes[choices[detail.kind] || choices.default];
+  const probe = choices[detail.kind] || choices.default;
+  const {question,guide} = probes[probe];
   const chinese = language === "cmn-Hant" ? 1 : 0;
   const zh = `你提到「${quote}」。${question[chinese]}`;
   const en = `You mentioned “${quote}”. ${question[2]}`;
   return {
-    zh,en,meaning:zh,choices:[],personalized:true,
+    zh,en,meaning:zh,choices:[],personalized:true,probe,
     answer:{next:guide[chinese],zh:guide[chinese],en:guide[2]}
   };
 }

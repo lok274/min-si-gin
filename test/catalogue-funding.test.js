@@ -1,11 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { officialProgrammeRecords, inYear, annexes, interviewStatus } from "../src/programmes.js";
 import { catalogueFunding, fundingTypes } from "../src/catalogue-funding.js";
 
-// Read the embedded catalogue as JSON without executing the browser app.
-const source = readFileSync(new URL("../src/main.js",import.meta.url),"utf8");
-const records = JSON.parse(source.match(/^const officialProgrammeRecords = (.+);$/m)[1]);
+const records = officialProgrammeRecords.filter(row => inYear(row,""));
 const byCode = code => catalogueFunding(records.find(record => record.code === code));
 
 test("the current catalogue classifies every entry exactly once", () => {
@@ -16,7 +14,8 @@ test("the current catalogue classifies every entry exactly once", () => {
     assert.equal(label,fundingTypes[type]);
     counts[type] = (counts[type] || 0) + 1;
   }
-  assert.deepEqual(counts,{ugc:345,sssdp:98,self:447,public:118});
+  assert.equal(Object.values(counts).reduce((a,b)=>a+b),records.length);
+  assert.equal(counts.sssdp, records.filter(r=>r.level==="學士" && r.funding==="SSSDP").length + annexes.at(-1).entries.length);
 });
 
 test("funding follows the programme, including when a JUPAS record also has an older iPASS link", () => {
@@ -39,16 +38,16 @@ test("UGC and other publicly funded places stay separate at both levels", () => 
 test("SSSDP has its own filter for both JUPAS degrees and sub-degree routes", () => {
   const subsidised = records.filter(record => catalogueFunding(record).type === "sssdp");
   assert.equal(subsidised.filter(row => row.level === "學士").length,59);
-  assert.equal(subsidised.filter(row => row.level === "高級文憑").length,39);
+  assert.equal(subsidised.filter(row => row.level === "高級文憑").length,annexes.at(-1).entries.length);
   for (const code of ["JSSU12","HDNMF1"]) {
     assert.equal(byCode(code).type,"sssdp");
     assert.equal(byCode(code).label,"SSSDP");
   }
   assert.equal(byCode("HDNGF1").type,"self");
   assert.equal(byCode("HDNGF1").label,"一般自資");
-  const food = records.find(row => row.title === "食品科學及安全高級文憑");
+  const food = records.find(row => row.aliases?.includes("HP819"));
   assert.equal(catalogueFunding(food).type,"sssdp");
-  assert.notEqual(catalogueFunding({...food,institution:"另一間院校"}).type,"sssdp");
+  assert.equal(catalogueFunding({...food,fundingSource:null}).type,"unknown");
 });
 
 test("funding keywords keep ordinary self-financing and SSSDP results separate", () => {

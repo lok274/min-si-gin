@@ -174,18 +174,24 @@ export function appliedQuestions(context, projectContext, topic, set) {
     "motive-follow": prompt(
       ["哪個具體細節令你確定想深入研究這個問題？","你當時親手做過哪一步？那一步如何連到你想學的能力？","你之後做過甚麼去核對自己改變了的看法？"][set],
       ["What specific detail convinced you to look into this question?", "What did you do yourself and how does it connect to what you want to learn?", "What did you do afterwards to check your changed view?"][set],
-      "回應剛才的例子，說清楚一項可觀察的細節。", "我會講出當時看到甚麼、自己做了甚麼，然後連到一項想繼續練習的能力。", "I'd say what I saw and what I did, then connect it to one skill I want to practise."),
+      "回應剛才的例子，說清楚一項可觀察的細節。",
+      ["同一組數字，兩位同學卻用了不同的比較基準。我想學會判斷哪一個基準更合適。","我把兩份紀錄排在一起，找出兩人用詞不同的地方。我想練習訂立一致的記錄方法。","我請另一組用相同規則再看一次資料，確認他們也發現了同一個差異。"][set],
+      ["Two classmates used different baselines for the same figures. I wanted to learn how to choose a fair baseline.","I compared both sets of notes and marked differences in terminology. I want to learn how to standardise records.","I asked another team to review the data with the same rules and checked that they found the same discrepancy."][set]),
     experience: prompt(...experience, "交代情況、自己的行動及結果。", "有次小組合併資料時，兩人的分類不同。我記低兩份表的定義，和組員先用一項記錄試做，再更新整份表。", "While combining group records, I noticed we used different categories. I documented both definitions and tested one record with my teammate before revising the table."),
     "experience-follow": prompt(
       ["另一個組員怎樣核對你留下的記錄？","收到意見後，你怎樣確認自己的修改真的有幫助？","你會保留哪一項當時未能驗證的假設，等下次再試？"][set],
       ["How could another teammate verify your record?", "How did you check whether the change you made after feedback helped?", "Which assumption would you carry forward to check the next time?"][set],
-      "說明可以用甚麼記錄或比較方法求證。", "我會給另一組看當時的記錄及統一準則，用一個沒有參與過的例子確認他們可以獨立核對。", "I'd give another team our record and criteria and use an example they haven't seen to check that they can verify it independently."),
+      "說明可以用甚麼記錄或比較方法求證。",
+      ["我交出原始表格和分類準則，請組員獨立重做其中三行，再核對結果。","我用同樣數量的新例子重試，記錄修改前後有多少項要重新分類，發現分歧減少了。","我先假設兩組的分類方法適用於其他資料。下次我會抽一組未見過的例子再測試。"][set],
+      ["I gave my teammate the original sheet and the rules, then asked them to classify three rows independently before we compared results.","I repeated the task with an equally sized set of new cases. Fewer entries needed reclassification after the change.","I assumed the rules would work on other data too. I'd test that assumption on an unseen sample next time."][set]),
     "study-plan": prompt(...study, "定一個具體練習成果，交代如何獲得回饋。", `我會按「${zh}」選一個小任務，先留下初稿和一個卡住的位置，再用導師的回饋重做，對照兩次紀錄。`, `I'd pick one task in ${en}, keep the first attempt and note where I got stuck, then use feedback to retry and compare.`),
     scenario: prompt(...inCase(scenario), "提出優先行動及一項可核實的理由。", ...methodAnswer),
     "scenario-follow": prompt(
       ["如果第一項資料找不到，你會改查哪個替代來源？","如果十分鐘後結果仍不清楚，下一次測試你會調整哪一個條件？","如果接手的組員不同意你的優先次序，你會用哪條記錄說明？"][set],
       ["If the first record is unavailable, what alternative source would you check?", "If the result after ten minutes is inconclusive, what single condition would you change in the next test?", "If your teammate disagrees with your priority, what record would you use to explain it?"][set],
-      "用另一項可查到的紀錄支持你的下一步。", ...methodAnswer),
+      ["選一個獨立來源，講清楚仍未能確認的部分。","只改一項測試條件，說明怎樣對照結果。","引用一項有時間或次序的記錄，解釋優先處理的原因。"][set],
+      ["我會找另一位在場同學當時寫的筆記，核對事件時間。只有一個來源支持的細節會先列為待確認。","我會把觀察時間由十分鐘延長到二十分鐘，其餘條件不變，按同一準則比較每十分鐘的結果。","我會展示按時間排列的觀察表，指出第一個出現差異的步驟，先查清楚這一步再判斷後面的結果。"][set],
+      ["I'd check a second observer's notes from the same time. I'd mark details supported by only one source as unconfirmed.","I'd extend the test from ten to twenty minutes, keep the other conditions fixed and compare each ten-minute interval on the same measure.","I'd show my teammate a time-stamped log and point to the first discrepancy. I'd check that step before interpreting later results."][set]),
     "course-case": prompt(
       `假設${projectContext.case[0]}。${project[0]}`,`Suppose this happens: ${projectContext.case[1]}. ${project[1]}`,
       "定出可以重做的試行方法和指標。",

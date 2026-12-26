@@ -309,15 +309,23 @@ body[data-page="5"] .frame{padding-top:16px}
   <picture><source media="(max-width: 899px) and (orientation: portrait)"><img alt=""></picture>
   <div class="campus-model"></div>
 </div>
+<button type="button" class="quiet small campus-skip" data-skip-transition hidden>跳過過場</button>
 <header class="top"><div class="top-in">
 <button class="brand" data-step="0" aria-label="面試見首頁"><span class="mark" aria-hidden="true"></span><span><span class="brand-title">面試見</span><span class="brand-sub">升學面試模擬器</span></span></button>
+<div class="header-tools">
+<select id="scene-mode" aria-label="場景模式">
+  <option value="live">3D 場景</option>
+  <option value="static">靜態省流</option>
+</select>
 <button class="back small" data-action="flow">流程總覽</button>
-</div></header>
+</div></div>
+<p id="scene-feedback" role="status"></p>
+</header>
 <div class="frame">
-<main><div id="screen" class="screen" tabindex="-1"></div></main>
+<main><div id="screen" class="screen" tabindex="-1"><p role="status">載入課程名錄中…</p></div></main>
 </div>
 <footer><div class="foot-in"><span>面試見 · 香港中學生升學練習</span><div class="foot-links"><span>個人模擬練習</span><button class="back small" data-action="sources">題庫參考</button></div></div></footer>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="/src/start.js"></script>
 </body>
 </html>

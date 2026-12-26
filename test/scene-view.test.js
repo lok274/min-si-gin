@@ -1,0 +1,75 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { setImmediate as flush } from 'node:timers/promises'
+import { createSceneView } from '../src/scene-view.js'
+
+function fixture({ media = '', saveData = false, loadWorld } = {}) {
+  const selector = new EventTarget()
+  const feedback = {}
+  const still = {}
+  const host = { dataset: {} }
+  const backdrop = {
+    dataset: {},
+    querySelector: key => ({ '.campus-model': host, img: still, source: {} })[key],
+  }
+  const nodes = { '#scene-mode': selector, '#scene-feedback': feedback, '#scene-backdrop': backdrop }
+  const view = {
+    document: { querySelector: key => nodes[key] },
+    navigator: { connection: { saveData } },
+    matchMedia: query => ({ matches: query === media }),
+  }
+  const stage = { isConnected: true, dataset: { campusStage: 'waiting' }, querySelector: () => ({ setAttribute() {} }) }
+  const scenes = createSceneView({ view, loadWorld })
+  scenes.show({ querySelector: () => stage })
+  function choose(mode) {
+    selector.value = mode
+    selector.dispatchEvent(new Event('change'))
+  }
+  return { scenes, selector, feedback, backdrop, still, choose }
+}
+
+test('data saving and reduced motion use the stills without loading the 3D module', () => {
+  for (const preference of [{ saveData: true }, { media: '(prefers-reduced-motion: reduce)' }, { media: '(prefers-reduced-data: reduce)' }]) {
+    const { scenes, selector, still } = fixture({ ...preference, loadWorld: () => assert.fail('unexpected 3D import') })
+    assert.equal(selector.value, 'static')
+    assert.match(still.src, /waiting\.webp$/)
+    scenes.setReady(true)
+    assert.match(still.src, /waiting-ready\.webp$/)
+    assert.equal(scenes.play('door', () => {}), false)
+  }
+})
+
+test('3D is the default and switching modes during a transition completes it once', async () => {
+  let completions = 0
+  let disposals = 0
+  const world = { present() {}, play: () => true, dispose() { disposals++ } }
+  const { scenes, backdrop, choose } = fixture({ loadWorld: async () => ({ createSceneWorld: () => world }) })
+  await flush()
+  assert.equal(backdrop.dataset.sceneMode, 'live')
+  assert.equal(scenes.play('door', () => { completions++ }), true)
+  choose('static')
+  scenes.skip()
+  assert.equal(completions, 1)
+  assert.equal(disposals, 1)
+  assert.equal(backdrop.dataset.sceneMode, 'static')
+  choose('live')
+  await flush()
+  assert.equal(backdrop.dataset.sceneMode, 'live')
+})
+
+test('a late import cannot replace static mode and unavailable WebGL stays usable', async () => {
+  let attempts = 0
+  const loadWorld = async () => ({
+    createSceneWorld() { attempts++; throw new Error('no WebGL') },
+  })
+  const { selector, feedback, backdrop, choose } = fixture({ loadWorld })
+  choose('static')
+  await flush()
+  assert.equal(attempts, 0)
+  choose('live')
+  await flush()
+  assert.equal(attempts, 1)
+  assert.equal(selector.value, 'static')
+  assert.equal(backdrop.dataset.sceneMode, 'static')
+  assert.match(feedback.textContent, /靜態/)
+})

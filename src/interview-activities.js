@@ -1,3 +1,5 @@
+import { studyField } from './study-fields.js';
+
 // The catalogue's cited course information identifies group interviews for
 // these programmes. The activities and the other candidates' lines are scripted.
 const groupActivities = {
@@ -35,6 +37,12 @@ const groupActivities = {
   ]
 };
 
+const caseDemos = {
+  retail:["向新店員示範如何按訂單編號核對網店取貨地點和貨品數量。","Show a new shop assistant how to check the collection point and quantity for an online order using its order number."],
+  food:["向烘焙小組的新成員示範如何記錄兩盤麵糰的份量，讓同伴可以比較。","Show a new bakery team member how to log portion sizes from two trays of dough for a fair comparison."],
+  animal:["向新義工示範如何記錄一隻狗在遊戲區的動作和時間，把觀察和推測分開。","Show a new volunteer how to log a dog's actions and their times in the play area, separating observations from assumptions."]
+};
+
 const demoTopics = {
   "資訊科技":["用新手聽得明的說法，示範如何測試一個報名表能否正常提交。","Show a beginner how to test whether a sign-up form submits correctly."],
   "工程":["用桌面模型做例子，示範如何只改一個條件，令兩次測試可以比較。","Use a tabletop model to show how to change one condition so the two tests can be compared."],
@@ -66,7 +74,7 @@ export function activityQuestions(course,area,set) {
   const portfolio = area === "設計、媒體及表演";
   const group = groupActivities[course.code]?.[set % 2];
   const alternate = set % 2 === 1;
-  const topic = demoTopics[area] ?? demoTopics["跨學科及通識"];
+  const topic = caseDemos[studyField(course,course.subject).caseKey] ?? demoTopics[area] ?? demoTopics["跨學科及通識"];
   const practical = portfolio
     ? exercisePrompt(
       alternate ? "選一件你做過的作品。講清楚它是給誰用、其中一個設計取捨，以及你會如何驗證它是否合用。"

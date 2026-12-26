@@ -6,9 +6,9 @@ export const subjectAreas = [
 
 // Match the qualification and named specialism. A marketing note, teaching
 // language or optional secondary major does not determine its main discipline.
-function subjectTitle(value) {
+function subjectTitle(value = "") {
   return value.normalize("NFKC")
-    .split(/[([]\s*(?:雙學位\s*;\s*|double degree\s*;\s*)?(?:特點|課程特色|授課語言|教學語言|主修|專修|可選專修|features?|medium of instruction|teaching language|moi|majors?|streams?|concentration)\s*:/iu,1)[0]
+    .split(/[([]\s*(?:雙學位\s*;\s*|double degree\s*;\s*)?(?:特點|課程特色|授課語言|教學語言|主修|專修(?:範疇)?|可選專修|features?|medium of instruction|teaching language|moi|majors?|streams?|concentration)\s*:/iu,1)[0]
     .replace(/文學士|文學副學士/gu," ")
     .split(/\s*(?:副主修|延伸主修|with (?:a )?(?:secondary|extended) major)\s*/iu,1)[0];
 }
@@ -16,16 +16,22 @@ function subjectTitle(value) {
 // Specific disciplines come before general ones, including where a course's
 // title uses a qualification from another area (e.g. a BEng in AI).
 const subjectRules = [
+  // Match the full discipline before ambiguous words such as 護理, 市場 or 遊戲.
+  ["醫療及健康","醫學及獸醫",/寵物護理|寵物護養|pet care/iu],
+  ["理學及環境","化學、物理及實驗科學",/個人護理及美容產品|beauty and personal care products/iu],
+  ["教育及社會服務","社會工作及社區服務",/銀髮市場社會服務|social services for (?:the )?silver market/iu],
+  ["教育及社會服務","體育、運動及康樂",/體育及康樂管理|體育運動科學/iu],
+  ["設計、媒體及表演","視覺、產品及室內設計",/設計學.*組合課程|scheme in design\b|廣告設計|advertising design/iu],
   ["教育及社會服務","幼兒及特殊教育",/幼兒|特殊教育|遊戲為本學習|early childhood|special (?:needs|education)|play.based learning/iu],
-  ["教育及社會服務","教育及教師培訓",/教育學士|教育科技|科學教育|地理教育|數學教育|教學|teacher education|educational technolog|\bb\.ed\b|bachelor of education|(?:mathematics|science|language|physical) education/iu],
+  ["教育及社會服務","教育及教師培訓",/教育學士|教育科技|教育行政|科學教育|地理教育|數學教育|教學|teacher education|educational technolog|\bb\.ed\b|bachelor of education|(?:mathematics|science|language|physical) education/iu],
   ["醫療及健康","牙科及口腔健康",/牙醫|牙科|口腔|dental|dentist|oral health/iu],
   ["醫療及健康","護理及助產",/護理|助產|nursing|midwif/iu],
-  ["醫療及健康","復康、視光及放射",/復康|物理治療|職業治療|言語治療|聽力|視光|放射|rehab|physiotherapy|occupational therapy|speech (?:therapy|language)|audiolog|optometr|radiograph|radiolog/iu],
+  ["醫療及健康","復康、視光及放射",/復康|物理治療|職業治療|言語治療|言語及語言病理|醫療影像|聽力|視光|放射|rehab|physiotherapy|occupational therapy|speech[ -](?:therapy|language)|audiolog|optometr|radiograph|radiolog/iu],
   ["醫療及健康","藥劑及中醫藥",/藥劑|配藥|中醫|中藥|pharmac|dispens|chinese medicine|chinese medicin/iu],
   ["工程","生物醫學工程",/生物醫學工程|生物醫學及工程|biomedical engineering/iu],
   ["醫療及健康","醫療化驗及生物醫學",/生物醫學|醫務化驗|醫療化驗|健康及分子檢測|biomedic|medical laborator|health and molecular testing/iu],
-  ["醫療及健康","醫學及獸醫",/醫學|獸醫|寵物護養|medicine|veterinar|pet care/iu],
-  ["醫療及健康","公共衞生及健康服務",/公共[衞衛]生|環球[衞衛]生|社區健康|社會與健康|社康照顧|醫務|醫療|公共健康|健康科學|應用老年學|public health|health science|medical centr|healthcare|health services|global health|community health|gerontology/iu],
+  ["醫療及健康","醫學及獸醫",/醫學|獸醫|medicine|veterinar/iu],
+  ["醫療及健康","公共衞生及健康服務",/公共[衞衛]生|環球[衞衛]生|社區健康|社會與健康|社康照顧|醫務|醫療|公共健康|健康科學|健康學|應用老年學|public health|health science|in health studies|medical centr|healthcare|health services|global health|community health|gerontology/iu],
   ["理學及環境","食品及營養科學",/食品安全|食品科學|食物科學|食品科技|食物安全|食品檢測|營養|食物科技|dietet|nutrition|food (?:science|safety|technology|testing)/iu],
   ["人文、語言及社會科學","法律及司法",/法律|法學士|司法|犯罪|執法|刑事|\blaws?\b|legal studies|criminolog|crime science|criminal justice/iu],
   ["商業及金融","金融科技",/金融科技|計算金融|fintech|financial technolog|computational financ/iu],
@@ -45,8 +51,9 @@ const subjectRules = [
   ["工程","工業工程、製造及機械人",/工業工程|系統工程與工程管理|智能製造|機械人|機器人|自動化工程|物聯網工程|industrial engineering|engineering management|smart manufacturing|manufacturing engineering|robotics|automation engineering|industrial internet of things/iu],
   ["工程","材料、化工及生物工程",/材料.{0,4}工程|生物工程|化學及生物工程|化學工程|materials science and engineering|chemical (?:and biological )?engineering|bioengineering/iu],
   ["建築及物業","測量、地產及物業管理",/測量學|工料測量|土地測量|地產|物業|surveying|real estate|property management|property studies/iu],
-  ["建築及物業","建築、園境及城市規劃",/建築學|城市研究|城市規劃|建築科技|建築、室內|園境建築|architectur|urban (?:planning|studies)|town planning/iu],
+  ["建築及物業","建築、園境及城市規劃",/建築學|城市研究|城市規劃|建築科技|建築、室內|園境建築|園境學|landscape studies|architectur|urban (?:planning|studies)|town planning/iu],
   ["工程","職業安全及應急管理",/職業安全|緊急應變|occupational safety|emergency (?:management|operations)/iu],
+  ["航空、物流及旅遊","款待、旅遊及活動管理",/旅遊業管理|tourism management/iu],
   ["航空、物流及旅遊","航空及海運營運",/航空|飛行|機場|航運|airline|airport|aviation|piloting|maritime (?:services|operations)|shipping/iu],
   ["航空、物流及旅遊","款待、旅遊及活動管理",/酒店|旅遊|款待|盛事|會展|活動管理|餐飲管理|度假區|主題樂園|hospitality|hotel|tourism|event(?:s)? management|theme park/iu],
   ["航空、物流及旅遊","餐飲、廚藝及烘焙",/廚藝|包餅|烘焙|餐飲|烹飪|美食|culinary|bakery|baking|catering|food and beverage|gastronomy/iu],
@@ -64,11 +71,11 @@ const subjectRules = [
   ["教育及社會服務","社會工作及社區服務",/社會工作|社會服務|人本服務|福利|長者|social work|social services?|human services|elderly|community services|social welfare/iu],
   ["教育及社會服務","體育、運動及康樂",/體育|運動|康樂|體適能|sports?|physical educat|recreation|fitness|exercise/iu],
   ["人文、語言及社會科學","心理及輔導",/心理|輔導|諮商|psycholog|counsell?ing|behavioural science/iu],
-  ["人文、語言及社會科學","翻譯、語言及文學",/翻譯|語言|語文|文學|英語|中文|漢語|日語|韓語|linguist|translation|languages?|literature|bilin(?:gual|gualism)|\benglish\b|chinese studies in language/iu],
+  ["人文、語言及社會科學","翻譯、語言及文學",/翻譯|語言|語文|(?<!人)文學|英語|中文|漢語|日語|韓語|linguist|translation|languages?|literature|bilin(?:gual|gualism)|\benglish\b|chinese studies in language/iu],
   ["人文、語言及社會科學","政治、公共政策及國際研究",/政治|政策|公共行政|公共事務|全球研究|環球研究|國際關係|國際事務|外交|politic|policy|public affairs|public administration|global studies|international (?:relations|studies|affairs)|diplomacy/iu],
-  ["人文、語言及社會科學","歷史、哲學及文化研究",/歷史|哲學|文化|宗教|神學|基督教|中國研究|日本研究|區域研究|中華研究|history|philosoph|cultur|religio|theolog|christian|china studies|japanese studies|area studies/iu],
+  ["人文、語言及社會科學","歷史、哲學及文化研究",/歷史|哲學|文化|宗教|神學|基督教|中國研究|日本研究|區域研究|中華研究|history|philosoph|\bcultur|religio|theolog|christian|china studies|japanese studies|area studies/iu],
   ["人文、語言及社會科學","社會學、人類學及社會研究",/社會學|人類學|社會研究|社會科學|sociolog|anthropolog|social (?:scien|studies|research|analysis)/iu],
-  ["人文、語言及社會科學","人文及綜合文科",/人文社科|人文學|humanities|social and arts|associate of arts|bachelor of arts$/iu],
+  ["人文、語言及社會科學","人文及綜合文科",/人文社科|人文學|humanities|social and arts|associate of arts|bachelor of arts(?:$| elite programme| in global creative industries)/iu],
   ["理學及環境","環境、地理及保育",/環境|地理|地球|可持續|永續|保育|園藝|樹藝|生態|geograph|environment|earth science|sustainab|conservat|ecolog|horticultur|arboricultur/iu],
   ["理學及環境","生命科學及生物科技",/生命科學|生物科技|生物科學|生物學|biolog|bioscience|biotechnolog|life sci/iu],
   ["理學及環境","化學、物理及實驗科學",/化學|物理|檢測|化驗|實驗科學|\bchemistry|\bchemical (?:technology|science)|physics|testing.{0,20}certification|laborator/iu],
