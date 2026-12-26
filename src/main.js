@@ -3131,7 +3131,8 @@ document.addEventListener("click", event => {
         <p class="hint">按課程同報讀途徑分類，同一間院校可以同時有 UGC 資助同自資課程。實際學費同個人資助資格以所屬學年嘅官方公布為準。</p>
         <ul class="list">
           <li><strong>UGC 資助</strong>　由大學教育資助委員會撥款資助。<a href="https://www.jupas.edu.hk/tc/programmes-offered/by-funding-category/" target="_blank" rel="noopener noreferrer">聯招資助類別 ↗</a></li>
-          <li><strong>自資</strong>　包括有指定資助學額嘅自資課程。搜尋「SSSDP」可以搵到名錄中屬於指定專業／界別課程資助計劃嘅選項。</li>
+          <li><strong>SSSDP</strong>　「指定專業／界別課程資助計劃」下設有資助學額嘅自資課程。</li>
+          <li><strong>一般自資</strong>　名錄中其餘嘅自資課程，部分可申請其他學費資助。</li>
           <li><strong>其他公帑資助</strong>　包括職業訓練局全日制高級文憑同香港演藝學院學士課程。</li>
         </ul>
         <h3>課程名錄</h3>

@@ -2,7 +2,8 @@
 // can have both UGC-funded places and self-financing programmes.
 export const fundingTypes = {
   ugc:"UGC 資助",
-  self:"自資",
+  sssdp:"SSSDP",
+  self:"一般自資",
   public:"其他公帑資助",
   unknown:"待核實"
 };
@@ -14,12 +15,12 @@ const ugc = {
 };
 const self = {
   type:"self", label:fundingTypes.self,
-  keywords:"自資課程 self-financing self financing",
+  keywords:"一般自資課程 self-financing self financing",
   detail:"個別自資課程另設學費資助，申請資格以相關學年公布為準。"
 };
 const sssdp = {
-  ...self, label:"自資 · SSSDP",
-  keywords:self.keywords + " 指定專業／界別課程資助計劃",
+  type:"sssdp", label:fundingTypes.sssdp,
+  keywords:"SSSDP課程 指定專業／界別課程資助計劃",
   detail:"屬「指定專業／界別課程資助計劃」嘅自資課程。資助學額同資格以相關學年公布為準。"
 };
 const sssdpDiploma = {
