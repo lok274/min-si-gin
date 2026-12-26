@@ -1,3 +1,4 @@
+import { kinds, formats } from "./interview-review.js";
 import { catalogueRows, catalogueSearch } from "./course-library.js";
 import { inYear } from "./programmes.js";
 
@@ -48,17 +49,16 @@ const funding = new Map([
 ]);
 
 // These are the admissions entries, independent of the practice mode.
-export const interviewFilters = {
-  group:"設小組面試", required:"須面試", invited:"按甄選邀請面試", possible:"或有面試或測試",
-  exception:"個別情況安排面試", none:"名錄列明無面試，僅供模擬練習", unknown:"面試安排待核實"
-};
+export const interviewFilters = {...kinds,...formats};
 const interviews = new Map([
   ...Object.entries(interviewFilters).map(([key,label]) => [catalogueSearch(label),key]),
+  ["試演","audition"], ["試音","audition"], ["體能","physical"], ["體測","physical"],
+  ["資料有差異","conflict"], ["資料不一致","conflict"], ["免面試","none"],
   ["小組面試","group"], ["小組討論","group"], ["無面試","none"], ["不用面試","none"], ["毋須面試","none"],
   ["邀請面試","invited"], ["面試待核實","unknown"], ["group-interview","group"]
 ]);
 export function matchesInterview(row, value) {
-  return !value || row.interviewLabel === interviewFilters[value];
+  return !value || row.schedule.kind===value || row.schedule.tags.includes(value);
 }
 
 function parseTerms(text) {
@@ -85,7 +85,9 @@ function parseTerms(text) {
     }
     if (!word) continue;
     if (funding.has(word)) terms.push({funding:funding.get(word)});
+    else if (word === "首志願須面試") terms.push({label:word});
     else if (interviews.has(word)) terms.push({interview:interviews.get(word)});
+    else if (["不收新生","已合併","已更名"].includes(word)) terms.push({change:word});
     else if (word === "練習小組討論") terms.push({practice:"group"});
     else if (word === "醫科") terms.push({alias:"醫科",title:"內外全科"});
     else if (word === "社工") terms.push({alias:"社工",title:"社會工作"});
@@ -101,6 +103,10 @@ function parseTerms(text) {
 export function parseCatalogueQuery(value) {
   const years = new Set();
   const normalized = value.normalize("NFKC")
+    .replace(/收生異動|已停收|不收新生|停收|已合併|已更名/g, term => {
+      years.add("changes");
+      return term === "收生異動" ? " " : " " + (term === "已停收" || term === "停收" ? "不收新生" : term) + " ";
+    })
     .replace(/\bjs[ -]+(?=\d{4}\b)/gi,"JS")
     .replace(/\b(ugc|sssdp)(?=20\d{2}\b)/gi,"$1 ");
   const withoutYear = normalized.replace(
@@ -112,13 +118,15 @@ export function parseCatalogueQuery(value) {
       return " ";
     }).trim().replace(/\s+/g," ");
   const [year = ""] = years;
-  const unsupported = [...years].some(y => y !== "unknown" && !searchYears.includes(y));
+  const unsupported = [...years].some(y => y !== "unknown" && y !== "changes" && !searchYears.includes(y));
   return {year,years:[...years],unsupported,withoutYear,terms:parseTerms(catalogueSearch(withoutYear))};
 }
 
 export function matchesQuery(row, query) {
   if (query.unsupported || query.years.length > 1 || (query.year && !inYear(row,query.year))) return false;
   return query.terms.every(term => {
+    if (term.label) return row.schedule.label === term.label;
+    if (term.change) return row.intake?.label.includes(term.change) ?? false;
     if (term.school) return row.institution === term.school;
     if (term.funding) return row.fundingInfo.type === term.funding;
     if (term.interview) return matchesInterview(row,term.interview);

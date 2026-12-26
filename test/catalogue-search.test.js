@@ -23,7 +23,7 @@ test("school aliases match the actual institution and exclude its colleges", () 
     ["理大香港專上學院（HKCC）","HKCC","理大香港專上學院"],
     ["香港大學專業進修學院","HKU SPACE"]
   ]) {
-    const expected = catalogueRows.filter(row => !row.archived && row.institution === name);
+    const expected = catalogueRows.filter(row => inYear(row,"") && row.institution === name);
     assert.ok(expected.length,name);
     for (const query of [name,...aliases]) assert.deepEqual(results(query),expected,query);
   }
@@ -60,21 +60,21 @@ test("year text includes archived records and respects funding and unknown years
   assert.equal(results("2027/28 2026/27").length,0);
   assert.equal(results("2018/19").length,0);
   for (const [word,type] of [["教資會","ugc"],["一般自資","self"],["其他公帑資助","public"]]) {
-    assert.deepEqual(results(word),catalogueRows.filter(row => !row.archived && row.fundingInfo.type === type));
+    assert.deepEqual(results(word),catalogueRows.filter(row => inYear(row,"") && row.fundingInfo.type === type));
   }
 });
 
 test("interview filtering uses admissions labels exclusively, including unverified entries", () => {
-  assert.deepEqual(results("小組面試").map(row => row.code).sort(),["JS3648","JS8507"]);
+  assert.deepEqual(results("小組面試"),catalogueRows.filter(r=>inYear(r,"") && r.schedule.tags.includes("group")));
   assert.ok(results("無面試").some(row => row.code === "JS1012"));
   assert.equal(results("模擬小組").length,0);
   for (const [key,label] of Object.entries(interviewFilters)) {
-    const expected = catalogueRows.filter(row => !row.archived && row.interviewLabel === label);
+    const expected = catalogueRows.filter(row => inYear(row,"") && (row.schedule.kind === key || row.schedule.tags.includes(key)));
     assert.ok(expected.length,key);
     assert.deepEqual(results(label),expected,label);
     assert.ok(expected.every(row => matchesInterview(row,key)),key);
   }
-  assert.ok(catalogueRows.every(row => Object.values(interviewFilters).includes(row.interviewLabel)));
+  assert.ok(catalogueRows.every(row => row.intake ? row.interviewLabel===row.intake.label : Object.hasOwn(interviewFilters,row.schedule.kind)));
 });
 
 test("year changes retain the largest mutually compatible subset of all five filters", () => {

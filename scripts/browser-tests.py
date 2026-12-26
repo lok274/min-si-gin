@@ -100,7 +100,7 @@ def exercise(pw, address, width, code):
         count = loc('#catalog-count')
         funding = loc('#catalog-funding')
         if reduced:
-            expect(count).to_contain_text('1001')
+            expect(count).to_contain_text('974')
             for year, total in [('', 94), ('2026/27', 32), ('2027/28', 94)]:
                 loc('#catalog-year').select_option(year)
                 funding.select_option('sssdp')

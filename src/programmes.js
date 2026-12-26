@@ -82,7 +82,8 @@ export function assembleProgrammes(rows = snapshot, lists = annexes) {
 export const officialProgrammeRecords = assembleProgrammes();
 export const cohortLabel = row => row.year ? row.year + " 學年" : "學年待核實";
 export function inYear(row,year) {
-  if (!year) return !row.archived;
+  if (year === "changes") return Boolean(row.intake);
+  if (!year) return !row.archived && !row.intake;
   return year === "unknown" ? !row.year : row.year === year;
 }
 

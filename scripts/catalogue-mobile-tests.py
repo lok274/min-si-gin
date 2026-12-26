@@ -75,16 +75,16 @@ def exercise(browser, address, width):
     try:
         page.goto(address)
         for term, total in [('JS3648', 1), ('PolyU護理', 2), ('港大 社工', 1),
-                            ('中大醫科', 2), ('小組討論', 2)]:
+                            ('中大醫科', 2), ('小組討論', 42)]:
             query(term, total)
             expect(toggle).to_have_attribute('aria-expanded', 'false')
             expect(loc('#catalog-funding')).to_be_hidden()
         expect(card).to_contain_text('設小組面試')
         loc('[data-catalog-query=group-practice]').click()
-        expect(count).to_contain_text('共 1001 個')
+        expect(count).to_contain_text('共 974 個')
         expect(loc('#catalog-query-note')).to_contain_text('非院校安排')
         loc('[data-catalog-query=group-official]').click()
-        expect(count).to_contain_text('共 2 個')
+        expect(count).to_contain_text('共 42 個')
 
         query('JS3648', 1)
         toggle.click()
@@ -143,9 +143,9 @@ def exercise(browser, address, width):
         expect(card.locator('[data-library]')).to_be_focused()
 
         search.fill('HDNMF1')
-        expect(card).to_contain_text('面試安排待核實')
+        expect(card).to_contain_text('無面試')
         card.locator('[data-library]').click()
-        expect(loc('dialog .admission-card')).to_contain_text('請向院校核實')
+        expect(loc('dialog .admission-card')).to_contain_text('毋須面試')
         loc('dialog [data-admissions]').click()
         expect(loc('dialog .admission-card')).to_contain_text('最低科目要求待核實')
         key('Escape')

@@ -32,13 +32,17 @@ test("informal subject names match actual programme names and respect exclusions
 
 test("group discussion search distinguishes official interview information from optional practice", () => {
   for (const text of ["小組討論","小組面試","group discussion","group interview"]) {
-    assert.deepEqual(codes(text),["JS3648","JS8507"]);
+    const matches=rows(text);
+    assert.equal(matches.length,42);
+    assert.ok(matches.every(row => row.schedule.tags.includes("group")));
+    for (const code of ["JS3648","JS8507","JS8003","JS1005"]) assert.ok(matches.some(row=>row.code===code));
   }
   const practice = groupSearch("中大小組討論 2027/28",true);
   assert.deepEqual(rows(practice),rows("中大 2027/28"));
   assert.deepEqual(rows(groupSearch(practice,false)),[]);
-  assert.deepEqual(rows("練習小組討論"),catalogueRows.filter(row=>!row.archived));
+  assert.deepEqual(rows("練習小組討論"),catalogueRows.filter(row=>inYear(row,"")));
   assert.deepEqual(rows("練習小組討論 面試待核實"),rows("面試待核實"));
   assert.deepEqual(rows("無面試 小組討論"),[]);
-  assert.deepEqual(rows("PolyU小組討論"),rows("JS3648"));
+  assert.deepEqual(rows("PolyU小組討論"),rows("小組討論").filter(r=>r.institution==="香港理工大學"));
+  assert.ok(codes("PolyU小組討論").includes("JS3648"));
 });

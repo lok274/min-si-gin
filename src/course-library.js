@@ -1,5 +1,7 @@
+import { applyIntakeChanges } from "./intake-changes.js";
+import { interviewReview } from "./interview-review.js";
 import { admissionReview } from "./admission-review.js";
-import { officialProgrammeRecords, interviewStatus } from './programmes.js';
+import { officialProgrammeRecords } from './programmes.js';
 import { catalogueSubject } from './catalogue-subjects.js';
 import { catalogueFunding } from './catalogue-funding.js';
 import { studyField } from './study-fields.js';
@@ -1231,6 +1233,7 @@ for (const record of officialProgrammeRecords) {
   ];
   if (oldIndex !== undefined) {
     admissionExamples[oldIndex].year = record.year;
+    admissionExamples[oldIndex].interview = record.interview;
     admissionExamples[oldIndex].fundingInfo = fundingInfo;
     admissionExamples[oldIndex].englishTitle = record.englishTitle;
     if (record.modules?.length) courseLibrary[oldIndex].modules = record.modules;
@@ -1432,7 +1435,14 @@ const closingQuestion = bankQuestion(
   ]
 );
 
+applyIntakeChanges(admissionExamples);
 const catalogueRows = admissionExamples.map((course,index) => {
+  const schedule = interviewReview(course,courseLibrary[index].interview);
+  course.schedule = schedule;
+  course.interview = courseLibrary[index].interview = schedule.note;
+  for (const source of schedule.sources) {
+    if (!course.sources.some(([,url]) => url===source[1])) course.sources.push(source);
+  }
   const {subject:broadSubject,level} = courseClassification[index];
   const {area,subject} = catalogueSubject(course,broadSubject);
   const extraCodes = (course.otherRoutes || []).map(([code]) => code);
@@ -1440,7 +1450,7 @@ const catalogueRows = admissionExamples.map((course,index) => {
     course.title,course.englishTitle,course.code,course.institution,broadSubject,
     course.tab,area,subject,level,course.route,course.fundingInfo.label,course.fundingInfo.keywords,course.year,...(course.aliases || []),...extraCodes,
   ].join(" "));
-  return {...course,level,area,subject,index,searchText,interviewLabel:interviewStatus(courseLibrary[index].interview)};
+  return {...course,level,area,subject,index,searchText,interviewLabel:schedule.label};
 });
 
 function catalogueSearch(value) {

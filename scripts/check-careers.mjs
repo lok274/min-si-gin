@@ -60,7 +60,8 @@ for (const {index} of catalogueRows) {
     }
   }
 }
-const latest=catalogueRows.filter(r=>!r.archived);
-console.log(JSON.stringify({rows:catalogueRows.length,latest:latest.length,fields:fields.size,
-  occupations:jobs.size,currentOccupations:occupationIndex(latest).length,
+const nonArchived=catalogueRows.filter(r=>!r.archived);
+const visible=nonArchived.filter(r=>!r.intake);
+console.log(JSON.stringify({rows:catalogueRows.length,nonArchived:nonArchived.length,defaultVisible:visible.length,fields:fields.size,
+  occupations:jobs.size,currentOccupations:occupationIndex(visible).length,
   checkQualifications:[...jobs.values()].filter(Boolean).length,sourceUrls:links.size,drills}));

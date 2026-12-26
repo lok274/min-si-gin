@@ -1,3 +1,4 @@
+import { scheduleCaption } from "./interview-review.js";
 import { catalogueRows } from "./course-library.js";
 import { cohortLabel } from "./programmes.js";
 import { profileFor, occupationIndex, matchRoles, careerLesson, englishTitle } from "./career-directory.js";
@@ -89,7 +90,7 @@ export function comparisonView(list) {
       const row=catalogueRows[index], p=profileFor(index);
       return `<article><div class="path-line"><strong>課程 ${i===0?"A":"B"}</strong><button class="path-text" data-career-remove="${index}" aria-label="移除${esc(row.title)}">移除</button></div>
         ${summary(row)}
-        <p class="path-meta">${esc(row.fundingInfo.label)} · ${esc(row.interviewLabel)}</p>
+        <p class="path-meta">${esc(row.fundingInfo.label)} · ${esc(scheduleCaption(row.schedule))}</p>
         <h4>職業方向</h4>
         ${p.roles.map(role=>`<div class="compare-role">${roleTitle(role)}<p>${esc(role.task)}</p></div>`).join("")}
         <h4>升學與入職</h4><p>${esc(p.pathway)}</p>

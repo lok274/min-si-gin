@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 CASES = [
     ("browser", "320"), ("browser", "390"), ("browser", "1366"),
     ("retry", "320"), ("retry", "1366"), ("search-voice",), ("training",),
-    ("catalogue-mobile",), ("timer",), ("classroom",), ("career",),
+    ("catalogue-mobile",), ("interview",), ("timer",), ("classroom",), ("career",),
 ]
 
 

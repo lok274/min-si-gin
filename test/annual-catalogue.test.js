@@ -22,7 +22,10 @@ test("original sources, conditional transfers and earlier self-financed versions
   const merged = latest.filter(row=>row.fundingNote?.includes("只計一次"));
   assert.equal(merged.length,7);
   assert.ok(merged.every(row=>row.extraLinks.length && row.sources.length>=3));
-  assert.equal(latest.length,snapshot.length-merged.length);
+  const changes=byYear("changes");
+  assert.equal(changes.length,27);
+  assert.equal(latest.length+changes.length,snapshot.length-merged.length);
+  assert.ok(changes.every(r=>!r.archived && !latest.includes(r)));
   const prior = catalogueRows.filter(r=>r.series && r.archived && r.fundingInfo.type==="self");
   assert.equal(prior.length,3);
   for (const item of prior) {
@@ -48,7 +51,8 @@ test("the student view preserves dates, undated states, interview notices and di
   for(const year of years) {
     assert.equal(byYear(year).length,officialProgrammeRecords.filter(row=>inYear(row,year)).length);
   }
-  assert.equal(latest.filter(row=>row.interviewLabel.includes("無面試")).length,108);
+  assert.equal(latest.filter(row=>row.interviewLabel.includes("無面試")).length,109);
+  assert.equal(latest.filter(row=>row.route.includes("JUPAS") && row.schedule.kind==="none").length,107);
   assert.match(latest.find(r=>r.code==="JS1012").interviewLabel,/僅供模擬/);
   assert.equal(byYear("unknown").filter(r=>["8C111-PSY","8C108-BM"].includes(r.code)).length,2);
 });
@@ -74,7 +78,9 @@ test("the 39 priority rows distinguish current entry requirements from unconfirm
     assert.ok(row.review.sources.every(([,url])=>row.sources.some(([,v])=>v===url)));
     if (!row.review.requirements) {
       assert.equal(row.requirements.length,0);
-      assert.equal(row.interviewLabel,"面試安排待核實");
+      const expected=row.code==="HDNMF1" ? "none" :
+        row.institution.includes("保良局") ? "possible" : "unknown";
+      assert.equal(row.schedule.kind,expected);
     }
   }
   assert.equal(selected.filter(r=>r.interviewLabel==="須面試").length,6);

@@ -71,6 +71,9 @@ export function admissionReview(row) {
     return {reviewed,scope:"課程頁參考，適用學年待核實",sources,
       note:"資助年份並不確認入學條件。現有課程頁列 DSE 五科第 2 級，包括中英文，公民科達標可計。"+extra+"書院或邀請申請人面試或筆試，個別課程安排待核實。"};
   }
+  if(institution==="香港都會大學" && name==="精神科護理學" && row.code==="HDNMF1")
+    return {reviewed,scope:"2027/28 都大護理學直接申請",sources:[["都大護理學高級文憑","https://admissions.hkmu.edu.hk/sd-nhs/"]],
+      note:"此途徑毋須面試。請核對個別科目、健康及其他入學要求。"};
   if(institution==="香港都會大學" && mu.includes(name))
     return {reviewed,scope:"僅核對資助學年",sources:[["都大 2027/28 副學位資助名單","https://admissions.hkmu.edu.hk/tc/ug/student-finance/government-subsidies/"]],
       note:"學額資料只確認資助年度。入學要求及是否面試仍待院校確認。"};

@@ -20,7 +20,7 @@ function picker(key,label,choices,initial) {
     `<option value="${esc(id)}" ${id===initial?"selected":""}>${esc(text)}</option>`).join("")}</select></label>`;
 }
 function courseCaption(row) {
-  return [row.institution,row.code,row.title,cohortLabel(row)].filter(Boolean).map(esc).join(" · ");
+  return [row.institution,row.code,row.title,cohortLabel(row),row.interviewLabel,row.intake ? "只供歷史課程練習" : ""].filter(Boolean).map(esc).join(" · ");
 }
 function summary({short:{topic,settings}}) {
   const {round,set,lang,seconds} = settings;
