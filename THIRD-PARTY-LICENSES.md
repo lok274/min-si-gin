@@ -2,6 +2,8 @@
 
 The app bundles dependencies which contain the following licenses:
 
+## qrcode-generator - 2.0.4 (MIT)
+
 ## three - 0.188.0 (MIT)
 
 The MIT License
