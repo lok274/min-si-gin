@@ -1149,16 +1149,16 @@ const extendedCourses = [
   }
 ];
 
+const interviewSlots = [
+  {block:"A",room:"305",checkIn:"09:45",start:"10:00"},
+  {block:"B",room:"204",checkIn:"10:15",start:"10:30"},
+  {block:"C",room:"302",checkIn:"14:15",start:"14:30"},
+];
+
 function mockProgramme(item,index) {
-  const location = [
-    ["教學樓 A 座 305 室","A 座 305 室","上午 9 時 45 分","上午 10 時"],
-    ["教學樓 B 座 204 室","B 座 204 室","上午 10 時 15 分","上午 10 時 30 分"],
-    ["教學樓 C 座 302 室","C 座 302 室","下午 2 時 15 分","下午 2 時 30 分"]
-  ][index % 3];
-  const [room,shortRoom,time,slot] = location;
   return {
-    title:item.admission.title, school:"升學練習中心", color:item.color, focus:item.focus,
-    room, shortRoom, time, slot, docs:["面試通知","學生證","最近一期成績表"],
+    title:item.admission.title, color:item.color, focus:item.focus,
+    slot:interviewSlots[index % interviewSlots.length], schoolDocument:"latest school report",
     info:item.subjects.join("。") + "。"
   };
 }
@@ -1555,21 +1555,18 @@ const screens = [
 
 const programs = [
   {
-    title: "護理學學士", school: "啟澄大學", color: "#77946e",
-    focus: "聆聽與照顧他人", room: "教學樓 A 座 305 室", shortRoom: "A 座 305 室", time: "上午 9 時 45 分", slot: "上午 10 時",
-    docs: ["面試通知", "學生證", "學生學習概覽"],
+    title: "護理學學士", color: "#77946e",
+    focus: "聆聽與照顧他人", slot:interviewSlots[0], schoolDocument:"Student Learning Profile",
     info: "課程涵蓋健康評估、溝通及護理專業。在模擬病房分組練習向病人解釋護理步驟，並在督導下參與實務學習。"
   },
   {
-    title: "商業管理副學士", school: "海嶼專上學院", color: "#be9e54",
-    focus: "團隊協作與取捨", room: "教學樓 B 座 204 室", shortRoom: "B 座 204 室", time: "上午 10 時 15 分", slot: "上午 10 時 30 分",
-    docs: ["面試通知", "學生證", "最近一期成績表"],
+    title: "商業管理副學士", color: "#be9e54",
+    focus: "團隊協作與取捨", slot:interviewSlots[1], schoolDocument:"latest school report",
     info: "課程涵蓋市場推廣、會計及管理基礎。學生會為校園活動擬定預算、分工和宣傳方案，再以小組提案展示成果。"
   },
   {
-    title: "應用資訊科技高級文憑", school: "海嶼專上學院", color: "#739399",
-    focus: "實務解難與使用者需要", room: "教學樓 C 座 302 室", shortRoom: "C 座 302 室", time: "下午 2 時 15 分", slot: "下午 2 時 30 分",
-    docs: ["面試通知", "學生證", "最近一期成績表"],
+    title: "應用資訊科技高級文憑", color: "#739399",
+    focus: "實務解難與使用者需要", slot:interviewSlots[2], schoolDocument:"latest school report",
     info: "課程涵蓋網頁設計、程式設計及使用者測試。學生會組隊為校園活動製作報名網頁，收集意見後改良流程。"
   },
   ...extendedCourses.map(mockProgramme),
@@ -2167,26 +2164,56 @@ function home() {
   </section>`;
 }
 function noticeBody() {
-  const p = programme();
-  return `<div class="message-head"><span class="avatar" aria-hidden="true">院</span>
-    <div><strong>${p.school}招生處</strong><p>${p.title} · 虛構報到演練</p></div></div>
-    <p>申請人你好，感謝你遞交申請。現邀請你出席個人面試，由課程老師了解你的報讀動機及學習經歷。請按下列時間到面試室外的接待處報到，然後等候叫號。</p>
-    <dl class="data"><dt>報到時間</dt><dd>7 月 15 日 · ${p.time}</dd><dt>面試時間</dt><dd>7 月 15 日 · ${p.slot}</dd><dt>報到地點</dt><dd>${p.room}外接待處</dd>
-    <dt>練習語言</dt><dd>${languages[state.lang]} · ${state.lang === "mixed" ? "模擬設定" : "按課程列明嘅授課語言"}</dd><dt>所需文件</dt><dd>${p.docs.join("、")}</dd></dl><p>如未能依時到達或需調整面試安排，請盡早通知本次面試的招生處。</p>`;
+  const {slot,schoolDocument} = programme();
+  const {englishTitle,code} = officialCourse();
+  const interviewLanguage = {mixed:"Cantonese and English",yue:"Cantonese",en:"English",cmn:"Putonghua"};
+  return `<article class="interview-email" lang="en-HK">
+    <header class="email-header">
+      <p class="email-simulation">Simulated email</p>
+      <h2>Invitation to an Admissions Interview${code ? " · " + escapeHTML(code) : ""}</h2>
+      <dl class="email-details email-metadata">
+        <dt>From</dt><dd>Admissions Office <span class="email-address">&lt;admissions@campus.example&gt;</span></dd>
+        <dt>To</dt><dd>Applicant</dd>
+        <dt>Sent</dt><dd><time datetime="07-08">8 July</time></dd>
+      </dl>
+    </header>
+    <p>Dear Applicant,</p>
+    <p>Thank you for your application. We are pleased to invite you to an interview for the programme below.</p>
+    <h3>Interview arrangements</h3>
+    <dl class="email-details">
+      <dt>Programme</dt><dd>${escapeHTML(englishTitle)}</dd>
+      <dt>Date</dt><dd><time datetime="07-15">15 July</time></dd>
+      <dt>Check-in time</dt><dd><time datetime="${slot.checkIn}">${slot.checkIn}</time> (Hong Kong time)</dd>
+      <dt>Interview time</dt><dd><time datetime="${slot.start}">${slot.start}</time> (Hong Kong time)</dd>
+      <dt>Venue</dt><dd>Reception desk outside Room ${slot.room}, Block ${slot.block}, Teaching Building</dd>
+      <dt>Interview language</dt><dd>${interviewLanguage[state.lang]}</dd>
+    </dl>
+    <p>Please report to the reception desk by the check-in time above and wait for your number to be called.</p>
+    <h3>Documents to bring</h3>
+    <ul class="list">
+      <li>A copy of this invitation, either printed or on your phone</li>
+      <li>Your student ID card</li>
+      <li>Your ${schoolDocument}</li>
+    </ul>
+    <p>If you are unable to attend at the scheduled time, please inform the Admissions Office as soon as possible.</p>
+    <p>Kind regards,<br>Admissions Office</p>
+  </article>`;
 }
 function notice() {
   return `${title("面試通知","你收到一封電郵")}
   ${sceneStage("study",{className:"campus-strip"})}
-  <article class="panel">${noticeBody()}<p class="note">報到時可以直接出示模擬文件。</p></article>
+  <div class="panel">${noticeBody()}<p class="note prep-note">報到時可以直接出示模擬文件。</p></div>
   <div class="actions">${stepButton(0,"← 返回","back")}${stepButton(4,"前往報到 →")}</div>`;
 }
+function interviewRoomLabel({block,room}) { return `${block} 座 ${room} 室`; }
 function checkIn() {
-  const rooms = ["A 座 305 室", "B 座 204 室", "C 座 302 室"];
-  const correct = state.venue === programme().shortRoom;
+  const slot = programme().slot;
+  const correct = state.venue === interviewRoomLabel(slot);
   let heading = "你到達接待處";
   let speaker = "接待職員";
   let line = "你好，你嚟邊一間房面試？可以睇返通知。";
-  let controls = rooms.map(room => `<button class="choice" data-venue="${room}" aria-pressed="${state.venue === room}">${room}</button>`).join("");
+  let controls = interviewSlots.map(interviewRoomLabel).map(room =>
+    `<button class="choice" data-venue="${room}" aria-pressed="${state.venue === room}">${room}</button>`).join("");
   if (state.venue && !correct) line = "呢間房係另一個面試。麻煩再睇一睇通知上嘅樓座同房號。";
   if (correct) {
     line = "係呢度。麻煩出示面試通知同通知要求嘅文件。";
@@ -2195,7 +2222,7 @@ function checkIn() {
   if (state.arrival === "waiting") {
     heading = "在面試室外等候";
     line = "已經幫你報到。你係 A017，坐低等叫號就得。";
-    controls = `<div class="note">面試場次　${programme().slot} · A017</div>
+    controls = `<div class="note">面試場次　<time datetime="${slot.start}">${slot.start}</time> · A017</div>
       <button class="quiet" data-action="called">等到職員叫號 →</button>`;
   }
   if (state.arrival === "invited") {
