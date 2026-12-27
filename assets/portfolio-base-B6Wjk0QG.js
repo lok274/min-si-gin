@@ -1,0 +1,1 @@
+var e=`min-si-gin.portfolio.v1`,t=()=>({zh:``,en:``,math:``,csd:``,ext:``,extGrade:``,complete:!1,electives:[[``,``],[``,``],[``,``]]}),n=()=>({job:``,interests:``,experiences:``,next:``,targets:[],goals:t()});export{n,e as r,t};
