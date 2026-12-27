@@ -1,3 +1,5 @@
+import "./progress.css";
+import {progressReport,onProgressReport} from "./progress-data.js";
 import { planner } from "./planner.js";
 import { calendarView, escapeHTML, interviewPanel } from "./interview-view.js";
 import { downloadReminder } from "./interview-calendar.js";
@@ -59,7 +61,8 @@ const microphone = createMicrophone({
 const drafts = new Map();
 const entryParams = new URLSearchParams(location.search);
 const invitation = readLesson(entryParams);
-const sharedEntrance = entryParams.get("shared")==="1" || entryParams.has("lesson");
+const schoolEntry=location.hash.startsWith("#school=");
+const sharedEntrance = schoolEntry || entryParams.get("shared")==="1" || entryParams.has("lesson");
 let notes;
 let sharedDevice = sharedEntrance;
 const planning=planner({dialog,shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
@@ -894,9 +897,9 @@ function expireRecentUndo() {
   if (undoWasFocused) screen.focus({preventScroll:true});
 }
 function privacyHint() {
-  if (sharedEntrance) return "學校共用入口已啟用。重新整理後仍不會讀取或寫入最近課程和抽題紀錄。";
-  return sharedDevice ? "本分頁暫停讀寫最近課程及抽題紀錄。重載後模式會重設。"
-    : "預設只記住最近課程及抽題編號。可在「我的清單」另選儲存升學進度。";
+  if (sharedEntrance) return "學校共用入口已啟用。重新整理後仍不會讀寫私人清單、生涯檔案、最近課程和抽題紀錄。";
+  return sharedDevice ? "本分頁暫停讀寫最近課程、抽題紀錄及私人檔案。重載後模式會重設。"
+    : "預設只記住最近課程及抽題編號。「我的清單」及「生涯檔案」可另選儲存。";
 }
 function clearDevice() {
   resetPaths();
@@ -913,8 +916,8 @@ function clearDevice() {
 function home() {
   return `<section class="hero">
   <div class="hero-copy"><p class="eyebrow">為香港中一至中六學生而設</p>
-  <h1>升學面試模擬器</h1>
-  <p class="sub">由初中選科到升學面試，一步步搵方向。</p>
+  <h1>選科、升學與面試</h1>
+  <p class="sub">選擇年級，或直接打開下方工具。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   ${planning.entry()}
   <div class="privacy-controls">
@@ -924,6 +927,7 @@ function home() {
   <p class="hint" id="privacy-hint">${privacyHint()}</p>
   ${sharedEntrance ? "" : '<a class="school-entry" href="?shared=1">學校共用入口 ↗</a>'}
   <section class="course-section" aria-label="揀課程開始">
+    <p class="plan-note" data-teacher-note hidden>先搜尋課程，在課程卡按「教師同題」，設定題目、語言和時間，再產生共用連結或 QR 碼。</p>
     ${choicesOfProgramme()}
     <div class="catalog-extras">
       <button class="back small" data-action="catalog-scope">名錄覆蓋及來源</button>
@@ -1449,6 +1453,7 @@ function shortReport() {
     ${feedbackCards(target,good,next,heading)}
     ${reportReview(entries,false)}
     ${topic==="motive"?motivationSelfReview(entries[0],false):""}
+    ${progressReport(state,entries,planning.progress)}
     ${observationForm(notes)}
     <div class="actions"><button class="back" data-step="0">清除本局，返回選課</button>
     ${classroom?'<button class="cta" data-step="9">下一位同學 →</button>':`<button class="cta" data-quick="${state.course}">揀另一項短練</button>`}</div>`;
@@ -1473,6 +1478,7 @@ function showReport() {
   ${sample ? "" : retryPicker(target)}
   ${sample ? "" : comparisonPanels()}
   ${sample ? "" : competencyReview(entries,questionLabel,competencyChecks,audioPlayer)}
+  ${sample ? "" : progressReport(state,entries,planning.progress)}
   ${motive ? motivationSelfReview(motive,sample) : ""}
   <div class="report-actions" id="report-actions">${reportActions()}</div>
   ${reportReview(entries,sample)}`;
@@ -1759,7 +1765,8 @@ document.addEventListener("click", event => {
   const data = target.dataset;
   if (data.skipTransition !== undefined) return sceneView.skip();
   if (screenMotion) return;
-  if (data.planner || data.bookmark!==undefined || data.planBack!==undefined) return planning.action(data);
+  if (data.progressReport!==undefined&&state.page===6)return onProgressReport(target,state,reportEntries(false),planning.progress);
+  if (data.planner || data.bookmark!==undefined || data.planBack!==undefined || data.prevTool!==undefined || data.audience || data.entryAction || data.savedAlert!==undefined) return planning.action(data);
   if (Object.keys(data).some(key=>key.startsWith("career") || key==="job")) return careerAction(target);
   if (data.interviewCalendar!==undefined) {
     openDialog("面試日程及限期",calendarView(catalogueRows),true);
@@ -1870,7 +1877,7 @@ document.addEventListener("click", event => {
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "clear-device":
-      return openDialog("清除本機練習及升學紀錄？", `<p>將清除本瀏覽器內所有面試見最近課程和抽題紀錄，以及升學清單、申請進度和本分頁的成績配對。清除後無法撤銷。</p>
+      return openDialog("清除本機練習及升學紀錄？", `<p>將清除本瀏覽器內所有面試見最近課程和抽題紀錄，以及升學清單、申請進度、已存生涯檔案、本分頁的成績配對及訓練紀錄。清除後無法撤銷。</p>
         <div class="actions"><button data-action="close" class="quiet">取消</button>
         <button class="cta" data-action="confirm-clear-device">確認清除</button></div>`);
     case "confirm-clear-device":
@@ -2171,3 +2178,4 @@ window.addEventListener("beforeunload",event=>{
   event.returnValue=true;
 });
 go(entryParams.has("lesson") ? 9 : 0);
+if(schoolEntry&&!entryParams.has("lesson"))planning.action({planner:"junior"});

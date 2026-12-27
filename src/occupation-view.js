@@ -1,3 +1,6 @@
+import {hoursFor,timeQuestion} from "./occupation-hours.js";
+import {careerRoute} from "./route-guide.js";
+import "./route-steps.css";
 import { profileFor } from "./career-directory.js";
 import { payReview, jobSearch } from "./occupation-pay.js";
 import { directoryFor, findOccupations, occupationDetails } from "./occupation.js";
@@ -22,7 +25,58 @@ function payPanel(pay,title) {
     <p>${link(["勞工處 · 查閱職位空缺",jobSearch])}</p></section>`;
 }
 const courseName=row=>[row.code,row.title,row.institution,row.year||"學年待核實"].filter(Boolean).join(" · ");
-function details(d,row,courses,saved) {
+function routeDetails(d,row,route){
+  const {choices,activity,reference,related,fromField}=route;
+  const [nameA,nameB]=choices.map(esc);
+  const label=esc(row.code||row.title);
+  return `<section class="plan-card route-steps" data-occ-route>
+    <h4>想做${esc(d.role.title)}，現在可以怎樣準備？</h4>
+    <p>${label} · ${esc(row.year||"學年待核實")} · ${esc(row.route)}</p>
+    <section>
+      <h5><span>1</span>核對課程的入學要求</h5>
+      <p>${esc(row.schedule.label)}。詳情及其他條件請參閱當屆院校通告。</p>
+      ${row.review?`<p class="hint">${esc(row.review.scope)} · ${esc(row.review.reviewed)} 核對</p>`:""}
+      ${row.requirements.length?`<details><summary>查看名錄列出的科目和等級</summary>
+        <ul>${row.requirements.map(([subject,level])=>`<li>${esc(subject)}　${esc(level)}</li>`).join("")}</ul>
+        <p>其他計分、語文及附加要求須另行查明。</p></details>`:
+        `<p>暫無足夠資料列出這個學年的科目等級。請核對院校公布，不能據此判斷資格。</p>`}
+      <div class="plan-row"><button type="button" class="outline small" data-occ-dse>以預計成績查看 DSE 配對</button>
+        <button type="button" class="back small" data-occ-updates>核對招生及面試資料</button></div>
+    </section>
+    <section>
+      <h5><span>2</span>倒推高中選科</h5>
+      <div class="route-basis" data-occ-requirement>${reference?
+        `<b>${label} · ${esc(row.year)} 選修條件</b><p>${esc(reference.requirement)}</p>
+        ${link(["聯招原文",reference.url])}<p>這是現有例子，升讀中六時請查閱報考學年的要求。</p>`:
+        `這個課程暫無可自動對照的聯招選科條件。請查閱上方「課程及面試」的院校資料，勿套用其他課程的規定。`}
+      </div>
+      <p>想體驗這個工作領域的學習方式，可以先了解<b>${nameA}</b>和<b>${nameB}</b>。這兩科只供探索，不代表入學或入職要求。</p>
+      <button type="button" class="outline small" data-occ-junior>${reference?`用 ${label} 比較兩個選科組合`:"了解初中選科"}</button>
+    </section>
+    <section>
+      <h5><span>3</span>初中先試一個小任務</h5>
+      <p data-occ-activity>${esc(activity)}</p>
+      <p>記下一個你喜歡的步驟和一項困難，再想想自己是否願意繼續練習。</p>
+    </section>
+    <section><h5>${fromField?"同一工作領域":"同一課程"}還有哪些職業？</h5>
+      <div class="plan-row">${related.map(t=>`<button type="button" class="back small" data-occ-related="${esc(t)}">${esc(t)} →</button>`).join("")}</div>
+      <small>切換後會顯示所選職業的相關課程，入行資格須分別核對。</small>
+    </section>
+  </section>`;
+}
+
+function workingHours(title,field){
+  const ref=hoursFor(title);
+  const example=ref?[ref.hours?"每週約 "+ref.hours+" 小時":"",ref.pattern].filter(Boolean).join("，"):"";
+  return `<div data-occ-hours>
+    <p><strong>工作時間</strong>　${ref?`以「${esc(ref.title)}」為例，${esc(example)}。`:
+      "未有可直接對照的工時資料。請找兩份同類招聘公告，比較每週時數和當值安排。"}</p>
+    ${ref?`<p class="hint">${link(["教育局職業例子",ref.source])} · 2026 年 12 月 26 日查閱。不同崗位可有差異，以僱主列明的條件為準。</p>`:""}
+    <p class="hint">問問從業員　${esc(timeQuestion(field))}</p>
+  </div>`;
+}
+
+function details(d,row,courses,saved,route) {
   const {role,english,field,position,profile,pay}=d;
   return `<article class="plan-list" data-occ-detail="${row.index}">
     <section class="plan-card">
@@ -32,7 +86,12 @@ function details(d,row,courses,saved) {
       <p><strong>日常工作例子</strong>　${esc(role.task)}</p>
       <p><strong>工作環境</strong>　${esc(field.setting)}</p>
       <p><strong>適合的特質</strong>　${esc(field.traits)}</p>
-      <button type="button" class="outline small" data-occ-match>用這個職業配對課程</button>
+      ${workingHours(role.title,field.name)}
+      <div class="plan-row">
+        <button type="button" class="cta small" data-occ-goal>設為生涯目標</button>
+        <button type="button" class="outline small" data-occ-match>用這個職業配對課程</button>
+        <button type="button" class="path-text" data-occ-steps>由職業倒推選科 ↓</button>
+      </div>
     </section>
     <section class="plan-card">
       <h4>由課程探索入行方向</h4>
@@ -54,6 +113,7 @@ function details(d,row,courses,saved) {
         <p class="plan-note">部分連結涵蓋整個行業或專業方向。請另核對最新招聘條件及認可課程。</p>
       </details>
     </section>
+    ${routeDetails(d,row,route)}
     ${payPanel(pay,role.title)}
     <section class="plan-card">
       <h4>試做一次，再練報讀動機</h4>
@@ -97,13 +157,39 @@ export function renderOccupation(root,ctx){
   const body=find("[data-occ-body]");
   const draw=(focus="")=>{
     const courses=directory.roles.get(title);
-    if(!courses?.length){body.textContent="試試英文別稱或刪去部分關鍵字。";return;}
+    if(!courses?.length){
+      ctx.state.occupation={query:search.value,paid:paid.checked};
+      ctx.replaceOrigin(null);
+      body.textContent="試試英文別稱或刪去部分關鍵字。";
+      return;
+    }
     const row=courses.find(r=>r.index===index) || courses[0];
     const info=occupationDetails(row,title);
     if(!info){body.textContent="這項職業的詳細資料仍待整理。";return;}
     index=row.index;
-    ctx.state.occupation={title,index};
-    body.innerHTML=details(info,row,courses,ctx.isSaved(index));
+    ctx.state.occupation={title,index,query:search.value,paid:paid.checked};
+    ctx.replaceOrigin(index,title);
+    const route=careerRoute(directory,row,title);
+    body.innerHTML=details(info,row,courses,ctx.isSaved(index),route);
+    find("[data-occ-steps]").onclick=()=>{
+      const panel=find("[data-occ-route]");
+      panel.tabIndex=-1;
+      panel.focus({preventScroll:true});
+      panel.scrollIntoView({block:"start"});
+    };
+    find("[data-occ-junior]").onclick=()=>ctx.openJunior(route.reference?row.code:"");
+    find("[data-occ-dse]").onclick=()=>ctx.openDse(index);
+    find("[data-occ-updates]").onclick=()=>ctx.openUpdates(index);
+    find("[data-occ-goal]").onclick=()=>ctx.setJob(title);
+    for(const button of body.querySelectorAll("[data-occ-related]")){
+      button.onclick=()=>{
+        search.value="";paid.checked=false;
+        title=button.dataset.occRelated;
+        filter();
+        roles.focus({preventScroll:true});
+        roles.scrollIntoView({block:"center"});
+      };
+    }
     find("#occupation-course").onchange=e=>{index=Number(e.target.value);draw("#occupation-course");};
     find("[data-occ-course]").onclick=()=>ctx.openCourse(index);
     find("[data-occ-path]").onclick=()=>ctx.openPath(index);
@@ -129,5 +215,12 @@ export function renderOccupation(root,ctx){
   paid.onchange=filter;
   roles.onchange=()=>{title=roles.value;filter();};
   find("[data-occ-reset]").onclick=()=>{search.value="";paid.checked=false;filter();search.focus();};
+  if(ctx.role&&!requested&&!directory.roles.has(ctx.role)){
+    search.value=ctx.role;
+    title=undefined;
+  }else if ((!requested&&!ctx.role)||(previous.index===index&&previous.title===title)){
+    search.value=previous.query||"";
+    paid.checked=Boolean(previous.paid);
+  }
   filter();
 }

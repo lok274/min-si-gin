@@ -1,10 +1,18 @@
+import {newProgress} from "./progress-data.js";
+import {audiences,entryGuide,suggestion,suggestAreas} from "./study-entry.js";
+import {newJunior} from "./junior-plan.js";
+import {savedAlerts} from "./updates-summary.js";
+import {portfolioKey,newProfile} from "./portfolio-base.js";
 import {createPlan,maxPlans,planKey} from "./plan-records.js";
 import {catalogueRows} from "./course-library.js";
 import {escapeHTML} from "./interview-view.js";
 import "./planner.css";
 
-const tabs={junior:"初中選科",list:"我的清單",dse:"DSE 配對",match:"課程探索",role:"職業探索",path:"升學路線"};
+const tabs={junior:"初中選科",match:"課程探索",role:"職業探索",dse:"DSE 配對",path:"升學路線",list:"我的清單",progress:"面試訓練",updates:"院校更新",portfolio:"生涯檔案"};
 const icons={
+  portfolio:"M4 4h5l2 3h9v13H4z M8 11h8 M8 15h5",
+  progress:"M3 4v16h18 M7 15l4-5 3 2 6-8 M15 4h5v5",
+  updates:"M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20h4 M12 3V1",
   junior:"M2 5c3-1 7-1 10 1 3-2 7-2 10-1v14c-3-1-7-1-10 1-3-2-7-2-10-1z M12 6v14",
   list:"M6 3h12v18l-6-4-6 4z M9 7h6",
   dse:"M4 4h16v16H4z M8 8h8 M8 13h1m3 0h1m3 0h1M8 17h1m3 0h1m3 0h1",
@@ -13,6 +21,9 @@ const icons={
   path:"M4 5h12a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h11M16 16l3 3-3 3"
 };
 const load={
+  progress:()=>import("./progress.js").then(m=>m.renderProgress),
+  portfolio:()=>import("./portfolio-view.js").then(m=>m.renderPortfolio),
+  updates:()=>import("./updates.js").then(m=>m.renderUpdates),
   junior:()=>import("./junior-view.js").then(m=>m.renderJunior),
   list:()=>import("./plan-list.js").then(m=>m.renderList),
   dse:()=>Promise.all([import("./dse-view.js"),import("./dse.css")]).then(([m])=>m.renderDse),
@@ -25,9 +36,43 @@ const eligible=new Set(rows.map(r=>r.index));
 const icon=k=>`<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[k]}"/></svg>`;
 export function planner({dialog,shared,openDialog,openCourse,search,start,handover}){
   let state={},store=createPlan(rows,{shared:shared()}),origin=null;
+  let audience="choose",trail=[];
   const chips=(active="")=>Object.entries(tabs).map(([key,title])=>
     `<button type="button" data-planner="${key}" ${active===key?'aria-current="page"':""}>${icon(key)}<span>${title}</span>${key==="list"?`<b data-count-plan>${store.records.size}</b>`:""}</button>`).join("");
-  const entry=()=>`<nav class="planner-nav planner-home" aria-label="升學規劃">${chips()}</nav>`;
+  const alertText=()=>{
+    const n=savedAlerts(rows,store);
+    return n?"收藏待看 "+n+" 項，前往院校更新 →":"";
+  };
+  const entry=()=>`<div data-planner-home>${entryGuide(audience)}
+    <nav class="planner-nav planner-home" aria-label="升學規劃">${chips()}</nav>
+    <button class="path-text saved-alert" type="button" data-saved-alert>${alertText()}</button></div>`;
+  function selectAudience(id){
+    if(!Object.hasOwn(audiences,id))return;
+    audience=id;
+    const note=document.querySelector("[data-teacher-note]");
+    if(note&&id!=="teacher")note.hidden=true;
+    for(const b of document.querySelectorAll("[data-audience]"))b.setAttribute("aria-pressed",String(b.dataset.audience===id));
+    const panel=document.querySelector("[data-suggestion]");
+    if(panel)panel.innerHTML=suggestion(id);
+  }
+  function enter(id){
+    if(id==="catalogue"||id==="teacher"){
+      const search=document.querySelector("#catalog-search");
+      if(!search)return;
+      search.focus({preventScroll:true});
+      search.closest(".course-section").scrollIntoView({block:"start"});
+      const text=document.querySelector("[data-teacher-note]");
+      if(text)text.hidden=id!=="teacher";
+      return;
+    }
+    if(id==="junior"||id==="school"){
+      const current=state.junior??=newJunior();
+      if(id==="school"){current.step="school";}
+      else {current.step="intro";current.grade=audience==="choose"?3:Math.min(current.grade,2);}
+      return show("junior");
+    }
+    return show(id);
+  }
   const label=i=>store.records.has(i)?"查看清單":"＋ 加入清單";
   function tools(index){
     if(!eligible.has(index))return "";
@@ -38,6 +83,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     </div>`;
   }
   function refresh(){
+    document.querySelectorAll("[data-saved-alert]").forEach(b=>b.textContent=alertText());
     document.querySelectorAll("[data-count-plan]").forEach(b=>b.textContent=store.records.size);
     document.querySelectorAll("[data-bookmark]").forEach(b=>b.textContent=label(Number(b.dataset.bookmark)));
   }
@@ -51,19 +97,35 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     return true;
   }
   function reset(){
-    state={};origin=null;store=createPlan(rows,{shared:shared()});refresh();
+    state={};origin=null;trail=[];selectAudience("choose");store=createPlan(rows,{shared:shared()});refresh();
   }
-  async function show(tab,index=null,role=""){
+  async function show(tab,index=null,role="",resume=false){
     if(!Object.hasOwn(tabs,tab))return;
+    if(!dialog.open)trail=[];
+    if(!resume&&dialog.open&&origin&&origin.tab!==tab)trail=[...trail.slice(-8),origin];
     origin={tab,index,role};
     openDialog(tab==="junior"?"初中選科":"升學規劃",`<div class="planner">
       <nav class="planner-nav" aria-label="升學規劃工具">${chips(tab)}</nav>
+      ${trail.length?`<button type="button" class="path-text previous-tool" data-prev-tool>← 返回${tabs[trail.at(-1).tab]}</button>`:""}
       <p class="plan-feedback" role="status" data-plan-feedback></p>
       <section aria-label="${tabs[tab]}" data-planning="${tab}"><p role="status">正在載入${tabs[tab]}…</p></section></div>`,true);
     const root=dialog.querySelector("[data-planning]");
-    const ctx={handover,rows,state,escapeHTML,index,role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
+    const ctx={handover,rows,state,escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
+      openProgress:()=>show("progress"),forgetTrail(){trail=[];dialog.querySelector("[data-prev-tool]")?.remove();},
+      resume,replaceOrigin(i,title=""){if(root.isConnected)origin={tab,index:i,role:title};},startLesson:start,openPortfolio:()=>show("portfolio"),openUpdates:i=>show("updates",i),
+      setJob(title){
+        const profile=state.profile??=newProfile();
+        if(profile.job&&profile.job!==title&&!confirm("以「"+title+"」取代生涯檔案的現有職業目標？"))return;
+        profile.job=title;
+        return show("portfolio");
+      },
+      openJunior(code){
+        const s=state.junior??=newJunior();
+        if(code)Object.assign(s,{target:code,courseQuery:"",step:"compare"});else s.step="intro";
+        return show("junior");
+      },
       exploreAreas(areas){
-        state.match={areas:[...areas],skills:[],styles:[],job:"",year:"",level:"",limit:6,show:true};
+        state.match=suggestAreas(state.match,areas);
         return show("match");
       },
       openPlan:i=>show("list",i),openPath:i=>show("path",i),openMatch:title=>show("match",null,title),
@@ -85,7 +147,13 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     }
   }
   function action(data){
-    if(data.planBack!==undefined&&origin)return show(origin.tab,origin.index,origin.role);
+    if(data.planBack!==undefined&&origin)return show(origin.tab,origin.index,origin.role,true);
+    if(data.prevTool!==undefined&&trail.length){
+      const prev=trail.pop();return show(prev.tab,prev.index,prev.role,true);
+    }
+    if(data.audience)return selectAudience(data.audience);
+    if(data.entryAction)return enter(data.entryAction);
+    if(data.savedAlert!==undefined)return show("updates",null,"saved");
     if(data.bookmark!==undefined){
       const i=Number(data.bookmark);
       if(!store.records.has(i)&&!save(i))return;
@@ -96,18 +164,25 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   function back(){
     return origin?`<button class="path-text" data-plan-back>← 返回${tabs[origin.tab]}</button>`:"";
   }
-  dialog.addEventListener("close",()=>{if(!dialog.open)origin=null;});
+  dialog.addEventListener("close",()=>{if(!dialog.open){origin=null;trail=[];}});
   window.addEventListener("storage",event=>{
     if(shared()||event.key!==null&&event.key!==planKey)return;
     if(store.remember){
       store.reload();refresh();
       if(dialog.open&&dialog.querySelector('[data-planning="list"]'))show("list");
+      if(dialog.open&&dialog.querySelector('[data-planning="updates"]')&&origin?.tab==="updates")
+        show("updates",origin.index,origin.role,true);
     }
   });
   return {entry,tools,action,reset,back,
+    get progress(){return state.progress??=newProgress();},
     clear(){
       // Only the explicit device-wide reset can remove a private copy in manual shared mode.
-      try {window.localStorage.removeItem(planKey);reset();return true;}
+      try {
+        window.localStorage.removeItem(planKey);
+        window.localStorage.removeItem(portfolioKey);
+        reset();return true;
+      }
       catch {state={};origin=null;store=createPlan(rows,{shared:shared(),storage:()=>{throw Error("unavailable");}});refresh();return false;}
     }
   };

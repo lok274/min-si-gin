@@ -1,0 +1,18 @@
+.folio>.plan-card{margin-block:12px}
+.planner .folio textarea{resize:vertical;min-height:6em;padding:10px;border:1px solid #96ab9e;background:white;color:var(--ink);border-radius:10px;line-height:1.5;font-size:16px;font-weight:400;width:100%}
+.folio [data-folio-field=experiences]{min-height:12em}
+.folio-grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.folio .folio-tick{display:flex;gap:8px;align-items:center;min-height:45px}
+.folio-target{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.folio-target button{text-align:left}
+.folio-target .plan-remove{flex-shrink:0}
+.folio .folio-lines,.folio-print p,.folio [data-goal-gap]{white-space:pre-line}
+.folio [data-goal-gap]{color:var(--strong);font-size:14px;line-height:1.8}
+.folio .folio-warning,.folio-print .folio-warning{color:var(--danger);font-size:.92em}
+.folio [data-copy-status],.folio [data-target-message]{color:var(--strong)}
+.folio h4{margin-top:14px}
+@media (max-width:680px){.folio-grades{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{
+  .folio-print h2{break-after:avoid}
+  .folio-print p{orphans:2;widows:2;overflow-wrap:anywhere}
+}

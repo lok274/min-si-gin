@@ -1,0 +1,24 @@
+.updates .updates-counts {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0;
+}
+.updates .updates-counts button {
+  display:grid;gap:4px;margin:0;background:#e6eee6;color:var(--strong);
+  font-size:14px;line-height:1.4;padding:12px;border:1px solid #bfd0bf;
+  border-radius:12px;white-space:normal;text-align:left
+}
+.updates .updates-counts button:first-child {background:#155746;color:white}
+.updates .updates-counts button:hover {border-color:var(--strong)}
+.updates .updates-counts b {font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
+.updates .updates-note {background:#fff1ce;padding:10px 12px;color:#55391b;border-radius:9px}
+.updates .updates-scan {margin:12px 0 18px}
+.updates .updates-scan input {display:block;max-width:100%}
+.updates .updates-card:has([data-update-warning]) {border-color:#d3a864}
+.updates [data-update-count] {color:var(--strong);font-weight:700}
+.updates [data-update-paging] {justify-content:center}
+.updates [data-update-pair] section {background:#ecf2ed;border-radius:10px;padding:14px}
+.updates [data-update-pair] section:first-child {background:#f0f0eb}
+.updates .plan-row :is(button,a){white-space:normal;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:610px){
+  .updates .updates-counts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .updates .updates-counts button {padding:10px 8px;font-size:13px}
+}

@@ -3,6 +3,10 @@ import {fields} from "./subject-guide.js";
 import {escapeHTML as esc} from "./interview-view.js";
 import {parseCatalogueQuery,matchesQuery} from "./catalogue-search.js";
 import {juniorSubjects,subjectGroups} from "./junior-subjects.js";
+import {autoAssign,schoolFromHash} from "./school-grid.js";
+import {schoolPanel,bindSchool,schoolLabels} from "./school-view.js";
+import {contrast} from "./junior-analysis.js";
+import {outcome,renderAnalysis,showSuggestions} from "./junior-results.js";
 import {referenceFor} from "./junior-reference.js";
 import {subjectNames,extensionNames,planNames,blockNames,newJunior,toggleSubject,
   switchExtension,setBlock,schoolWarnings,comparePlans} from "./junior-plan.js";
@@ -13,7 +17,7 @@ const maths="https://www.edb.gov.hk/tc/curriculum-development/kla/ma/q-a.html";
 const appl="https://www.edb.gov.hk/tc/curriculum-development/cross-kla-studies/applied-learning/index-1.html";
 const languages="https://www.hkeaa.edu.hk/tc/HKDSE/assessment/subject_information/category_c_subjects/other_resources";
 const link=(url,label)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(label)} ↗</a>`;
-const stages={intro:"選科入門",pick:"探索科目",compare:"比較組合"};
+const stages={intro:"選科入門",pick:"探索科目",compare:"比較組合",school:"校本選科"};
 const grades={
   1:["中一","找出喜歡的學習方式","回想最近一份做得投入的功課。你最享受搜集資料、動手做，還是向同學解釋？試做一個科目活動，記下想追問的問題。"],
   2:["中二","試一試兩種不同的科目","同樣喜歡環保，可以做科學實驗，也可以用地圖研究社區。揀兩科各試一個活動，問老師借閱高中課本或功課，看看哪種練習你願意多做。"],
@@ -48,7 +52,8 @@ function intro(s){
     <div class="plan-row" role="group" aria-label="我就讀的年級">${Object.entries(grades).map(([n,[year]])=>
       `<button class="outline small" data-j-grade="${n}" aria-pressed="${Number(n)===s.grade}">${year}</button>`).join("")}</div>
     <div><h3>${heading}</h3><p>${task}</p></div>
-    ${stepButton("pick","看看高中有甚麼科目")}</div>
+    <div class="plan-row">${stepButton("pick","看看高中有甚麼科目")}
+      <button class="outline small" data-j-step="school">設定或匯入校本表</button></div></div>
     <div class="plan-row"><h3 class="jr-title">升中四要讀甚麼？</h3>
       <a class="jr-guide" href="./Junior-Subject-Guide.pdf" target="_blank" rel="noopener noreferrer">選科手冊及工作紙（PDF） ↗</a></div>
     <div class="jr-basics">
@@ -77,6 +82,7 @@ function pick(s){
         ${groups.map(g=>option(g.label,g.label,s.group)).join("")}</select></label>
     </div>
     <div class="plan-row"><button class="back small" data-j-all>清除篩選</button>
+      ${s.school?`<label class="plan-chip"><input type="checkbox" data-j-offered ${s.offered?"checked":""}>只看校本開辦科目</label>`:""}
       <span data-j-count role="status"></span></div>
     <div class="jr-basket"><div data-j-basket></div>${stepButton("compare","比較組合")}</div>
     <p class="plan-feedback" role="status" data-j-message></p>
@@ -93,6 +99,7 @@ function card(s,id,group){
   return `<article class="plan-card jr-card" data-j-subject="${id}">
     <small>${label} · ${group}</small>
     <h4>${subjectNames[id]}</h4>
+    ${s.school?`<span class="jr-chip">校本表 · ${schoolLabels(s.school,id)}</span>`:""}
     <p>${esc(o.learn)}</p>
     <details><summary>我會喜歡嗎？試一試</summary>
       <p>${esc(o.interest)}</p><p class="jr-try">${esc(o.tryIt)}</p>
@@ -110,13 +117,13 @@ function filtered(s){
   const text=s.search.normalize("NFKC").toLowerCase().trim();
   return groups.filter(g=>!s.group||g.label===s.group).flatMap(g=>g.ids.filter(id=>{
     const o=subjects[id];
-    return (!s.area||o.areas?.includes(s.area))&&
+    return (!s.school||!s.offered||s.school.slots[id])&&(!s.area||o.areas?.includes(s.area))&&
       [subjectNames[id],o.learn,o.interest,o.tryIt,aliases[id],...(o.areas??[]).flatMap(k=>[k,fields[k][0]])].join(" ").normalize("NFKC").toLowerCase().includes(text);
   }).map(id=>({id,label:g.label})));
 }
 
-function planCard(plan,i){
-  const warning=schoolWarnings(plan);
+function planCard(plan,i,school){
+  const warning=schoolWarnings(plan,school);
   const ids=[...plan.ids,...(plan.ext?[plan.ext]:[])];
   return `<article class="plan-card" data-j-combination="${i}">
     <h4>${planNames[i]}組合 · ${plan.ids.length} 科${plan.ext?" ＋ "+plan.ext:""}</h4>
@@ -124,9 +131,10 @@ function planCard(plan,i){
        '<p class="hint">未有選修科，先到探索頁揀一科。</p>'}</div>
     <div class="plan-row"><button class="path-text" data-j-step="pick">＋ 探索科目</button></div>
     <label class="plan-field">數學延伸部分<select data-j-ext="${i}">${choices({"":"暫不選讀",...extensionNames},plan.ext)}</select></label>
-    ${ids.length?`<div class="jr-slots"><b>按學校選科表填欄次</b>
+    ${ids.length?`<div class="jr-slots"><b>${school?"按校本表編排":"按學校選科表填欄次"}</b>
       ${ids.map(id=>`<label><span>${subjectNames[id]??id}</span>
-        <select data-j-block="${id}" aria-label="${planNames[i]} ${subjectNames[id]??id} 選科欄">${choices(blockNames,plan.blocks[id]||"")}</select></label>`).join("")}</div>
+        <select data-j-block="${id}" aria-label="${planNames[i]} ${subjectNames[id]??id} 選科欄">${choices(school?Object.fromEntries((school.slots[id]||["closed"]).map(n=>[n,blockNames[n]])):blockNames,plan.blocks[id]||"")}</select></label>`).join("")}</div>
+      ${school?`<button class="path-text" data-j-arrange="${i}">自動重排欄次</button>`:""}
       <div role="status" class="jr-warning">${warning.map(w=>`<p>${w}</p>`).join("")||"<p>未見同欄重複。仍須核對學校的開科、時段及學額。</p>"}</div>`:""}
     </article>`;
 }
@@ -134,13 +142,17 @@ function compare(s){
   const diff=comparePlans(s.plans);
   const empty=s.plans.every(p=>!p.ids.length&&!p.ext);
   return `<h3>比較首選和後備</h3>
-    <p>這是選科練習，沒有向學校提交志願。把學校選科表上的欄次填入兩個組合，例如把 X1 當作第 1 欄。可揀多個時段的科目，請填這次打算修讀的時段。</p>
+    <p>這是選科練習，沒有向學校提交志願。${s.school?"已按校本表排欄，如要試其他時段，可手動改選。":"可按學校選科表逐科填欄，例如把 X1 當作第 1 欄。也可以先設定校本表，自動編排兩個組合。"}</p>
+    <div class="plan-row"><button class="outline small" data-j-step="school">${s.school?"查看校本選科表":"設定校本選科表"}</button>
+      <button class="path-text" data-j-jump>按目標課程試排 →</button></div>
     ${empty?'<button class="outline small" data-j-example>試用例子 · 生物配化學或經濟</button>':""}
     <details data-j-maths><summary>M1 還是 M2？</summary>${mathNote}</details>
-    <div class="plan-grid">${s.plans.map(planCard).join("")}</div>
+    <div class="plan-grid">${s.plans.map((p,i)=>planCard(p,i,s.school)).join("")}</div>
+    ${s.school&&s.plans[0].ids.length?`<button class="outline small" data-j-backup>根據首選試排後備</button><div data-j-backup-options></div>`:""}
     ${diff?`<div class="plan-note" data-j-diff><b>兩邊都選了</b>　${titles(diff.common)||"沒有相同科目"}
       <p>${!diff.onlyFirst.length&&!diff.onlySecond.length?"組合選科相同，可再看時段有沒有不同。":
          "只在首選　"+(titles(diff.onlyFirst)||"無")+"<br>只在後備　"+(titles(diff.onlySecond)||"無")}</p></div>`:""}
+    <section class="jr-analysis" data-j-analysis></section>
     <section class="jr-reference">
       <h3>大專課程會指定選修科嗎？</h3>
       <p><b>以下是 2027/28 學年聯招例子。</b> 例如 2026/27 年讀中三的同學，正常進度是 2030 年考 DSE，屆時要求可能改變。現階段先了解科目，報名前再看當屆公布。</p>
@@ -167,7 +179,7 @@ function printJunior(s){
       const ids=[...p.ids,...(p.ext?[p.ext]:[])];
       return `<h2>${planNames[i]}組合</h2>
         <p>${ids.map(k=>(extensionNames[k]??subjectNames[k])+"（"+blockNames[p.blocks[k]||""]+"）").join("　")||"尚未選科，可在下方寫出想試的組合。"}</p>
-        ${schoolWarnings(p).map(w=>`<p>留意　${w}</p>`).join("")}
+        ${schoolWarnings(p,s.school).map(w=>`<p>留意　${w}</p>`).join("")}
         <div>我想保留哪一科？哪次活動或功課令我想繼續讀？</div>`;
     }).join("")}
     <h2>向老師確認</h2>
@@ -178,6 +190,15 @@ function printJunior(s){
 
 export function renderJunior(root,ctx){
   const s=ctx.state.junior??=newJunior();
+  if(location.hash.startsWith("#school=")&&!s.schoolHash){
+    s.schoolHash=true;
+    try{
+      s.school=schoolFromHash(location.hash);
+      s.plans.forEach(p=>autoAssign(p,s.school));
+      s.linkNotice="從分享連結載入，請先核對本屆校方通告。";
+      if(s.step==="intro")s.step="pick";
+    }catch{s.linkNotice="分享連結無效，未有套用。請向老師索取新連結。";}
+  }
   const $=selector=>root.querySelector(selector);
   const all=selector=>root.querySelectorAll(selector);
   let courses;
@@ -205,13 +226,15 @@ export function renderJunior(root,ctx){
       out.innerHTML="<p>這個名錄沒有可比對的例子。請換個關鍵字或查閱院校公告，不能據此推斷沒有指定科目。</p>";
       return;
     }
-    const info=s.plans.map(p=>referenceFor(row,p.ids,p.ext));
+    const info=s.plans.map(p=>contrast(row,p));
     out.innerHTML=`<h4>${esc(row.code)} · ${esc(row.title)}</h4>
       <p>${esc(row.institution)}　${link(info[0].url,"聯招原文")}</p>
       <p><b>選修條件</b>　${esc(info[0].requirement)}</p>
-      <div class="plan-grid">${info.map((r,i)=>`<div class="plan-note" data-j-result="${r.status}">
-      <b>${planNames[i]}</b><p>${esc(r.explanation)}</p></div>`).join("")}</div>
-      <button class="outline small" data-j-course-detail="${row.index}">查看課程詳情及要求</button>`;
+      <div class="plan-grid">${info.map((r,i)=>outcome(r,s.plans[i],s.school,i)).join("")}</div>
+      <div class="plan-row">
+        ${planNames.map((name,i)=>`<button class="outline small" data-j-suggest="${i}">按目標試排${name}</button>`).join("")}
+        <button class="path-text" data-j-course-detail="${row.index}">查看課程詳情及要求</button></div>
+      <div data-j-proposals></div>`;
   }
   function updateCourses(){
     courses??=ctx.rows.filter(r=>referenceFor(r)).sort((a,b)=>a.code.localeCompare(b.code));
@@ -223,18 +246,37 @@ export function renderJunior(root,ctx){
     $("[data-j-course-count]").textContent="選擇課程 · "+list.length+" 個例子";
     reference();
   }
+  function selectCode(code){
+    s.target=code;s.courseQuery=$("#jr-course-search").value="";updateCourses();
+    $("#jr-course").focus({preventScroll:true});
+    $(".jr-reference").scrollIntoView({block:"start"});
+  }
+  function adopt(index,plan){
+    s.plans[index]=plan;
+    draw();
+    $(`[data-j-ext="${index}"]`).focus({preventScroll:true});
+    $(`[data-j-combination="${index}"]`).scrollIntoView({block:"start"});
+  }
   function draw(){
     root.innerHTML=`<div class="junior">
       <div class="jr-steps" role="group" aria-label="初中選科步驟">${Object.entries(stages).map(([k,v],i)=>
         `<button type="button" data-j-step="${k}" ${s.step===k?'aria-current="step"':""}><span>${i+1}</span>${v}</button>`).join("")}</div>
-      <div class="jr-page">${s.step==="intro"?intro(s):s.step==="pick"?pick(s):compare(s)}</div>
-      <div class="jr-foot"><small>選科練習只留在這個分頁，重載即清除。資料整理於 2026 年 12 月。</small>
+      ${s.school||s.linkNotice?`<aside class="jr-school-status" role="status"><span>${esc(s.linkNotice||"")}
+      ${s.school?`已套用校本表 · ${s.school.min===s.school.max?s.school.min:s.school.min+" 至 "+s.school.max} 科，M1／M2 另計。`:""}</span>
+      ${s.step!=="school"?'<button class="path-text" data-j-step="school">核對欄次 →</button>':""}</aside>`:""}
+      <div class="jr-page">${s.step==="intro"?intro(s):s.step==="pick"?pick(s):s.step==="school"?schoolPanel(s):compare(s)}</div>
+      <div class="jr-foot"><small>${ctx.store.shared?"共用模式下選科練習只留在本分頁。":"可在生涯檔案保存選科組合，未保存的選擇會在重載後清除。"}資料整理於 2026 年 12 月。</small>
+      <button class="outline small" data-j-portfolio>生涯檔案</button>
       <button class="back small" data-j-reset>重設選科練習</button>
       ${ctx.store.shared?'<button class="outline small" data-j-handover>清除資料並交機</button>':""}</div></div>`;
     const dialog=root.closest("dialog");
     root.style.setProperty("--jr-sticky-top",Math.ceil(dialog.querySelector(".dialog-head").getBoundingClientRect().height)+"px");
     if(s.step==="pick")refreshCards();
-    if(s.step==="compare")updateCourses();
+    if(s.step==="school")bindSchool(root,s,draw,changeStep);
+    if(s.step==="compare"){
+      updateCourses();
+      renderAnalysis($("[data-j-analysis]"),courses,s,selectCode);
+    }
   }
   function changeStep(step){
     s.step=step;
@@ -259,9 +301,10 @@ export function renderJunior(root,ctx){
   };
   root.onchange=({target:t})=>{
     const d=t.dataset;
+    if(d.jOffered!==undefined){s.offered=t.checked;refreshCards();}
     if(t.id==="jr-area"||t.id==="jr-group"){s.area=$("#jr-area").value;s.group=$("#jr-group").value;refreshCards();}
     if(t.id==="jr-course"){s.target=t.value;reference();}
-    if(d.jExt!==undefined)modify(t,()=>switchExtension(s.plans[d.jExt],t.value),`[data-j-ext="${d.jExt}"]`);
+    if(d.jExt!==undefined)modify(t,()=>{switchExtension(s.plans[d.jExt],t.value);autoAssign(s.plans[d.jExt],s.school);},`[data-j-ext="${d.jExt}"]`);
     if(d.jBlock){
       const i=t.closest("[data-j-combination]").dataset.jCombination;
       modify(t,()=>setBlock(s.plans[i],d.jBlock,t.value),`[data-j-combination="${i}"] [data-j-block="${d.jBlock}"]`);
@@ -277,13 +320,28 @@ export function renderJunior(root,ctx){
     const d=button.dataset;
     if(d.jPrint!==undefined)return printJunior(s);
     if(d.jStep)return changeStep(d.jStep);
+    if(d.jPortfolio!==undefined)return ctx.openPortfolio();
+    if(d.jJump!==undefined){
+      $("#jr-course-search").focus({preventScroll:true});
+      $(".jr-reference").scrollIntoView({block:"start"});return;
+    }
+    if(d.jArrange!==undefined)return modify(button,()=>autoAssign(s.plans[d.jArrange],s.school),`[data-j-arrange="${d.jArrange}"]`);
+    if(d.jBackup!==undefined)return showSuggestions($("[data-j-backup-options]"),s,0,null,adopt);
+    if(d.jSuggest!==undefined)return showSuggestions($("[data-j-proposals]"),s,Number(d.jSuggest),courses.find(r=>r.code===s.target),adopt);
     if(d.jGrade)return modify(button,()=>s.grade=Number(d.jGrade),`[data-j-grade="${d.jGrade}"]`);
     if(d.jAll!==undefined){
+      s.offered=false;
+      if($("[data-j-offered]"))$("[data-j-offered]").checked=false;
       s.area=s.group=s.search=$("#jr-area").value=$("#jr-group").value=$("#jr-query").value="";
       refreshCards();$("#jr-query").focus();
     }
     if(d.jAdd){
-      const message=toggleSubject(s.plans[d.jPlan],d.jAdd);
+      let message=toggleSubject(s.plans[d.jPlan],d.jAdd);
+      if(message.startsWith("已加入")&&s.school){
+        if(!s.school.slots[d.jAdd])message+="這份校本表未開辦此科，請另選科目或向老師確認。";
+        if(s.plans[d.jPlan].ids.length>s.school.max)message+="已超出校本科數限制，請調整組合。";
+      }
+      autoAssign(s.plans[d.jPlan],s.school);
       markPicks();
       $("[data-j-message]").textContent=planNames[d.jPlan]+"組合　"+message;
       const card=button.closest("article");
@@ -293,10 +351,11 @@ export function renderJunior(root,ctx){
     if(d.jExplore)return ctx.exploreAreas(subjects[d.jExplore].areas);
     if(d.jRemove){
       const i=button.closest("[data-j-combination]").dataset.jCombination;
-      modify(button,()=>toggleSubject(s.plans[i],d.jRemove),`[data-j-combination="${i}"] [data-j-step="pick"]`);
+      modify(button,()=>{toggleSubject(s.plans[i],d.jRemove);autoAssign(s.plans[i],s.school);},`[data-j-combination="${i}"] [data-j-step="pick"]`);
     }
     if(d.jExample!==undefined){
       s.plans[0].ids=["bio","chem"];s.plans[1].ids=["bio","econ"];
+      s.plans.forEach(p=>autoAssign(p,s.school));
       s.target="JS1801";s.courseQuery="";
       draw();$("[data-j-combination] [data-j-remove]").focus();
     }
@@ -307,8 +366,8 @@ export function renderJunior(root,ctx){
     }
     if(d.jCourseDetail)return ctx.openCourse(Number(d.jCourseDetail));
     if(d.jHandover!==undefined&&ctx.store.shared&&confirm("清除此分頁的選科練習、清單、成績和偏好，然後交機？"))return ctx.handover();
-    if(d.jReset!==undefined&&confirm("清除兩個選科組合、選科篩選和問題清單？其他升學工具的資料會保留。")){
-      Object.assign(s,newJunior());changeStep("intro");
+    if(d.jReset!==undefined&&confirm("清除兩個選科組合、選科篩選、未套用的草稿和問題清單？已套用的校本表會保留。")){
+      Object.assign(s,newJunior(),{school:s.school,gridDraft:null,gridNotice:""});changeStep("intro");
     }
   };
   draw();

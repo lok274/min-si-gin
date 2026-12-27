@@ -22,6 +22,7 @@ function card(row,item,today,pinned){
     <div class="plan-row">
       <button class="outline small" data-plan-details>課程及面試</button>
       <button class="outline small" data-plan-route>升學路線</button>
+      <button class="back small" data-planner="updates" data-index="${i}">查看更新</button>
       <button class="back small" data-quick="${i}">5 分鐘短練</button>
       <button class="back small plan-remove" data-unsave>移除</button>
     </div></article>`;

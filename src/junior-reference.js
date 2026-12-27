@@ -108,5 +108,5 @@ export function referenceFor(row, ids = [], ext = "") {
   explanation += "只對照選科，不能判斷入學資格。";
   const status = conditional || extra ? "review" : open ? "open"
     : empty ? "review" : missing.length ? "missing" : "covered";
-  return {status, requirement, explanation, url};
+  return {status, requirement, explanation, url, slotsFilled:!missing.length, conditional:Boolean(conditional||extra)};
 }

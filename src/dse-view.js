@@ -13,7 +13,7 @@ export function renderDse(root,ctx) {
   const rowByIndex=new Map(ctx.rows.map(r=>[r.index,r]));
   const target=rowByIndex.get(ctx.index);
   const preset=target?.code || target?.title || "";
-  if (target) Object.assign(s,{query:preset,history:false,status:"all",level:"",limit:8});
+  if (target&&!ctx.resume) Object.assign(s,{query:preset,history:false,status:"all",level:"",limit:8});
   const field=(id,title,value,items,placeholder="未填")=>`<label class="plan-field" for="dse-${id}">${title}
     <select id="dse-${id}" class="select" autocomplete="off">
     ${placeholder?`<option value="">${placeholder}</option>`:""}${items.map(([val,label])=>

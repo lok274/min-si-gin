@@ -1,0 +1,14 @@
+.planner .route-steps {
+  border-inline-start:3px solid var(--teal);
+  background:#f2f6ed;
+  padding:14px 18px;
+}
+.planner .route-steps h4 {margin-bottom:12px}
+.planner .route-steps :is(h5,summary) {font-size:1rem;font-weight:700;margin:0;color:var(--strong)}
+.planner .route-steps h5 span {display:inline-grid;place-items:center;min-width:1.7em;min-height:1.7em;
+  background:var(--teal);color:white;border-radius:50%;margin-inline-end:8px;font-size:.86rem}
+.planner .route-steps>section {margin-top:12px}
+.planner .route-steps>section+section {border-top:1px solid #c4d2c5;padding-top:14px}
+.planner .route-steps .route-basis {background:white;padding:8px 12px;border-radius:8px}
+.planner .route-steps ul {margin:6px 0;padding-inline-start:20px}
+.planner .route-steps :is(button,a) {max-width:100%;white-space:normal;overflow-wrap:anywhere}

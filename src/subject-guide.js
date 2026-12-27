@@ -1,3 +1,4 @@
+import {applyAreas} from "./study-entry.js";
 import {matchRoles,profileFor} from "./career-directory.js";
 // Activity examples guide exploration, never admission decisions or psychological assessment.
 export const strengths=["同理及溝通","分析數據","動手製作","表達創作","語言閱讀","安排流程"];
@@ -47,13 +48,18 @@ export function renderMatch(root,ctx){
   const {escapeHTML:esc,state}=ctx;
   const blank=()=>({areas:[],skills:[],styles:[],job:"",year:"",level:"",limit:6});
   const choices=state.match??=blank();
-  if(ctx.role)Object.assign(choices,{job:ctx.role,level:"",year:"",limit:6,show:true});
+  if(ctx.role)Object.assign(choices,{job:ctx.role,limit:6,show:true,pendingAreas:null});
   const chips=(key,options)=>options.map(([v,title])=>`<label class="plan-chip"><input type="checkbox" name="${key}" value="${esc(v)}" ${choices[key].includes(v)?"checked":""}>${esc(title)}</label>`).join("");
   const options=(key,opts)=>opts.map(o=>`<option value="${o}" ${choices[key]===o?"selected":""}>${o==="unknown"?"學年待核實":o}</option>`).join("");
   root.innerHTML=`<form class="plan-card guide" autocomplete="off">
     <h3>想探索哪些大專課程？</h3>
+    ${choices.pendingAreas?`<div class="plan-note" data-area-prompt>
+      <b>已保留原來的搜尋條件</b><p>初中選科帶來的興趣方向 · ${choices.pendingAreas.map(k=>esc(fields[k][0])).join("、")}</p>
+      <div class="plan-row"><button class="outline small" type="button" data-area-choice="merge">加入這些興趣</button>
+      <button class="back small" type="button" data-area-choice="keep">維持原有條件</button>
+      <button class="back small" type="button" data-area-choice="new">清除舊條件，重新探索</button></div></div>`:""}
     <button type="button" class="path-text" data-planner="junior">準備升中四？先認識高中選修科 →</button>
-    <p>可多選，亦可只填職業目標。選擇只留在這個分頁。</p>
+    <p>可多選，亦可只填職業目標。選擇暫存於此分頁，可到「生涯檔案」手動儲存。</p>
     <fieldset><legend>感興趣的活動</legend>${chips("areas",Object.entries(fields).map(([k,v])=>[k,v[0]]))}</fieldset>
     <fieldset><legend>我擅長</legend>${chips("skills",strengths.map((v,i)=>[i,v]))}</fieldset>
     <fieldset><legend>我喜歡的工作方式</legend>${chips("styles",preferences.map((v,i)=>[i,v]))}</fieldset>
@@ -93,7 +99,11 @@ export function renderMatch(root,ctx){
   root.onclick=e=>{
     const button=e.target.closest("button");if(!button)return;
     const d=button.dataset,index=Number(button.closest("[data-guide-result]")?.dataset.guideResult);
-    if(d.guideClear!==undefined){Object.assign(choices,blank(),{show:false});renderMatch(root,{...ctx,role:""});}
+    if(d.areaChoice){
+      state.match=applyAreas(choices,d.areaChoice);
+      renderMatch(root,{...ctx,role:""});return;
+    }
+    if(d.guideClear!==undefined){state.match=blank();renderMatch(root,{...ctx,role:""});}
     if(d.guideCareer)ctx.openRole(index,d.guideCareer);
     if(d.guideCourse!==undefined)ctx.openCourse(index);
     if(d.guidePath!==undefined)ctx.openPath(index);
