@@ -19,6 +19,7 @@ import { beginRetry, endRetry, baseTopic, nextRound, canChangeContext, twoChecks
 import {exactFirst,parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears, groupSearch, groupQueryNote } from './catalogue-search.js';
 import { groupPractice } from "./group-practice.js";
 import { createInterviewSession } from "./interview-session.js";
+import {gradeAim} from "./grade-practice.js";
 import { reportHighlights, motivationSummary, retryHint } from './report-feedback.js';
 import { courseId, clearHistory, recentKey as recentCourseStorageKey, drawPrefix, sameSubmission, hasDraft } from "./history.js";
 import { createMicrophone } from "./microphone.js";
@@ -95,7 +96,7 @@ function resetTraining() {
   comparisons.clear();
   viewedComparison=undefined;
   notes=undefined;
-  Object.assign(state,{style:"standard",styleChoice:undefined,timeLimit:undefined,retry:null,round:0,short:null});
+  Object.assign(state,{style:"standard",grade:undefined,styleChoice:undefined,timeLimit:undefined,retry:null,round:0,short:null});
 }
 const playbackURLs = new Map();
 const answerTimer = createAnswerTimer({onChange:updateTimer, onExpire:expireTimer});
@@ -298,7 +299,7 @@ function startCourse(chosenCourse) {
     resetTraining();
     response = undefined;
     Object.assign(state, {
-      course:chosenCourse, draw:null, groupTask:null, styleChoice:"auto",
+      course:chosenCourse, grade:planning.grade, draw:null, groupTask:null, styleChoice:"auto",
       style:autoInterviewer(catalogueRows[chosenCourse]).style,
       lang:practiceLanguage(admissionExamples[chosenCourse]),
       venue:"", answers:new Map(), index:0, queue:null, selfReview:[false,false]
@@ -311,7 +312,7 @@ function startLesson(lesson) {
   return exitWithConfirmation(()=>{
     clearPractice();
     notes={role:0,values:[["",""],["",""]]};
-    Object.assign(state,lesson,{venue:""});
+    Object.assign(state,lesson,{venue:"",grade:lesson===invitation?undefined:planning.grade});
     go(5);
   });
 }
@@ -923,9 +924,9 @@ function clearDevice() {
 }
 function home() {
   return `<section class="hero">
-  <div class="hero-copy"><p class="eyebrow">為香港中一至中六學生而設</p>
+  <div class="hero-copy"><p class="eyebrow">香港 · <span data-study-title>${planning.label}</span></p>
   <h1>選科、升學與面試</h1>
-  <p class="sub">選擇年級，或直接打開下方工具。</p>
+  <p class="sub">按年級找重點，所有工具都可以自由使用。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   ${planning.entry()}
   <div class="privacy-controls">
@@ -990,6 +991,7 @@ function notice() {
     <p class="simulation-info">${escapeHTML(cohortLabel(officialCourse()))} · ${escapeHTML(scheduleCaption(catalogueRows[state.course].schedule))}<br>以下為模擬邀請。日期、地點和語言供練習，實際安排以院校通知為準。</p>
     ${catalogueRows[state.course].schedule.kind==="conflict" ? interviewPanel(catalogueRows[state.course],catalogueRows) : ""}
     ${stylePicker(state.styleChoice??state.style,catalogueRows[state.course])}
+    ${gradeAim(state.grade)?`<p class="hint" data-practice-focus>${gradeAim(state.grade).name}練習重點 · ${gradeAim(state.grade).focus}</p>`:""}
     ${noticeBody()}<p class="note prep-note">報到時可以直接出示模擬文件。</p></div>
   <div class="actions">${stepButton(0,"← 返回","back")}${stepButton(4,"前往報到 →")}</div>`;
 }
@@ -1243,7 +1245,8 @@ function motivationTools(english) {
   const info = courseDetails();
   const subjects = info.modules?.length ? info.modules.map(pair => pair[english ? 1 : 0])
     : english ? info.subjectsEn : info.subjects;
-  const tips = english
+  const aim=state.styleChoice==="auto" && gradeAim(state.grade);
+  const tips = aim ? [english?aim.tip:aim.next] : english
     ? ["What happened in one real experience?","What did you actually do or notice?","How does that detail connect to something you want to learn?"]
     : ["邊一件真實經歷？發生咗咩事？","你自己做過或者留意到咩？","嗰個細節點樣連到你想學嘅一項能力？"];
   return `<div class="motivation-time"><span>建議約一分鐘</span>
@@ -1347,7 +1350,7 @@ function latestMotive(entries) {
 function feedbackCards(target, good, next, heading) {
   return `<div class="report-cards">
     <section class="panel"><h2>${escapeHTML(heading)}</h2><p>${escapeHTML(good)}</p></section>
-    <section class="panel"><h2>下一步練習</h2><p>${escapeHTML(next)}</p></section>
+    <section class="panel"><h2>下一步練習${gradeAim(state.grade)?" · "+gradeAim(state.grade).name:""}</h2><p>${escapeHTML(next)}</p></section>
   </div>
   <section class="report-card reference-answer">
     <div class="reference-heading"><h2>${target.guideOnly ? "答題思路" : "參考答法"}</h2><p class="hint">${questionLabel(target.key)}</p></div>
@@ -1428,10 +1431,10 @@ function comparisonPanels() {
       const first=[state.answers.get(key),state.answers.get(followOf(key))].filter(Boolean);
       const probe=item.entries[0]?.followUp?.probe;
       const checks=probe==="exploreInterest" ? ["我有提出想了解的問題","我有說明如何探索"] :
-        probe==="firstTry" ? ["我有講想嘗試的第一步","我有解釋原因"] : twoChecks(key);
+        probe==="firstTry" ? ["我有講想嘗試的第一步","我有解釋原因"] : item.entries[0]?.grade ? gradeAim(item.entries[0].grade).checks : twoChecks(key);
       return `<details class="comparison" ${key===viewedComparison?"open":""}>
         <summary id="compare-${key}">${questionLabel(key)} · ${item.changed?"新情境":"原題重答"}</summary>
-        <p class="hint retry-hint">${escapeHTML(retryHint(first[0],item.entries[0],item.changed))}</p>
+        <p class="hint retry-hint">${escapeHTML(retryHint(first[0],item.entries[0],item.changed,state.grade))}</p>
         <div class="attempts">${comparisonColumn("第一次",first,content(key))}
         ${comparisonColumn(item.changed?"換情境後":"最近重答",item.entries,item.context)}</div>
         <fieldset class="reflection"><legend>回顧今次練習</legend>
@@ -1448,13 +1451,14 @@ function reportActions() {
 }
 function motivationSelfReview(entry, sample) {
   if (sample) return "";
+  const checks=gradeAim(entry.grade)?.checks;
   const explore = entry.followUp?.probe==="exploreInterest";
   if (["skip","pending"].includes(entry.mode)) return '<p class="note">報讀動機 · 未練習</p>';
   return `<section class="panel self-review" aria-label="報讀動機自評">
     <div><h2>報讀動機自評</h2><p class="hint">自選 · 以報讀動機主答為準</p></div>
     <div class="self-checks">
-      <label><input type="checkbox" data-self="0" ${state.selfReview[0] ? "checked" : ""}> ${explore?"我講出一個想了解嘅問題。":"我有講真實親身例子，同一個具體細節。"}</label>
-      <label><input type="checkbox" data-self="1" ${state.selfReview[1] ? "checked" : ""}> ${explore?"我講咗想點探索呢個問題。":"我有解釋嗰個細節點樣連到想學嘅課程內容或能力。"}</label>
+      <label><input type="checkbox" data-self="0" ${state.selfReview[0] ? "checked" : ""}> ${explore?"我講出一個想了解嘅問題。":checks?.[0]??"我有講真實親身例子，同一個具體細節。"}</label>
+      <label><input type="checkbox" data-self="1" ${state.selfReview[1] ? "checked" : ""}> ${explore?"我講咗想點探索呢個問題。":checks?.[1]??"我有解釋嗰個細節點樣連到想學嘅課程內容或能力。"}</label>
     </div>
     <p class="hint" id="motivation-feedback" aria-live="polite">${escapeHTML(motivationSummary(state.selfReview,entry))}</p>
     <details><summary>${entry.clip ? "回聽錄音" : "重讀答案"}</summary>${reportAnswer(entry)}</details>
@@ -1463,7 +1467,7 @@ function motivationSelfReview(entry, sample) {
 function shortReport() {
   const entries=reportEntries(false);
   const {topic}=state.short;
-  const {target,good,next,heading}=reportHighlights(entries,questionLabel);
+  const {target,good,next,heading}=reportHighlights(entries,questionLabel,state.grade);
   const count=answeredCount();
   const done=count>0 || comparisons.has(topic);
   const classroom=invitation?.short===state.short;
@@ -1491,7 +1495,7 @@ function showReport() {
   const sample = state.answers.size === 0;
   const entries = reportEntries(sample);
   const motive = latestMotive(entries);
-  const {target, good, next, heading} = reportHighlights(entries,questionLabel);
+  const {target, good, next, heading} = reportHighlights(entries,questionLabel,state.grade);
   const count = sample ? route().length : answeredCount();
   const skipped = entries.filter(entry => entry.mode === "skip").map(entry => questionLabel(entry.key));
   const subtitle = `${escapeHTML(officialCourse().title)} · ${state.styleChoice==="auto"?"自動 · ":""}${interviewerStyles[state.style || "standard"][0]}`;
@@ -1771,6 +1775,17 @@ function openDialog(heading, body, wide = false, closeLabel = "關閉") {
   else dialog.style.removeProperty("scroll-padding-top");
   pageBeforeDialog = restoreFocus;
 }
+// Some mobile browsers move focus to the browser chrome at either end of the library.
+dialog.addEventListener("keydown",event=>{
+  if(event.key!=="Tab" || event.altKey || event.ctrlKey || event.metaKey || !dialog.querySelector(".library-set"))return;
+  const stops=[...dialog.querySelectorAll("button,a[href],select,summary,input,textarea,[tabindex]")]
+    .filter(el=>el.tabIndex>=0 && !el.matches(":disabled") && !el.closest("details:not([open]) > :not(summary)") && el.getClientRects().length);
+  const first=stops[0],last=stops.at(-1);
+  if(first && event.target===(event.shiftKey?first:last)){
+    event.preventDefault();
+    (event.shiftKey?last:first).focus();
+  }
+});
 dialog.addEventListener("close",() => {
   if (dialog.open) return;
   pendingExit = undefined;
@@ -1827,7 +1842,7 @@ document.addEventListener("click", event => {
   }
   if (data.quick!==undefined || data.teacher!==undefined) {
     return openPracticeSetup(Number(data.quick??data.teacher),data.teacher!==undefined,
-      {dialog,openDialog,start:startLesson,renderMaterial,renderActivity,back:planning.back()});
+      {dialog,openDialog,start:startLesson,renderMaterial,renderActivity,grade:planning.grade,back:planning.back()});
   }
   if (data.action==="join-lesson" && invitation && state.page===9) return startLesson(invitation);
   if (data.role!==undefined && state.short && state.page===6) {

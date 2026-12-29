@@ -64,8 +64,8 @@ def verify(browser, url, width):
     try:
         page.goto(url)
         fits()
-        for who, first, label in (("start","junior","中一、二"), ("choose","junior","中三"),
-                                  ("senior","role","中四、五"), ("apply","catalogue","中六"),
+        for who, first, label in (("start","junior","中一"), ("explore","junior","中二"), ("choose","junior","中三"),
+                                  ("senior","role","中四"), ("plan","dse","中五"), ("apply","catalogue","中六"),
                                   ("teacher","school","教師")):
             click(f"[data-audience={who}]")
             expect(loc("[data-audience][aria-pressed=true]")).to_have_text(label)

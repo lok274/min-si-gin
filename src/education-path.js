@@ -113,6 +113,13 @@ export function renderPath(root,ctx){
       }).join("")}
       <p>其他途徑亦可查閱 ${link(["應用教育文憑及經評審課程","https://www.cspe.edu.hk/tc/programmes/"])}。</p>
     </article>`;
+  const map=root.querySelector(".route-map");
+  const branches=map.querySelector("[data-branch-info]").closest("article");
+  if(ctx.grade<=4)map.querySelector("header").after(branches);
+  if(ctx.grade===5){
+    const alternatives=map.nextElementSibling;
+    map.querySelector("article").after(alternatives);
+  }
   const select=root.querySelector("#route-select");
   const search=root.querySelector("#route-search");
   const filter=()=>{

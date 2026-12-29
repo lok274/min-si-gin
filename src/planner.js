@@ -1,5 +1,5 @@
 import {newProgress} from "./progress-data.js";
-import {audiences,entryGuide,suggestion,suggestAreas} from "./study-entry.js";
+import {audiences,entryGuide,suggestion,suggestAreas,toolOrder} from "./study-entry.js";
 import {newJunior} from "./junior-plan.js";
 import {savedAlerts} from "./updates-summary.js";
 import {portfolioKey,newProfile} from "./portfolio-base.js";
@@ -50,9 +50,10 @@ function trackCard(root,visit,tab){
 
 export function planner({dialog,shared,openDialog,openCourse,search,start,handover}){
   let state={},store=createPlan(rows,{shared:shared()}),origin=null;
-  let audience="choose",trail=[];
-  const chips=(active="")=>Object.entries(tabs).map(([key,title])=>
-    `<button type="button" data-planner="${key}" ${active===key?'aria-current="page"':""}>${icon(key)}<span>${title}</span>${key==="list"?`<b data-count-plan>${store.records.size}</b>`:""}</button>`).join("");
+  let audience="",trail=[];
+  const grade=()=>audiences[audience]?.grade;
+  const chips=(active="")=>toolOrder(Object.keys(tabs),audience).map(key=>
+    `<button type="button" data-planner="${key}" ${active===key?'aria-current="page"':""}>${icon(key)}<span>${tabs[key]}</span>${key==="list"?`<b data-count-plan>${store.records.size}</b>`:""}</button>`).join("");
   const alertText=()=>{
     const n=savedAlerts(rows,store);
     return n?"收藏待看 "+n+" 項，前往院校更新 →":"";
@@ -61,13 +62,23 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     <nav class="planner-nav planner-home" aria-label="升學規劃">${chips()}</nav>
     <button class="path-text saved-alert" type="button" data-saved-alert>${alertText()}</button></div>`;
   function selectAudience(id){
-    if(!Object.hasOwn(audiences,id))return;
+    if(id!==""&&!Object.hasOwn(audiences,id))return;
     audience=id;
     const note=document.querySelector("[data-teacher-note]");
     if(note&&id!=="teacher")note.hidden=true;
     for(const b of document.querySelectorAll("[data-audience]"))b.setAttribute("aria-pressed",String(b.dataset.audience===id));
     const panel=document.querySelector("[data-suggestion]");
     if(panel)panel.innerHTML=suggestion(id);
+    const nav=document.querySelector(".planner-home");
+    if(nav)for(const key of toolOrder(Object.keys(tabs),id))nav.append(nav.querySelector(`[data-planner="${key}"]`));
+    const heading=document.querySelector("[data-study-title]");
+    if(heading)heading.textContent=audiences[id]?.label??"中一至中六";
+  }
+  function changeJuniorGrade(n){
+    if(grade()>3 || audience==="teacher")return;
+    selectAudience(Object.keys(audiences).find(id=>audiences[id].grade===n));
+    const nav=dialog.querySelector(".planner-nav");
+    if(nav)nav.innerHTML=chips("junior");
   }
   function enter(id){
     if(id==="catalogue"||id==="teacher"){
@@ -82,7 +93,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(id==="junior"||id==="school"){
       const current=state.junior??=newJunior();
       if(id==="school"){current.step="school";}
-      else {current.step="intro";current.grade=audience==="choose"?3:Math.min(current.grade,2);}
+      else current.step="intro";
       return show("junior");
     }
     return show(id);
@@ -111,7 +122,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     return true;
   }
   function reset(){
-    state={};origin=null;trail=[];selectAudience("choose");store=createPlan(rows,{shared:shared()});refresh();
+    state={};origin=null;trail=[];selectAudience("");store=createPlan(rows,{shared:shared()});refresh();
   }
   async function show(tab,index=null,role="",previousVisit=null){
     if(!Object.hasOwn(tabs,tab))return;
@@ -126,7 +137,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       <p class="plan-feedback" role="status" data-plan-feedback></p>
       <section aria-label="${tabs[tab]}" data-planning="${tab}" tabindex="-1" aria-busy="true"><p role="status">正在載入${tabs[tab]}…</p></section></div>`,true);
     const root=dialog.querySelector("[data-planning]");
-    const ctx={handover,rows,state,visit,escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
+    const ctx={handover,rows,state,visit,get grade(){return grade();},changeJuniorGrade,escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
       openProgress:()=>show("progress"),forgetTrail(){trail=[];dialog.querySelector("[data-prev-tool]")?.remove();},
       resume,replaceOrigin(i,title=""){if(root.isConnected)origin={tab,index:i,role:title,visit};},startLesson:start,openPortfolio:()=>show("portfolio"),openUpdates:i=>show("updates",i),
       setJob(title){
@@ -213,7 +224,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         restore(origin);
     }
   });
-  return {entry,tools,action,reset,back,
+  return {entry,tools,action,reset,back,get grade(){return grade();}, get label(){return audiences[audience]?.label??"中一至中六";},
     get progress(){return state.progress??=newProgress();},
     clear(){
       // Only the explicit device-wide reset can remove a private copy in manual shared mode.
@@ -222,7 +233,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         window.localStorage.removeItem(portfolioKey);
         reset();return true;
       }
-      catch {state={};origin=null;store=createPlan(rows,{shared:shared(),storage:()=>{throw Error("unavailable");}});refresh();return false;}
+      catch {state={};origin=null;selectAudience("");store=createPlan(rows,{shared:shared(),storage:()=>{throw Error("unavailable");}});refresh();return false;}
     }
   };
 }

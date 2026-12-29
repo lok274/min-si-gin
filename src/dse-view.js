@@ -24,6 +24,10 @@ export function renderDse(root,ctx) {
     ${field("grade-"+index,"等級 "+index,input.electives[index-1][1],gradeItems)}</div>`;
   root.innerHTML=`<div class="dse-pane">
     <h3>用預計成績揀課程</h3>
+    ${ctx.grade<=3?'<p class="plan-note">初中可先試科目活動。這裏的收生要求只供了解現時例子，未來學年可能有變。</p>':""}
+    ${ctx.grade===4?'<p class="plan-note">可以先看選修科要求。未有預計成績的科目可留空，稍後再試。</p>':""}
+    ${ctx.grade===5?'<p class="plan-note">分開看科目最低要求、待核實條件和歷屆平均分。到生涯檔案比較預計與目標成績，選一科先改善。</p>':""}
+    ${ctx.grade===6?'<p class="plan-note">對照申請清單，逐項核實報讀學年、附加要求及面試通知。</p>':""}
     <p class="plan-note">以 2027/28 本地 DSE 一般途徑試算。只比對單次考試甲類科目及 M1／M2。應用學習、其他語言、替代資格、特殊及彈性取錄須另向院校查詢。</p>
     ${target?`<p class="plan-note">正在查核 ${esc(target.institution)} · ${esc(target.title)}。配對後可清除搜尋查看其他課程。</p>`:""}
     <form autocomplete="off" class="plan-card" id="dse-form">

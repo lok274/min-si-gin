@@ -133,10 +133,10 @@ export function renderPortfolio(root,ctx){
         <button class="outline small" data-folio-shortlist ${store.records.size?"":"disabled"}>從清單加入</button></div>
       <small data-target-message role="status"></small>
     </section>
-    <details class="plan-card"><summary>DSE 目標及預計成績</summary>${gradeEditor(profile.goals,state.dse?.input)}</details>
+    <details class="plan-card" ${ctx.grade===5?"open":""}><summary>DSE 目標及預計成績</summary>${gradeEditor(profile.goals,state.dse?.input)}</details>
     <div class="plan-grid">
       <section class="plan-card"><h3>活動與經歷</h3>
-        ${labelText("experiences","記下一件值得分享的事",1800,"我遇到的問題、做了甚麼、結果和反思……")}</section>
+        ${labelText("experiences","記下一件值得分享的事",1800,["我遇到的問題、做了甚麼、結果和反思……","哪次活動最好玩？你最喜歡哪一步？","比較兩次活動，哪種做法你最想再試？","哪項活動影響了你的首選和後備？","你在科目專題中負責哪一步？用到甚麼技巧？","哪件事能說明你已具備目標課程需要的能力？","用具體行動、結果和反思解釋報讀動機。"][ctx.grade??0])}</section>
       <section class="plan-card"><h3>練習與下一步</h3>
         <p class="folio-lines">${esc(progressSummary(state.progress))}</p>
         <button class="path-text" data-folio-progress>查看面試訓練 →</button>
@@ -185,6 +185,10 @@ const say=text=>{
     if(shown.some(row=>String(row.index)===filter.selected))$("[data-folio-course]").value=filter.selected;
     filter.selected=$("[data-folio-course]").value;
     $("[data-folio-add]").disabled=$("[data-folio-course]").disabled=!shown.length;
+  }
+  if(ctx.grade===5){
+    const goals=$("[data-goal-gap]").closest("details");
+    $("[data-folio-field=interests]").closest(".plan-grid").before(goals);
   }
   const reportGap=()=>{$("[data-goal-gap]").textContent=compareGrades(profile.goals,state.dse?.input);};
   refreshTargets();filterRows();reportGap();

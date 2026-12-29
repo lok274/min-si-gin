@@ -1,3 +1,5 @@
+import {gradeAim,gradeStep} from "./grade-practice.js";
+
 // Summarise what the student actually submitted. A selection is a direction,
 // and a recording can only be assessed by the student on playback.
 const priority = ["scenario","scenario-follow","evidence","evidence-follow","collaboration","practical",
@@ -21,9 +23,17 @@ export function isUncertain(entry) {
     || /^(?:我)?(?:唔知(?:道|點答)?|唔識(?:答)?|不知道|不清楚|不懂|不知道怎麼答|未諗到|諗唔到|冇諗法|算啦|跳過|ok(?:ay)?|idk|n\/a|no idea|(?:i )?(?:don['’]?t know|do not know|am not sure)|i['’]m not sure|not sure|pass|skip)(?:呀|啊|喎|啦)?$/u.test(text);
 }
 
-export function reportHighlights(entries,label) {
+function nextStep(entry,grade) {
+  const probe=entry.followUp?.probe;
+  const specific=probe && !["courseLink","shortMotive","shortExperience","shortScenario"].includes(probe);
+  return (specific && entry.followUp.answer?.next) || gradeStep(grade,entry.key) ||
+    entry.followUp?.answer?.next || entry.improvement || entry.next || "";
+}
+
+export function reportHighlights(entries,label,grade) {
   const byKey = new Map(entries.map(entry => [entry.key,entry]));
-  const ranked = priority.map(key => byKey.get(key)).filter(Boolean);
+  const order=[...new Set([...(gradeAim(grade)?.priority??[]),...priority])];
+  const ranked = order.map(key => byKey.get(key)).filter(Boolean);
   // Short drills can add a follow-up to any topic, including introductions.
   for (const entry of entries) if (!priority.includes(entry.key)) ranked.push(entry);
   const answered = ranked.filter(entry => !["skip","pending"].includes(entry.mode));
@@ -56,7 +66,7 @@ export function reportHighlights(entries,label) {
   const missingSource = written.find(entry => entry.key === "evidence" && !entry.citedMaterial?.detail);
   const target = unsure ?? skipped ?? missingSource ?? chosen[0] ?? spoken[0] ?? written[0] ?? ranked[0];
   const name = `「${label(target.key)}」`;
-  const hint = target.followUp?.answer?.next || target.improvement || target.next || "";
+  const hint = nextStep(target,grade);
   let next = name + "可以再練一次。" + hint;
   if (target === unsure) next = name + "可以先請老師澄清，再試用一句自己嘅說話回答。" + hint;
   else if (target === skipped) next = name + "今局略過咗。下次先試答呢題。" + hint;
@@ -69,7 +79,7 @@ export function reportHighlights(entries,label) {
 }
 
 // Compare submitted answers, never infer a score or a transcript.
-export function retryHint(before,after,changed) {
+export function retryHint(before,after,changed,grade) {
   if (!before || !after || before.key!==after.key) return "";
   if (after.mode==="mic") return before.mode==="mic" && !changed
     ? "依次回聽兩段錄音，留意哪一次較早講出重點。"
@@ -77,7 +87,7 @@ export function retryHint(before,after,changed) {
   if (after.mode==="skip") return "今次略過了這一題。下次可先用一句話回答。";
   if (after.mode==="choice") return "今次選了答題方向。試補充一個自己的例子。";
   if (after.mode!=="type") return "";
-  const step=after.followUp?.answer?.next || after.improvement || after.next || "";
+  const step=nextStep(after,grade);
   if (isUncertain(after)) return "仍未想到答法，可以先請老師澄清。"+step;
   if (changed) return "情境已改變，檢查今次的做法能否回應新條件。"+step;
   if (before.mode==="skip" || isUncertain(before)) return "今次已嘗試作答。"+step;
@@ -93,6 +103,11 @@ export function motivationSummary([example,link],entry) {
     if (example) return "你已提出感興趣嘅問題。試講一個做得到嘅方法，幫你搵答案。";
     if (link) return "你已提出探索方法。再講清楚最想了解邊個課程問題。";
     return "諗一個想了解嘅問題，再講可以點樣探索。唔需要假設自己做過。";
+  }
+  const aim=gradeAim(entry?.grade);
+  if(aim){
+    if(example && link)return "按你的自評，兩個重點都已提及。再試用另一個例子。";
+    return aim.next;
   }
   if (example && link) return "按你嘅自評，你講咗具體親身例子，亦解釋咗同課程嘅關係。下一局試用另一個例子。";
   if (example) return "按你嘅自評，你講咗具體親身例子。再加一句解釋嗰個細節點解令你想學某項能力。";

@@ -27,14 +27,14 @@ function summary({short:{topic,settings}}) {
   return [topics[topic],["collaboration","evidence"].includes(topic)?"材料 "+(round+1):"題本 "+letter(sets.indexOf(set)),languages[lang],timeLabel(seconds)].join(" · ");
 }
 
-export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderMaterial,renderActivity,back=""}) {
+export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderMaterial,renderActivity,grade,back=""}) {
   const years = yearChoices(index);
   const choices = teacher ? Object.keys(topics) : quickTopics;
   const form = `<section class="lesson-setup">
     <p class="hint">${teacher?"先選課程及學年，再設定全班共用的練習。追問會隨學生的回答改變。":"不用報到。建議 1 分鐘閱讀、2 分鐘答主題和追問、2 分鐘回顧和重答。時間到也可繼續。"}</p>
     <form id="lesson-form" class="lesson-grid">
       ${picker("course","課程與學年",years.map(r=>[r.index,cohortLabel(r)+" · "+r.title]),index)}
-      ${picker("topic","練習主題",choices.map(key=>[key,topics[key]]),teacher?"evidence":"intro")}
+      ${picker("topic","練習主題",choices.map(key=>[key,topics[key]]),teacher?"evidence":([null,"intro","intro","motive","intro","motive","evidence"][grade]??"intro"))}
       ${picker("lang","作答語言",Object.entries(languages).filter(([k])=>k!=="mixed"),"yue")}
       ${picker("round","材料版本",[0,1,2].map(n=>[n,"第 "+(n+1)+" 組"]),0)}
       ${picker("set","題目版本",sets.map((id,i)=>[id,"題本 "+letter(i)]),sets[0])}

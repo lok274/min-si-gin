@@ -1,3 +1,4 @@
+import {gradeAim} from "./grade-practice.js";
 import { isUncertain } from "./report-feedback.js";
 
 // One home per question. A missing conditional follow-up is never counted as a skip.
@@ -57,7 +58,7 @@ const probeCriteria = {
 function prompts(entry) {
   const previous = entry.preceding?.followUp?.probe;
   const current = entry.followUp?.probe;
-  let items = probeCriteria[previous] ?? criteria[entry.key];
+  let items = probeCriteria[previous] ?? gradeAim(entry.grade)?.checks ?? criteria[entry.key];
   if (["firstTry","exploreInterest","observation"].includes(current)) items = probeCriteria[current];
   if (entry.key === "experience" && ["testPlan","planLimit","tradeOff"].includes(current))
     items = ["我分清楚計劃同已做過嘅事。","我提出一個可行嘅做法。"];

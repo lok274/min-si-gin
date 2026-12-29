@@ -54,6 +54,7 @@ export function renderList(root,ctx) {
     const {filter}=visit;
     const shown=list.filter(([,it])=>filter===""||it.stage===Number(filter)).sort(([a],[b])=>Number(b===pinned)-Number(a===pinned));
     root.innerHTML=`<div class="plan-overview">${overview(list,today)}</div>
+    ${ctx.grade===6?'<p class="plan-note">先核對最近的個人限期，再按邀請通知確認面試日期、形式、語言和所需文件。</p>':""}
     <p class="plan-note">${store.shared?"共用模式只在此分頁暫存。交機前請按「清除資料並交機」。":store.remember?"此瀏覽器會記住收藏、進度及日期。任何使用者均可查看。":"只保留在本分頁，重載即清除。可選擇在私人裝置記住清單。"} 個人日期按香港日曆倒數。公開日程不代表已獲邀。</p>
     ${!store.shared?`<div class="plan-row plan-controls">
       <label><input type="checkbox" data-remember ${store.remember?"checked":""}> 在這部私人裝置記住清單</label>

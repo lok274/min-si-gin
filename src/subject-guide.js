@@ -52,13 +52,13 @@ export function renderMatch(root,ctx){
   const chips=(key,options)=>options.map(([v,title])=>`<label class="plan-chip"><input type="checkbox" name="${key}" value="${esc(v)}" ${choices[key].includes(v)?"checked":""}>${esc(title)}</label>`).join("");
   const options=(key,opts)=>opts.map(o=>`<option value="${o}" ${choices[key]===o?"selected":""}>${o==="unknown"?"學年待核實":o}</option>`).join("");
   root.innerHTML=`<form class="plan-card guide" autocomplete="off">
-    <h3>想探索哪些大專課程？</h3>
+    <h3>${["想探索哪些大專課程？","你喜歡哪種活動？","哪些科目和工作會用到你的強項？","不同選科組合通往哪些課程？","哪些課程能延伸你的選修科？","哪些課程值得進一步核對成績？","哪個課程最符合你的報讀目標？"][ctx.grade??0]}</h3>
     ${choices.pendingAreas?`<div class="plan-note" data-area-prompt>
       <b>已保留原來的搜尋條件</b><p>初中選科帶來的興趣方向 · ${choices.pendingAreas.map(k=>esc(fields[k][0])).join("、")}</p>
       <div class="plan-row"><button class="outline small" type="button" data-area-choice="merge">加入這些興趣</button>
       <button class="back small" type="button" data-area-choice="keep">維持原有條件</button>
       <button class="back small" type="button" data-area-choice="new">清除舊條件，重新探索</button></div></div>`:""}
-    <button type="button" class="path-text" data-planner="junior">準備升中四？先認識高中選修科 →</button>
+    <button type="button" class="path-text" data-planner="junior">${ctx.grade>=4?"重溫高中選修科":"準備升中四？先認識高中選修科"} →</button>
     <p>可多選，亦可只填職業目標。選擇暫存於此分頁，可到「生涯檔案」手動儲存。</p>
     <fieldset><legend>感興趣的活動</legend>${chips("areas",Object.entries(fields).map(([k,v])=>[k,v[0]]))}</fieldset>
     <fieldset><legend>我擅長</legend>${chips("skills",strengths.map((v,i)=>[i,v]))}</fieldset>

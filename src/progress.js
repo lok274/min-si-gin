@@ -47,9 +47,12 @@ export function renderProgress(root,ctx){
   }
   function skills(){
     const dimensions=scores();
+    const first=[null,"intro","experience","study-plan","experience","scenario","scenario"][ctx.grade];
+    if(first)dimensions.sort((a,b)=>Number(b.topic===first)-Number(a.topic===first));
     const focus=dimensions.filter(s=>s.latest===1);
     return `<section class="plan-card">
       <h3>${focus.length?"按最近自評，先練"+focus.map(s=>s.title).join("、"):"今日想練哪一項？"}</h3>
+      ${ctx.grade?`<p class="plan-note">${["","由一件喜歡的小事練習介紹自己。","分享一次科目活動，講出自己的強項。","講清楚選科理由和後備打算。","從自我介紹或個人經歷開始，講出你做過的一步。","練習報讀動機，用實例回應學科情境。","先按面試倒數安排練習。完整面試後重答材料分析或小組討論。"][ctx.grade]}</p>`:""}
       <p>短練或完整面試後，在報告「保留今次練習」選擇自評，按「加入練習紀錄」。</p>
       <div class="pg-settings">${settings()}</div>
       <p class="hint">每項顯示最近五次有填寫的自評，從左到右由舊到新。✓ 已做到，練 想加強。只比較本人填寫的結果，並無自動評分。</p>

@@ -25,14 +25,14 @@ function payPanel(pay,title) {
     <p>${link(["勞工處 · 查閱職位空缺",jobSearch])}</p></section>`;
 }
 const courseName=row=>[row.code,row.title,row.institution,row.year||"學年待核實"].filter(Boolean).join(" · ");
-function routeDetails(d,row,route){
+function routeDetails(d,row,route,grade){
   const {choices,activity,reference,related,fromField}=route;
   const [nameA,nameB]=choices.map(esc);
   const label=esc(row.code||row.title);
   return `<section class="plan-card route-steps" data-occ-route>
     <h4>想做${esc(d.role.title)}，現在可以怎樣準備？</h4>
     <p>${label} · ${esc(row.year||"學年待核實")} · ${esc(row.route)}</p>
-    <section>
+    <section data-route-requirements>
       <h5><span>1</span>核對課程的入學要求</h5>
       <p>${esc(row.schedule.label)}。詳情及其他條件請參閱當屆院校通告。</p>
       ${row.review?`<p class="hint">${esc(row.review.scope)} · ${esc(row.review.reviewed)} 核對</p>`:""}
@@ -43,18 +43,18 @@ function routeDetails(d,row,route){
       <div class="plan-row"><button type="button" class="outline small" data-occ-dse>以預計成績查看 DSE 配對</button>
         <button type="button" class="back small" data-occ-updates>核對招生及面試資料</button></div>
     </section>
-    <section>
+    <section data-route-subjects>
       <h5><span>2</span>倒推高中選科</h5>
       <div class="route-basis" data-occ-requirement>${reference?
         `<b>${label} · ${esc(row.year)} 選修條件</b><p>${esc(reference.requirement)}</p>
         ${link(["聯招原文",reference.url])}<p>這是現有例子，升讀中六時請查閱報考學年的要求。</p>`:
         `這個課程暫無可自動對照的聯招選科條件。請查閱上方「課程及面試」的院校資料，勿套用其他課程的規定。`}
       </div>
-      <p>想體驗這個工作領域的學習方式，可以先了解<b>${nameA}</b>和<b>${nameB}</b>。這兩科只供探索，不代表入學或入職要求。</p>
+      <p>${grade===4?"對照正在修讀的選修科，找出日常工作會用到的課堂技巧。可以參考":"想體驗這個工作領域的學習方式，可以先了解"}<b>${nameA}</b>和<b>${nameB}</b>。這兩科只供探索，不代表入學或入職要求。</p>
       <button type="button" class="outline small" data-occ-junior>${reference?`用 ${label} 比較兩個選科組合`:"了解初中選科"}</button>
     </section>
-    <section>
-      <h5><span>3</span>初中先試一個小任務</h5>
+    <section data-route-activity>
+      <h5><span>3</span>${grade>=4?"試做一項工作任務":"初中先試一個小任務"}</h5>
       <p data-occ-activity>${esc(activity)}</p>
       <p>記下一個你喜歡的步驟和一項困難，再想想自己是否願意繼續練習。</p>
     </section>
@@ -76,7 +76,7 @@ function workingHours(title,field){
   </div>`;
 }
 
-function details(d,row,courses,saved,route) {
+function details(d,row,courses,saved,route,grade) {
   const {role,english,field,position,profile,pay}=d;
   return `<article class="plan-list" data-occ-detail="${row.index}">
     <section class="plan-card">
@@ -90,7 +90,7 @@ function details(d,row,courses,saved,route) {
       <div class="plan-row">
         <button type="button" class="cta small" data-occ-goal>設為生涯目標</button>
         <button type="button" class="outline small" data-occ-match>用這個職業配對課程</button>
-        <button type="button" class="path-text" data-occ-steps>由職業倒推選科 ↓</button>
+        <button type="button" class="path-text" data-occ-steps>${grade<=2?"先試工作小任務":grade>=4?"看看入行準備":"由職業倒推選科"} ↓</button>
       </div>
     </section>
     <section class="plan-card">
@@ -113,7 +113,7 @@ function details(d,row,courses,saved,route) {
         <p class="plan-note">部分連結涵蓋整個行業或專業方向。請另核對最新招聘條件及認可課程。</p>
       </details>
     </section>
-    ${routeDetails(d,row,route)}
+    ${routeDetails(d,row,route,grade)}
     ${payPanel(pay,role.title)}
     <section class="plan-card">
       <h4>試做一次，再練報讀動機</h4>
@@ -138,6 +138,7 @@ export function renderOccupation(root,ctx){
   let index=base.index;
   root.innerHTML=`<div class="plan-list">
     <div class="plan-section">
+      ${ctx.grade?`<p class="plan-note">${["","先看看每天做甚麼，試做一個小任務。哪一步令你最投入？","揀兩個有興趣的職業，比較工作時會用到的技巧。","先看看相關選修科，回到校本表檢查首選和後備能否排在不同欄。","由你修讀的科目出發，找一項用得上的技巧，再對照工作環境和入行要求。","比較入行資格和相關課程，留意是否需要進修或專業認可。","找一項工作挑戰，練習用自己的經歷解釋報讀動機。"][ctx.grade]}</p>`:""}
       <div class="plan-grid">
         <label class="plan-field">搜職業名稱
           <input type="search" id="occupation-query" autocomplete="off" placeholder="例如 護士、社工、Programmer">
@@ -170,7 +171,17 @@ export function renderOccupation(root,ctx){
     ctx.state.occupation={title,index,query:search.value,paid:paid.checked};
     ctx.replaceOrigin(index,title);
     const route=careerRoute(directory,row,title);
-    body.innerHTML=details(info,row,courses,ctx.isSaved(index),route);
+    body.innerHTML=details(info,row,courses,ctx.isSaved(index),route,ctx.grade);
+    // Reorder the actual sections so reading and keyboard order agree.
+    if(ctx.grade<=3){
+      const panel=find("[data-occ-route]");
+      const first=find("[data-route-requirements]");
+      first.before(find("[data-route-subjects]"));
+      if(ctx.grade<=2) find("[data-route-subjects]").before(find("[data-route-activity]"));
+      panel.querySelectorAll("h5 span").forEach((node,i)=>node.textContent=i+1);
+      find("[data-occ-detail]").firstElementChild.after(panel);
+      find("[data-occ-detail]").append(find("[data-occ-pay]"));
+    }
     find("[data-occ-steps]").onclick=()=>{
       const panel=find("[data-occ-route]");
       panel.tabIndex=-1;
