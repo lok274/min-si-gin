@@ -2,7 +2,7 @@ import {reviewWarning} from "./interview-view.js";
 import {hasNotice,needsAttention} from "./updates-summary.js";
 import {hongKongDay} from "./interview-calendar.js";
 import {validDay} from "./plan-records.js";
-import {parseCatalogueQuery,matchesQuery} from "./catalogue-search.js";
+import {exactFirst,parseCatalogueQuery,matchesQuery} from "./catalogue-search.js";
 
 export const updateTypes={
   recent:"近期整理",notice:"已核實面試修訂",interview:"面試資料補充",admission:"收生資料核對",
@@ -53,7 +53,8 @@ export function buildUpdates(rows,today=hongKongDay()){
 }
 
 function scopeUpdates(items,s,records,q){
-  return items.filter(({row,alert})=>{
+  const rank=exactFirst(q);
+  const matches=items.filter(({row,alert})=>{
     if(s.index!=null)return row.index===s.index;
     if(s.only==="saved"&&!records.has(row.index))return false;
     if(s.only==="alerts"&&!(records.has(row.index)&&alert))return false;
@@ -61,6 +62,7 @@ function scopeUpdates(items,s,records,q){
     if(s.year&&s.year!==(row.year||"unknown"))return false;
     return !s.query.trim()||matchesQuery(row,q);
   });
+  return rank?matches.sort((a,b)=>rank(a.row,b.row)):matches;
 }
 
 const inType=(item,s)=>s.index!=null||(s.type==="scan"?s.scan?.marked.has(item.row.index):item.flags[s.type]);

@@ -303,3 +303,20 @@ body[data-page="5"] .frame {
 .privacy-controls button { padding-inline:0 }
 #privacy-hint { font-size:12px }
 .group-toggle { margin:0 0 10px; min-height:40px }
+
+@media (max-width: 899px) {
+  #response-panel #typed { display:block; font-size:16px; line-height:1.5; scroll-margin-block:12px 76px }
+  #response-panel .actions { padding-bottom:env(safe-area-inset-bottom,0px) }
+  #response-panel :is(.actions button,.segment,.mic-panel button),
+  #screen :is(.question-tools summary,.report-actions button,.review summary,#retry-buttons button) {
+    min-height:44px; white-space:normal; height:auto; overflow-wrap:anywhere
+  }
+  #screen :is(.review,.report-intro,.report-actions,#retry-buttons) { min-width:0; overflow-wrap:anywhere }
+  #screen .review-inner { line-height:1.65 }
+  #screen #retry-select { max-width:100%; font-size:16px }
+  body[data-page="5"] .frame,body[data-page="6"] .frame { padding-top:clamp(68px,17dvh,145px) }
+}
+@media (max-width: 380px) {
+  #screen .report-actions>button, #retry-buttons>button { flex:1 1 100% }
+  #response-panel .actions>button { flex:1 1 40%; padding-inline:6px; min-width:0 }
+}

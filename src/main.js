@@ -14,9 +14,9 @@ import './voice-coach.css';
 import './training.css';
 import { competencyReview, updateCompetencyReview } from './competency-review.js';
 import { voiceMeter, updateVoiceMeter, voiceFeedback } from './voice-coach.js';
-import { interviewerStyles, styleCue, stylePicker, autoInterviewer, styleDescription } from './interviewer-style.js';
+import { interviewerStyles, stylePicker, autoInterviewer, styleDescription } from './interviewer-style.js';
 import { beginRetry, endRetry, baseTopic, nextRound, canChangeContext, twoChecks } from './retry-session.js';
-import { parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears, groupSearch, groupQueryNote } from './catalogue-search.js';
+import {exactFirst,parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears, groupSearch, groupQueryNote } from './catalogue-search.js';
 import { groupPractice } from "./group-practice.js";
 import { createInterviewSession } from "./interview-session.js";
 import { reportHighlights, motivationSummary } from './report-feedback.js';
@@ -45,7 +45,7 @@ const state = {
   index: 0, draw: null, answers: new Map(),
   queue:null, selfReview:[false,false]
 };
-const { programme, officialCourse, courseDetails, freeQuestion, parentOf, questionLabel, route, question, isEnglish, questionLanguage, parentEntry, content, currentPrompt, defaultResponse, choiceOutline, answeredCount, reportEntries, entryFor } = createInterviewSession(state);
+const { programme, officialCourse, courseDetails, freeQuestion, parentOf, questionLabel, route, question, isEnglish, questionLanguage, parentEntry, content, currentPrompt, cueFor, defaultResponse, choiceOutline, answeredCount, reportEntries, entryFor } = createInterviewSession(state);
 const modes = {choice:"選擇題", type:"打字", mic:"錄音"};
 const pad = n => String(n).padStart(2,"0");
 const screen = document.querySelector("#screen");
@@ -68,6 +68,11 @@ let sharedDevice = sharedEntrance;
 const planning=planner({dialog,shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
   handover:()=>{
     if(!sharedDevice)return;
+    recentDraws.clear();
+    nextTicketByBlock.clear();
+    recentCourseIds=[];
+    careerRequest++;
+    pendingExit=undefined;
     catalogueOrigin=null;
     resetPaths();
     Object.assign(catalogue,initialCatalogue);
@@ -439,9 +444,9 @@ function filteredCourses(query) {
     return `<p class="hint catalog-count" id="catalog-count" role="status">共 ${catalogueScope().length} 個選項。<button type="button" class="path-text" data-browse-all>瀏覽全部課程 →</button></p>`;
   }
   const job=catalogue.job.trim();
-  const code=query.withoutYear.toUpperCase().replace(/^JS[ -]+/,"JS");
+  const rank=exactFirst(query)??(()=>0);
   const matches = catalogueScope().filter(row => matchesQuery(row,query) && (!job || careerTools.matchRoles(row.index,job).length))
-    .sort((left,right) => Number(right.code===code)-Number(left.code===code) || left.title.localeCompare(right.title,"zh-HK")
+    .sort((left,right) => rank(left,right) || left.title.localeCompare(right.title,"zh-HK")
     || left.institution.localeCompare(right.institution,"zh-HK"));
   const changed = !catalogue.year && !job && query.terms.length && !hasCatalogueFilter()
     ? catalogueRows.filter(row => row.intake && matchesQuery(row,query)) : [];
@@ -1086,9 +1091,27 @@ function audioPlayer(clip) {
   playbackURLs.push(url);
   return `<audio controls preload="none" src="${url}" aria-label="回聽語音回答"></audio>`;
 }
-function pausePlayback() {
-  for (const audio of document.querySelectorAll("audio")) audio.pause();
+let activeSpeech;
+function silenceSpeech(){
+  if(activeSpeech){
+    activeSpeech.onend=activeSpeech.onerror=null;
+    activeSpeech=undefined;
+    const status=screen.querySelector("#speech-status");
+    if(status?.textContent==="正在朗讀…")status.textContent="";
+  }
+  window.speechSynthesis?.cancel();
 }
+function pausePlayback(except) {
+  for (const audio of document.querySelectorAll("audio")) if(audio!==except)audio.pause();
+}
+// Audio play events do not bubble. Listen during capture, including report comparisons.
+document.addEventListener("play",event=>{
+  const audio=event.target;
+  if(!(audio instanceof HTMLAudioElement)||audio.paused)return;
+  if(microphone.busy||document.hidden)return audio.pause();
+  silenceSpeech();
+  pausePlayback(audio);
+},true);
 function clearPlayback() {
   // Cancel pending blob reads before revoking the previous render's URLs.
   for (const audio of document.querySelectorAll("audio")) {
@@ -1260,7 +1283,7 @@ function interview() {
       <p class="speaker">${speakerFor(key)} <span aria-hidden="true"> · </span> ${english ? "ENGLISH" : state.lang === "cmn" ? "普通話" : "廣東話"}</p>
       <button type="button" class="prompt-read" data-action="speak">朗讀題目</button>
     </div>
-    ${state.style==="challenge" && styleCue(state.style,key,language) ? '<p class="challenge-badge">臨場變化 · 留意新增條件</p>' : ""}
+    ${state.style==="challenge" && cueFor(key,language) ? '<p class="challenge-badge">臨場變化 · 留意新增條件</p>' : ""}
     ${state.lang === "mixed" && key === "scenario" ? '<p class="handover" lang="en">Let’s switch to English for the next part.</p>' : ""}
     ${closingReply ? `<p class="handover" lang="${closing.language}">${escapeHTML(closingReply)}</p>` : ""}
     <h1 lang="${language}">${escapeHTML(currentPrompt(key))}</h1>
@@ -1269,7 +1292,7 @@ function interview() {
     ${details.personalized && previousAnswer?.text
       ? `<details><summary>重看上一題答案</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${key === "motive" && !["quiet","timed"].includes(state.style) ? motivationTools(english) : ""}
-    ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML([adaptTimePrompt(details.meaning,key,state),styleCue(state.style,key,"zh-HK")].filter(Boolean).join(" "))}</p></details>` : ""}
+    ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML([adaptTimePrompt(details.meaning,key,state),cueFor(key,"zh-HK")].filter(Boolean).join(" "))}</p></details>` : ""}
     <details class="question-tools"><summary>答題工具</summary>
       <div class="tools"><button data-action="think">請老師稍等</button>
       <button data-action="clarify">請老師澄清題意</button>
@@ -1556,7 +1579,7 @@ function go(page) {
   sceneView.cancel();
   microphone.cancel();
   haltTimer(true);
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  silenceSpeech();
   cancelRecentUndo();
   const startedPractice = page === 5 && state.page !== 5;
   state.page = page;
@@ -1710,13 +1733,14 @@ function playInterviewSpeech(text,language) {
     ? /^(?:cmn\b|zh(?:-Hans)?[-_](?:CN|TW|SG)\b)/i : /^(yue|zh[-_]HK)/i;
   const voice = voices.find(item => item.localService && languagePattern.test(item.lang));
   if (!voice) return false;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
+  pausePlayback();
+  silenceSpeech();
+  const utterance = activeSpeech = new SpeechSynthesisUtterance(text);
   utterance.voice = voice;
   utterance.lang = voice.lang;
   status.textContent = "正在朗讀…";
-  utterance.onend = () => { status.textContent = ""; };
-  utterance.onerror = () => { status.textContent = "暫時無法播放，請看畫面文字。"; };
+  utterance.onend = () => { activeSpeech=undefined; status.textContent = ""; };
+  utterance.onerror = () => { activeSpeech=undefined; status.textContent = "暫時無法播放，請看畫面文字。"; };
   window.speechSynthesis.speak(utterance);
   return true;
 }
@@ -1727,6 +1751,8 @@ function readQuestion() {
   }
 }
 function openDialog(heading, body, wide = false, closeLabel = "關閉") {
+  silenceSpeech();
+  pausePlayback();
   if (state.page===5) haltTimer();
   if (microphone.busy) {
     microphone.stop();
@@ -2046,6 +2072,7 @@ document.addEventListener("click", event => {
     }
     case "timer": return toggleTimer();
     case "record":
+      silenceSpeech();
       pausePlayback();
       return microphone.start(response);
     case "cancel-record-request":
@@ -2149,11 +2176,31 @@ document.addEventListener("input",event => {
   }
 });
 
+// Keep the caret and confirm button together when the keyboard leaves enough
+// space. Never move the page during typing, zooming or manual scrolling.
+let keyboardFrame;
+function fitAnswer(){
+  cancelAnimationFrame(keyboardFrame);
+  keyboardFrame=requestAnimationFrame(()=>{
+    const input=document.activeElement;
+    const view=window.visualViewport;
+    if(input?.id!=="typed"||innerWidth>=900||dialog.open||view?.scale>1)return;
+    const top=(view?.offsetTop??0)+8;
+    const bottom=top+(view?.height??innerHeight)-16;
+    const box=input.getBoundingClientRect();
+    const submit=screen.querySelector('[data-action="submit"]')?.getBoundingClientRect();
+    const end=submit && submit.bottom-box.top<=bottom-top ? submit.bottom : box.bottom;
+    const delta=box.top<top ? box.top-top : Math.min(box.top-top,Math.max(0,end-bottom));
+    if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:"instant"});
+  });
+}
+document.addEventListener("focusin",event=>{if(event.target.id==="typed")fitAnswer();});
+window.visualViewport?.addEventListener("resize",fitAnswer);
 function pauseForBackground() {
   if (state.page===5) haltTimer();
   if (microphone.busy) microphone.stop();
   pausePlayback();
-  window.speechSynthesis?.cancel();
+  silenceSpeech();
 }
 window.addEventListener("pagehide", pauseForBackground);
 document.addEventListener("visibilitychange", () => {

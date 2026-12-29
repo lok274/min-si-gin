@@ -5,10 +5,10 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 CASES = [
-    ("browser", "320"), ("browser", "390"), ("browser", "1366"),
+    ("browser", "320"), ("browser", "390"), ("browser", "1366"), ("browser", "412"),
     ("retry", "320"), ("retry", "1366"), ("search-voice",), ("training",),
     ("catalogue-mobile",), ("interview",), ("timer",), ("classroom",), ("career",), ("planner",), ("junior",),
-    ("choices",), ("route-updates",), ("path",), ("portfolio",), ("progress",), ("stage26",),
+    ("choices",), ("route-updates",), ("path",), ("portfolio",), ("progress",), ("stage26",), ("stage27",),
 ]
 
 

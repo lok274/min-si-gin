@@ -1,6 +1,6 @@
 import {courseLibrary} from "./course-library.js";
 import {profileFor} from "./career-directory.js";
-import {parseCatalogueQuery,matchesQuery,groupQueryNote,queryIssue} from "./catalogue-search.js";
+import {exactFirst,parseCatalogueQuery,matchesQuery,groupQueryNote,queryIssue} from "./catalogue-search.js";
 import {escapeHTML as esc} from "./interview-view.js";
 
 const ugc=["政府學費公告","https://www.info.gov.hk/gia/general/202406/20/P2024062000254.htm"];
@@ -40,8 +40,10 @@ export function funding(row){
     return {note:"2026/27 全日制資助高級文憑本地生每年 HK$35,140，僅作往年參考。新學年金額請查職訓局。",source:["職訓局招生章程","https://www.vtc.edu.hk/admission/e-flipbook/FTS6-Prospectus-2027/164/"]};
   return {note:row.fundingInfo.detail+" 未有可核實的當年實付金額。查閱課程頁的分期、學分費和資助條件。",source:row.sources[0]};
 }
+const validYears=value=>/^\d{1,2}(?:\.[05])?$/.test(String(value)) && +value>0 && +value<=12;
+const validFee=value=>/^\d{1,7}$/.test(String(value));
 export function estimateCost(years,annual){
-  if(!/^\d{1,2}(\.5)?$/.test(String(years))||!/^\d{1,7}$/.test(String(annual))||+years<=0||+years>12)return null;
+  if(!validYears(years)||!validFee(annual))return null;
   return +years*+annual;
 }
 export function entryStage(row) {
@@ -95,8 +97,8 @@ export function renderPath(root,ctx){
        <p>${fee.amount?`<strong>${money(fee.amount)}</strong>　`:""}${esc(fee.note)}</p>
        <p class="hint">本版學費及資助資料核對日 2026-12-26　${link(fee.source)}。不是即時報價。</p>
        <details><summary>試算全期學費</summary>
-       <div class="plan-grid"><label class="plan-field">計劃年期<input type="number" min="0.5" max="12" step="0.5" id="route-years" value="${years}" aria-describedby="route-total"></label>
-         <label class="plan-field">每年實付學費（港元）<input type="number" min="0" max="9999999" step="1" id="route-annual" value="${fee.amount??""}" aria-describedby="route-total"></label></div>
+       <div class="plan-grid"><label class="plan-field">計劃年期<input type="number" min="0.5" max="12" step="0.5" inputmode="decimal" id="route-years" value="${years}" aria-describedby="route-total"></label>
+         <label class="plan-field">每年實付學費（港元）<input type="number" min="0" max="9999999" step="1" inputmode="numeric" id="route-annual" value="${fee.amount??""}" aria-describedby="route-total"></label></div>
          <p id="route-total" role="status" data-total></p><p class="hint">按每年相同金額粗略估算，不計日後調整、額外費用或銜接課程。</p></details>
      </article>
      <article class="plan-card"><h4>畢業後，你想怎樣走？</h4><div class="plan-row">${segments.map(([name],i)=>`<button class="outline small" data-branch="${i}" aria-pressed="false">${name}</button>`).join("")}</div><div data-branch-info></div></article>
@@ -117,6 +119,8 @@ export function renderPath(root,ctx){
     draft.query=search.value;
     const query=parseCatalogueQuery(draft.query);
     const matches=draft.query?rows.filter(r=>matchesQuery(r,query)):rows;
+    const rank=exactFirst(query);
+    if(rank)matches.sort(rank);
     select.innerHTML='<option value="" disabled>選擇課程</option>'+matches.map(option).join("");
     select.value=matches.includes(active)?String(active.index):"";
     select.disabled=!matches.length;
@@ -142,11 +146,18 @@ export function renderPath(root,ctx){
     draft.years=yearInput.value;
     draft.annual=annualInput.value;
     const total=estimateCost(draft.years,draft.annual);
-    for(const input of [yearInput,annualInput]){
-      if(input.value&&!input.validity.valid)input.setAttribute("aria-invalid","true");
+    const issues=[];
+    for(const [input,valid,hint] of [
+      [yearInput,validYears,"請輸入年期（0.5 至 12 年，每 0.5 年一級）。"],
+      [annualInput,validFee,"請輸入每年實付學費（0 至 9,999,999 港元整數）。"]
+    ]){
+      const invalid=!valid(input.value)||!input.validity.valid;
+      if(invalid)issues.push(hint);
+      if(invalid&&(input.value||input.validity.badInput))input.setAttribute("aria-invalid","true");
       else input.removeAttribute("aria-invalid");
     }
-    root.querySelector("[data-total]").textContent=total===null?"請輸入年期（0.5 至 12 年，每 0.5 年一級）及每年實付學費（0 至 9,999,999 港元整數）。":"預計全期學費約 "+money(total);
+    root.querySelector("[data-total]").textContent=issues.length?issues.join(" "):
+      "預計全期學費約 "+money(total)+"（"+Number(draft.years)+" 年 × "+money(Number(draft.annual))+"）";
   };
   calculator.oninput=budget;
   budget();

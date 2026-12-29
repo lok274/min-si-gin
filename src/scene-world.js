@@ -7,7 +7,9 @@ const ease = (value, start, end) => THREE.MathUtils.smoothstep(value, start, end
 
 export function createSceneWorld(onFailure) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
-  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio))
+  // Bound the backing buffer on narrow, high-density screens.
+  renderer.setPixelRatio(Math.min(window.innerWidth < 900 ? 1.25 : 1.5, window.devicePixelRatio))
+  let lastWidth, lastHeight
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -70,7 +72,11 @@ export function createSceneWorld(onFailure) {
       camera.fov = active.camera.fov * THREE.MathUtils.clamp(1.54 / camera.aspect, 1, 1.25)
     }
     camera.updateProjectionMatrix()
-    renderer.setSize(width, height, false)
+    if(width!==lastWidth || height!==lastHeight){
+      renderer.setSize(width, height, false)
+      lastWidth=width
+      lastHeight=height
+    }
     draw()
   }
 
@@ -85,6 +91,16 @@ export function createSceneWorld(onFailure) {
   function present(element, name, options) {
     cancel()
     if (!cache.has(name)) {
+      // Keep the two most recent rooms on mobile, including the active room.
+      if(window.innerWidth<900 && cache.size>=2){
+        for(const [key,old] of cache){
+          if(old===active)continue
+          old.cancelModelLoad?.()
+          releaseScene(old.scene)
+          cache.delete(key)
+          if(cache.size<2)break
+        }
+      }
       const room = createCampusScene(name)
       cache.set(name, room)
       room.modelReady?.then(loaded => {
@@ -94,6 +110,8 @@ export function createSceneWorld(onFailure) {
       })
     }
     active = cache.get(name)
+    cache.delete(name)
+    cache.set(name,active)
     speaker = options.speaker
     fullScreen = Boolean(options.fullScreen)
     seat.set(...active.camera.position)

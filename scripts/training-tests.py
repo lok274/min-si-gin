@@ -161,6 +161,8 @@ def run(pw, url):
             audio.evaluate('a => a.play()')
             page.wait_for_timeout(260)
             assert audio.evaluate('a => a.currentTime') > 0
+        assert pair.locator('audio').first.evaluate('a => a.paused')
+        print('PASS switching recordings pauses the previous audio',flush=True)
         act('switch-course')
         loc('[data-catalog-search]').fill('JS3648')
         loc('#catalog-results [data-start-course]').first.click()

@@ -18,7 +18,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def exercise(pw, address, width, code):
-    live = width > 600
+    live = width > 600 or width == 412
     reduced = width == 390
     skip_all = width == 320
     opts = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']
@@ -26,7 +26,7 @@ def exercise(pw, address, width, code):
              if live else ['--disable-webgl'])
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'), args=opts)
     page = browser.new_page(viewport={'width': width, 'height': 768 if live else 844},
-                            is_mobile=not live, has_touch=not live, locale='zh-HK',
+                            is_mobile=width < 600, has_touch=width < 600, locale='zh-HK',
                             permissions=['microphone'], reduced_motion='reduce' if reduced else 'no-preference')
     page.set_default_timeout(30000 if live else 8000)
     errors, requests = [], []
@@ -157,6 +157,16 @@ def exercise(pw, address, width, code):
             settle()
             draft = '第一份答案仍未提交'
             loc('#typed').fill(draft)
+            page.set_viewport_size({"width":390,"height":360})
+            page.wait_for_function('''() => {
+                const box = document.querySelector('#typed').getBoundingClientRect();
+                const submit = document.querySelector('[data-action="submit"]').getBoundingClientRect();
+                return document.activeElement.id === 'typed' && box.top >= 0 &&
+                    submit.bottom <= visualViewport.height + 1 && submit.height >= 44;
+            }''')
+            expect(loc('#typed')).to_have_value(draft)
+            print('PASS answer and submit remain visible in a 390 x 360 viewport',flush=True)
+            page.set_viewport_size({"width":390,"height":844})
             act('previous')
             loc('[data-answer="0"]').click()
             settle()
@@ -293,7 +303,7 @@ if __name__ == '__main__':
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(DIST))) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         with sync_playwright() as playwright:
-            for w, programme in [(390,'IT114105'), (320,'JSSU12'), (1366,'JS3648')]:
+            for w, programme in [(390,'IT114105'), (320,'JSSU12'), (1366,'JS3648'), (412,'JS3648')]:
                 if len(sys.argv) == 1 or str(w) in sys.argv[1:]:
                     exercise(playwright, f'http://127.0.0.1:{server.server_port}/', w, programme)
         server.shutdown()

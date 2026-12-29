@@ -27,7 +27,8 @@ export function autoInterviewer(row) {
 export function styleDescription(choice,row) {
   if(choice==="auto"){
     const {style,reason}=autoInterviewer(row);
-    return "自動 · "+interviewerStyles[style][0]+"。"+reason+" 只屬模擬練習，不代表真實教授的個人風格或院校面試安排。";
+    const focus=courseFocus(row);
+    return "自動 · "+interviewerStyles[style][0]+"。"+reason+(focus?" 追問重點為"+focus[1]+"。":"")+" 只屬模擬練習，不代表真實教授的個人風格或院校面試安排。";
   }
   return interviewerStyles[choice]?.[1]??interviewerStyles.standard[1];
 }
@@ -75,4 +76,85 @@ export function stylePicker(style="auto",row) {
     <option value="auto"${current==="auto"?" selected":""}>自動（按課程情境）</option>
     ${Object.entries(interviewerStyles).map(([id,[name]])=>`<option value="${id}"${id===current ? " selected" : ""}>${name}</option>`).join("")}
     </select><p class="hint" id="style-description" role="status">${styleDescription(current,row)}</p></section>`;
+}
+
+// Use the existing subject classification before the broader area. The first
+// turn and saved exercise identifiers stay unchanged. Only follow-ups in an
+// automatic interview receive these bilingual cues.
+const focuses = [
+  [/護理及助產|醫學及獸醫|牙科及口腔健康|復康、視光/, "照顧與溝通",
+    ["你會怎樣確認對方明白並願意接受安排？","How would you check that the person understands and agrees?"],
+    ["請說明哪些個人資料不應在小組中公開。","Which personal details would you keep out of a group discussion?"]],
+  [/社會工作|心理及輔導/, "聆聽與反思",
+    ["可以示範一句讓當事人表達自己意願的說話嗎？","What could you say to let the person express their own wishes?"],
+    ["哪個判斷可能受自己的經歷影響？","Which judgement might reflect your own experience?"]],
+  [/教育|教師培訓/, "學習差異",
+    ["如果學生未能跟上，你會怎樣換個方式解釋？","How would you explain it differently to a learner who is struggling?"],
+    ["你會觀察甚麼來判斷學生是否理解？","What would you look for to check understanding?"]],
+  [/人工智能|數據科學|統計/, "數據與偏差",
+    ["如果樣本只來自一個群組，你會怎樣調整？","How would you adapt if the sample came from just one group?"],
+    ["你會用哪些獨立資料驗證推論？","What independent data would you use to test the inference?"]],
+  [/網絡安全|雲端/, "權限與私隱",
+    ["哪些人確實需要使用這些資料？","Who actually needs access to the data?"],
+    ["如何在不披露個人資料下驗證結果？","How could you verify the result without disclosing personal data?"]],
+  [/軟件工程|電腦科學|資訊系統|資訊科技|遊戲及互動科技/, "測試與除錯",
+    ["哪個邊界情況最值得先測試？","Which edge case would you test first?"],
+    ["如何重現問題，確認修改確實有效？","How would you reproduce the problem and verify the fix?"]],
+  [/新聞|傳理|媒體/, "查證與受眾",
+    ["若消息來源要求匿名，你會怎樣核實內容？","How would you check information from a source who requests anonymity?"],
+    ["哪些細節最容易令受眾誤解？","Which detail could most easily mislead the audience?"]],
+  [/音樂|戲劇|表演/, "演繹與排練",
+    ["如果換一批觀眾，你會怎樣調整演繹？","How would you adapt your performance for a different audience?"],
+    ["你會怎樣從排練記錄判斷改動是否奏效？","How would you use rehearsal notes to judge whether a change worked?"]],
+  [/物流|供應鏈|航空及海運營運/, "調度與風險",
+    ["若交接出現延誤，你會先通知誰？","Who would you notify first if a handover was delayed?"],
+    ["哪項紀錄最能幫你找出延誤的原因？","Which record could help you identify the cause of a delay?"]],
+  [/體育|運動及康樂/, "參與與安全",
+    ["能力不同的參加者如何安全參與？","How could participants of different abilities take part safely?"],
+    ["怎樣分辨短期表現和持續進步？","How would you distinguish short-term performance from lasting progress?"]],
+  [/法律|司法|政治|公共政策|社會學/, "立場與依據",
+    ["換作受影響的一方，你會提出甚麼疑問？","What question might an affected party raise?"],
+    ["哪部分是可核對的事實，哪部分是價值判斷？","Which part is verifiable fact and which is a value judgement?"]],
+  [/翻譯|語言|人文|歷史|哲學|文化研究/, "語境與詮釋",
+    ["換個文化背景，這個說法可能有甚麼不同理解？","How might a different cultural context change the interpretation?"],
+    ["哪些原文或背景資料可支持另一種解讀？","Which source or detail could support another reading?"]],
+  [/實驗科學|科研|化驗|藥劑|生物科技|營養|公共衞生|保育/, "觀察與驗證",
+    ["你會先排除哪個可能影響觀察的因素？","Which factor could affect your observation and how would you control it?"],
+    ["還欠哪項觀察才可以作出較可靠的結論？","What further observation would make the conclusion more reliable?"]],
+  [/跨學科及通識/, "跨學科思考",
+    ["另一個學科會怎樣處理同一問題？","How might another discipline approach this problem?"],
+    ["兩種方法的結論不同時，你會核對哪項假設？","If two methods disagree, which assumption would you check?"]],
+  [/人力資源/, "團隊與分工",
+    ["如果組員的工作量不平均，你會怎樣處理？","What would you do if the workload was uneven?"],
+    ["你會怎樣確認評估方式對各人公平？","How would you check that the assessment was fair to everyone?"]],
+  [/設計|動畫|時裝/, "設計取捨",
+    ["如果使用者不接受初稿，你會先改哪一處？","If users rejected the draft, what would you revise first?"],
+    ["哪些使用者回饋會令你改變設計？","What user feedback would change your design?"]],
+  [/工程|建造|建築|測量|職業安全/, "安全與可行性",
+    ["資源有限時，哪一項安全檢查仍要保留？","Which safety check would you retain under resource constraints?"],
+    ["你會量度甚麼來確認方案可行？","What would you measure to establish feasibility?"]],
+  [/金融|會計|商業|市場|零售/, "成本與風險",
+    ["如果成本上升，你會重新考慮哪項決定？","Which decision would you reconsider if costs rose?"],
+    ["哪項假設最影響你的成本估算？","Which assumption most affects your cost estimate?"]],
+  [/款待|旅遊|餐飲|酒店/, "服務應變",
+    ["請示範你會怎樣向客人解釋臨時改動。","How would you explain a last-minute change to a guest?"],
+    ["如何確認客人的需要已獲處理？","How would you check that the guest’s needs have been met?"]],
+];
+function courseFocus(row){
+  for(const text of [row?.subject,row?.title]){
+    if(!text)continue;
+    const focus=focuses.find(([pattern])=>pattern.test(text));
+    if(focus)return focus;
+  }
+}
+export function interviewCue(state,row,key,lang){
+  if(state.styleChoice==="auto" && !state.short && ["scenario-follow","evidence-follow"].includes(key)){
+    const focus=courseFocus(row);
+    if(focus){
+      const cue=focus[key==="scenario-follow"?2:3][lang==="en"?1:0];
+      if(state.style==="challenge")return (lang==="en"?"A teammate disagrees. ":"有組員提出異議。")+cue;
+      return cue;
+    }
+  }
+  return styleCue(state.style,key,lang);
 }

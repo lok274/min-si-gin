@@ -1,5 +1,5 @@
 import { adaptTimePrompt } from "./answer-timer.js";
-import { styleCue } from "./interviewer-style.js";
+import { interviewCue } from "./interviewer-style.js";
 import { activityLabel } from "./interview-activities.js";
 import { answerOption, admissionExamples, courseLibrary, programs, catalogueRows } from "./course-library.js";
 import { standardQuestions, practiceQuestionLanguage } from "./practice-plan.js";
@@ -67,9 +67,12 @@ export function createInterviewSession(state) {
     );
     return {...follow,answer:parentQuestion.followAnswer,choices:follow.sample ? [follow.sample,thinking] : [structure,thinking]};
   }
+  function cueFor(key,lang=questionLanguage(key)) {
+    return interviewCue(state,catalogueRows[state.course],key,lang);
+  }
   function currentPrompt(key, answers) {
     const details = content(key,answers);
-    const cue=styleCue(state.style,key,questionLanguage(key));
+    const cue=cueFor(key);
     return adaptTimePrompt([isEnglish(key) ? details.en : details.zh, cue].filter(Boolean).join(" "),key,state);
   }
 
@@ -200,5 +203,5 @@ export function createInterviewSession(state) {
     };
   }
 
-  return { programme, officialCourse, courseDetails, freeQuestion, parentOf, questionLabel, route, question, isEnglish, questionLanguage, parentEntry, content, currentPrompt, defaultResponse, choiceOutline, answeredCount, reportEntries, entryFor };
+  return { programme, officialCourse, courseDetails, freeQuestion, parentOf, questionLabel, route, question, isEnglish, questionLanguage, parentEntry, content, currentPrompt, cueFor, defaultResponse, choiceOutline, answeredCount, reportEntries, entryFor };
 }

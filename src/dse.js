@@ -92,15 +92,16 @@ function slotLabel(slot) {
 
 export function evaluateDse(row,profile) {
   const {marks,options,complete,errors}=profile;
-  const problems=[], pending=[], conditions=[];
+  const problems=[], pending=[], conditions=[], missing=[];
+  function incomplete(text){ missing.push(text); pending.push(text); }
   const finish=()=>({
     row, status:problems.length ? "fail" : pending.length ? "review" : "pass",
-    problems,pending,conditions,score:errors.length ? null : estimateScore(row,profile)
+    problems,pending,conditions,missing,score:errors.length ? null : estimateScore(row,profile)
   });
   function requireLevel(key,n) {
     const text=names[key]+(key==="csd"?"達標":" ≥ "+n);
     conditions.push(text);
-    if (marks[key]==null) pending.push("未填"+names[key]);
+    if (marks[key]==null) incomplete("未填"+names[key]);
     else if (marks[key]<n) problems.push(text+"（預計"+(key==="csd"?"未達標":grades[7-marks[key]])+"）");
   }
   if (errors.length) pending.push(...errors);
@@ -115,7 +116,9 @@ export function evaluateDse(row,profile) {
     if (sub.math==="either") {
       conditions.push("數學必修或 M1／M2 ≥ 2");
       if (Math.max(marks.math,marks.M1??0,marks.M2??0)<2) {
-        (complete && marks.math!==null ? problems : pending).push("數學必修或 M1／M2 須達第 2 級。");
+        const requirement="數學必修或 M1／M2 須達第 2 級。";
+        if(marks.math===null || (!complete && !options.some(extension)))incomplete(requirement);
+        else problems.push(requirement);
       }
     }
     const qualifies=key=>marks[key]>=2;
@@ -125,7 +128,9 @@ export function evaluateDse(row,profile) {
     if (count<3) {
       const unsure=!complete || pool.some(k=>marks[k]===null) || (!sub.csd && marks.csd!==0) ||
         (!sub.ext && options.some(k=>extension(k) && qualifies(k)));
-      (unsure ? pending : problems).push("中英文以外，尚差 "+(3-count)+" 科達第 2 級的認可科目。");
+      const gap="中英文以外，尚差 "+(3-count)+" 科達第 2 級的認可科目。";
+      if(!complete || pool.some(k=>marks[k]===null))incomplete(gap);
+      else (unsure ? pending : problems).push(gap);
     }
     if (sub.note) conditions.push(sub.note);
     if (row.institution===hkcc && row.code?.startsWith("8C113")) conditions.push("首志願另須面試。");
@@ -170,8 +175,10 @@ export function evaluateDse(row,profile) {
   if (!canFill(slots,qualified,marks,levels)) {
     const uncertain=!complete || (!allowM && options.some(k=>extension(k) && marks[k]>=Math.min(...levels)));
     const required=slots.filter(s=>s!=="*");
-    (uncertain ? pending : problems).push((required.length?"請核對指定選修 "+required.map(slotLabel).join(" ＋ ")+"。":"")+
-      "尚未有 "+slots.length+" 科不同選修符合組合及等級要求。");
+    const gap=(required.length?"請核對指定選修 "+required.map(slotLabel).join(" ＋ ")+"。":"")+
+      "尚未有 "+slots.length+" 科不同選修符合組合及等級要求。";
+    if(!complete)incomplete(gap);
+    else (uncertain ? pending : problems).push(gap);
   }
   return finish();
 }
@@ -191,7 +198,8 @@ export function estimateScore(row,{marks,options}) {
   if (!weighted && !college) return null;
   const average=weighted?polyHistory[row.code]:Number(row.history.score);
   const method=weighted ? "理大加權最高五科，不計公民科" : "HKCC 中英文加另三科，以數字等級試算";
-  const items=["zh","en","math",...options].filter(k=>marks[k]!=null).map(k=>{
+  // U fails minimum levels but cannot fill a numeric grade slot in a comparison.
+  const items=["zh","en","math",...options].filter(k=>marks[k]>0).map(k=>{
     const points=weighted?polyPoints[marks[k]]:marks[k];
     const factor=weighted?weight(row.code,k):1;
     return {key:k,name:names[k],points,factor,score:points*factor};
@@ -199,13 +207,14 @@ export function estimateScore(row,{marks,options}) {
   const best=(a,b)=>b.score-a.score;
   const five=weighted?items.sort(best).slice(0,5):
     items.filter(i=>["zh","en"].includes(i.key)).concat(items.filter(i=>!["zh","en"].includes(i.key)).sort(best).slice(0,3));
-  const insufficient=five.length<5 || marks.zh==null || marks.en==null || (weighted&&marks.math==null);
+  const missingCore=(weighted?["zh","en","math"]:["zh","en"]).filter(k=>!(marks[k]>0)).map(k=>names[k]);
+  const insufficient=five.length<5 || missingCore.length>0;
   const total=insufficient?null:five.reduce((s,p)=>s+p.score,0);
   const sources=weighted ? [
     ["理大計分換算","https://www.polyu.edu.hk/study/ug/admissions/jupas/jupas-admission-selection"],
     ...["2027","2026"].map(y=>[y+" 年權重","https://www.polyu.edu.hk/saso/docdrive/jupas/"+y+"_"+row.code+"_SW.pdf"])
   ] : [];
-  return {average,total,method,items:insufficient?[]:five,sources,historyYear:weighted?"2026/27":row.history.year,weighted};
+  return {average,total,method,missingCore,items:insufficient?[]:five,sources,historyYear:weighted?"2026/27":row.history.year,weighted};
 }
 
 export function alternatives(row,results,limit=3) {

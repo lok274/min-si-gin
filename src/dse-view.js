@@ -1,5 +1,5 @@
 import { grades, subjects, readGrades, evaluateDse, labels, alternatives } from "./dse.js";
-import { parseCatalogueQuery, matchesQuery, groupQueryNote, queryIssue } from "./catalogue-search.js";
+import {exactFirst,parseCatalogueQuery, matchesQuery, groupQueryNote, queryIssue } from "./catalogue-search.js";
 
 const initial = () => ({status:"all",level:"",query:"",limit:8,checked:false,
   input:{zh:"",en:"",math:"",csd:"",ext:"",extGrade:"",electives:[["",""],["",""],["",""]]}});
@@ -52,7 +52,7 @@ export function renderDse(root,ctx) {
     input.complete=loc("complete").checked;
     loc("error").textContent="";
     form.querySelectorAll("[aria-invalid]").forEach(el=>el.removeAttribute("aria-invalid"));
-    results.replaceChildren();
+    if(s.checked)results.innerHTML='<p class="plan-note" role="status">成績已更改，請重新配對課程。</p>';
     s.checked=false;
   }
   const formatTotal=n=>Number(n.toFixed(2));
@@ -60,13 +60,15 @@ export function renderDse(root,ctx) {
     if (!score) return "";
     const delta=score.total===null?null:formatTotal(score.total-score.average);
     return `<div class="dse-comparison"><strong>${score.total===null?"試算資料未齊":"試算 "+score.total+" 分"}</strong>
+      ${score.total===null?`<p>${score.missingCore.length?"欠有效等級 · "+score.missingCore.join("、")+"。":""}U 不計入五科試算。</p>`:""}
       <p>${score.historyYear} 錄取平均 ${score.average} 分${delta===null?"":delta===0?" · 與平均相同":" · 比平均"+(delta>0?"高 ":"低 ")+Math.abs(delta)+" 分"}</p>
       <p>${score.method}。${score.items.length?score.items.map(i=>i.name+" "+i.points+(i.factor===1?"":" × "+i.factor)).join(" ＋ "):score.weighted?"請填妥中英數及至少兩科有數字等級的選修或延伸。":"請填妥中英文及另外三科有數字等級的科目。"}</p>
       <p>只按已填科目及此課程計分方法估算。歷屆平均分並非最低要求或取錄線，不同課程計分不可直接比較。</p></div>`;
   }
   const open=(row,caption)=>`<button type="button" class="back small" data-dse-open="${row.index}">${esc(caption)}</button>`;
   function card(result) {
-    const {row,status,problems,pending,conditions,score}=result;
+    const {row,status,problems,pending,conditions,score,missing}=result;
+    const review=pending.filter(note=>!missing.includes(note));
     const links=[...row.sources.filter(([,url],i)=>i===0||/jupas.edu.hk\/tc\/programme|entry-requirements|admission-score-for/.test(url)),
       ...(row.review?.sources??[]),...(score?.sources??[])];
     const refs=[...new Map(links.map(([title,url])=>[url,title])).entries()];
@@ -76,7 +78,8 @@ export function renderDse(root,ctx) {
       <h4>${esc([row.code,row.title].filter(Boolean).join(" · "))}</h4>
       <p>${esc(row.institution)} · ${esc(row.route)}</p>
       ${problems.length?`<p class="dse-gaps">${esc(problems.join("　"))}</p>`:""}
-      ${pending.length?`<p>${esc(pending.join("　"))}</p>`:""}
+      ${missing.length?`<p>成績資料未齊 · ${esc(missing.join("　"))}</p>`:""}
+      ${review.length?`<p>須另行核實 · ${esc(review.join("　"))}</p>`:""}
       ${conditions.length?`<p class="plan-note">${esc(conditions.join(" · "))}</p>`:""}
       ${comparison(score)}
       <div class="plan-row">
@@ -97,6 +100,8 @@ export function renderDse(root,ctx) {
     const query=parseCatalogueQuery(s.query);
     const rows=all.filter(({row,status,score})=>(s.status==="all"||s.status===status)&&
       (!s.level||row.level===s.level)&&(!s.history||score)&&(target && s.query===preset?row.index===target.index:matchesQuery(row,query)));
+    const rank=exactFirst(query);
+    if(rank)rows.sort((a,b)=>rank(a.row,b.row));
     loc("count").textContent=["篩選結果共 "+rows.length+" 個課程",queryIssue(query),groupQueryNote(query)].filter(Boolean).join(" · ");
     loc("cards").innerHTML=rows.length?rows.slice(0,s.limit).map(card).join(""):
       '<p class="plan-note">沒有符合目前篩選的課程。請檢查學年、程度及配對狀態，或改用課程編號。</p>';
@@ -151,9 +156,11 @@ export function renderDse(root,ctx) {
     event.preventDefault();
     remember();
     Object.assign(s,{status:"all",level:"",query:preset,history:false,limit:8});
+    results.replaceChildren();
     calculate(true);
   };
   root.querySelector("[data-dse-reset]").onclick=()=>{
+    delete ctx.visit.filters;
     ctx.state.dse=initial();
     renderDse(root,ctx);
     loc("zh").focus();

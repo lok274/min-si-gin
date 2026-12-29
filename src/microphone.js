@@ -5,6 +5,7 @@ import { createVoiceCoach } from "./voice-coach.js";
 export function createMicrophone({refresh, halt, running, resume, onLevel, device=globalThis, analyze=createVoiceCoach, clock=globalThis}) {
   let active;
   function release(op) {
+    clock.clearTimeout(op.permissionTimeout);
     clock.clearTimeout(op.timeout);
     clock.clearTimeout(op.finalizeTimeout);
     if (op.coach) {
@@ -84,8 +85,16 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
     halt();
     refresh();
     try {
+      // Browsers may leave the permission prompt pending indefinitely.
+      op.permissionTimeout=clock.setTimeout(()=>{
+        if(active===op && !op.recorder)fail(op,"等候咪高峰授權逾時。請檢查權限後重試，或切換打字。");
+      },30000);
       op.stream = await device.navigator.mediaDevices.getUserMedia({audio:true});
+      clock.clearTimeout(op.permissionTimeout);
+      op.permissionTimeout=undefined;
       if (active !== op) return release(op);
+      if(op.stream.active===false || op.stream.getAudioTracks?.().every(track=>track.readyState==="ended"))
+        return fail(op,"咪高峰已斷線，請重新連接或切換打字。");
       const recorder = op.recorder = new device.MediaRecorder(op.stream);
       recorder.addEventListener("dataavailable", e => {
         if (e.data.size && active === op) op.chunks.push(e.data);

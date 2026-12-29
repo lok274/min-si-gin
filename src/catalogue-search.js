@@ -48,6 +48,20 @@ const vtcMembers=new Set(["ive","香港專業教育學院","專業教育學院",
 for(const member of vtcMembers)schools.set(member,"職業訓練局（VTC）");
 const maxWords = Math.max(...Array.from(schools.keys(), name => name.split(" ").length));
 const chineseNames = [...schools.keys()].filter(name => /^[\p{Script=Han}]+$/u.test(name)).sort((a,b) => b.length - a.length);
+const codeKeys=new Map();
+const compactCode=code=>code.toLowerCase().replace(/[\s-]/g,"");
+for(const {code} of catalogueRows)if(code)codeKeys.set(compactCode(code),code.toLowerCase());
+// Only join split identifiers that exist in the catalogue. Keep JS years
+// inside course codes separate from intake-year filters.
+function normalizeCodes(text){
+  return text.replace(/\b(?:[a-z]{2,5}[ -]+\d{1,6}[a-z]?|\d[a-z]\d{3}[ -]*[a-z]{2,3})\b/gi,
+    part=>codeKeys.get(compactCode(part))??part);
+}
+export function exactFirst(query){
+  const codes=new Set(query.terms.map(term=>term.text).filter(t=>t&&codeKeys.get(compactCode(t))===t));
+  if(!codes.size)return null;
+  return (a,b)=>Number(codes.has(b.code?.toLowerCase()))-Number(codes.has(a.code?.toLowerCase()));
+}
 const funding = new Map([
   ["ugc","ugc"], ["教資會","ugc"], ["教資會資助","ugc"], ["ugc-funded","ugc"],
   ["sssdp","sssdp"], ["指定專業","sssdp"], ["指定專業/界別課程資助計劃","sssdp"],
@@ -70,7 +84,7 @@ export function matchesInterview(row, value) {
 function parseTerms(text) {
   // Split on script boundaries before resolving multi-word institutions.
   // HKU SPACE CC護理 should still match the college, never its parent.
-  const words = text.replace(/([a-z])(?=\p{Script=Han})/gu,"$1 ")
+  const words = text.replace(/([a-z0-9])(?=\p{Script=Han})|(\p{Script=Han})(?=[a-z])/gu,"$& ")
     .replace(/\bgroup interview\b/g,"group-interview")
     .replace(/\bgroup discussion\b/g,"小組討論")
     .split(" ").filter(Boolean);
@@ -83,6 +97,12 @@ function parseTerms(text) {
       word = phrase;
       i += length - 1;
       break;
+    }
+    // A Chinese institution can follow the subject as well as precede it.
+    const suffix=chineseNames.find(name=>word.length>name.length && word.endsWith(name));
+    if(suffix && !schools.has(word)){
+      terms.push({school:schools.get(suffix),...(vtcMembers.has(suffix)?{group:true}:{})});
+      word=word.slice(0,-suffix.length);
     }
     const school = schools.has(word) ? word : chineseNames.find(name => word.startsWith(name));
     if (school) {
@@ -106,19 +126,23 @@ function parseTerms(text) {
   if(!terms.some(term=>term.school))return terms.map(term=>term.text==="hd"?{pattern:/\bhd(?=\b|\d)/}:term);
   // "VTC 課程", "職訓局課程" and "VTC courses" mean the provider's
   // catalogue, not only titles that literally contain the redundant suffix.
+  for(const term of terms){
+    if(term.text && /^\p{Script=Han}+課程$/u.test(term.text) && !["高級文憑課程","副學士課程"].includes(term.text))
+      term.text=term.text.slice(0,-2);
+  }
   return terms.filter(term=>!["課程","programme","programmes","course","courses"].includes(term.text))
     .map(term=>["hd","高級文憑課程"].includes(term.text)?{level:"高級文憑"}:term.text==="副學士課程"?{level:"副學士"}:term);
 }
 
 export function parseCatalogueQuery(value) {
   const years = new Set();
-  const normalized = value.normalize("NFKC")
+  const normalized = normalizeCodes(value.normalize("NFKC").replace(/([a-z])[‐‑–—−](?=\d{1,6})/gi,"$1-"))
     .replace(/收生異動|已停收|不收新生|停收|已合併|已更名/g, term => {
       years.add("changes");
       return term === "收生異動" ? " " : " " + (term === "已停收" || term === "停收" ? "不收新生" : term) + " ";
     })
     .replace(/\bjs[ -]+(?=\d{4}\b)/gi,"JS")
-    .replace(/\b(ugc|sssdp)(?=20\d{2}\b)/gi,"$1 ");
+    .replace(/\b([a-z]+)(?=20\d{2}\b)/gi,(word)=>schools.has(word.toLowerCase())||funding.has(word.toLowerCase())?word+" ":word);
   const withoutYear = normalized.replace(
     /學年待核實|(?<![a-z0-9])((?:20)?\d{2})\s*[/–-]\s*((?:20)?\d{2})(?![a-z0-9])(?:\s*學年)?|(?<![a-z0-9])(20\d{2})(?![a-z0-9])(?:\s*學年)?/gi,
     (raw,start,end,single) => {
