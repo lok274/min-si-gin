@@ -1,5 +1,7 @@
 # 面試見｜香港選科、升學及面試練習
 
+[Stage 37　試活動、排選科組合、補填成績及快速短練](docs/stage37.md)
+
 [Stage 36　中一至中六操作指引及復原示例](docs/stage36.md)
 
 [Stage 35　搜尋及 DSE 配對沒有結果時，如何放寬及復原篩選](docs/stage35.md)
@@ -126,7 +128,7 @@ npm run check
 npm run dev
 ```
 
-前端用 Vite 及 Three.js。發佈內容為 `dist/` 的完整內容，包括 `.nojekyll`、HTML、程式、資料、模型及後備圖。在主機更新時應整組替換，避免新舊檔案混用。本次沒有發佈操作。
+前端用 Vite 及 Three.js。發佈內容為 `dist/` 的完整內容，包括 `.nojekyll`、HTML、程式、資料、模型及後備圖。在主機更新時應整組替換，避免新舊檔案混用。可保留舊版帶有版本雜湊的資源，讓更新前已開啟的分頁繼續載入所需檔案。
 
 可另裝 Python 3、Playwright 和 Chromium 做端對端檢查。模擬錄音使用 Chromium 測試裝置，無需對真實咪高峰錄音。可用 CHROMIUM_PATH 指定本機 Chromium。
 

@@ -218,3 +218,28 @@ button.recovery[hidden] {display:none}
 .student-help select {width:100%;min-height:48px}
 .student-help strong {width:100%}
 :is(.student-help, .jr-try, [data-j-count], [data-occ-count], #dse-count, #catalog-count):focus-visible {outline:3px solid #235347;outline-offset:2px}
+
+/* Keep guided actions in the reading flow, clear of the mobile keyboard. */
+.study-step {
+  min-width:0;max-width:100%;margin:12px 0;padding:14px;
+  border:1px solid #bacabf;border-inline-start:4px solid var(--teal);
+  background:#f1f6ed;border-radius:12px;color:var(--ink);overflow-wrap:anywhere
+}
+.study-step[hidden],.student-help[hidden] {display:none!important}
+.study-step button,.study-step select,.jr-example summary,.quick-start .actions button {
+  min-height:46px;max-width:100%;white-space:normal;overflow-wrap:anywhere
+}
+.study-step :is(.plan-row,.actions) {flex-wrap:wrap;gap:8px}
+.study-step :is(h3,p) {margin:4px 0 8px}
+.quick-start strong {display:block}
+.quick-start .actions {margin:10px 0 0;justify-content:flex-start}
+.clash-item,.pair-line {padding:10px 0;border-top:1px solid #becdc2}
+.clash-item {margin-top:10px}
+.pair-line p {padding:8px 10px;background:var(--light);border-radius:8px}
+.pair-line b {color:var(--teal)}
+#dse-return {grid-column:1/-1;margin:0}
+.study-step:focus-visible,.study-step h3:focus-visible,[data-dse-index] h4:focus-visible {outline:3px solid #155297}
+@media(min-width:780px){
+  .pair-line {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .pair-line strong {grid-column:1/-1}
+}

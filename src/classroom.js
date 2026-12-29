@@ -32,7 +32,15 @@ function summary({short:{topic,settings}}) {
 export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderMaterial,renderActivity,grade,back=""}) {
   const years = yearChoices(index);
   const choices = teacher ? Object.keys(topics) : quickTopics;
+  const goBack=back||'<button class="back small" data-action="close">返回選課</button>';
+  const launchButton=`<button class="cta" data-launch>${teacher?"產生同題連結及 QR 碼":"開始短練 →"}</button>`;
+  const actions=`<div class="actions">${teacher?goBack+launchButton:launchButton+goBack}</div>`;
   const form = `<section class="lesson-setup">
+    ${teacher?"":`<div class="study-step quick-start">
+      <strong id="lesson-summary" role="status"></strong>
+      ${actions}
+      <button type="button" class="path-text" data-change-lesson>更改練習設定 ↓</button>
+    </div>`}
     <p class="hint">${teacher?"先選課程及學年，再設定全班共用的練習。追問會隨學生的回答改變。":"不用報到。建議 1 分鐘閱讀、2 分鐘答主題和追問、2 分鐘回顧和重答。時間到也可繼續。"}</p>
     <form id="lesson-form" class="lesson-grid">
       ${picker("course","課程與學年",years.map(r=>[r.index,cohortLabel(r)+" · "+r.title]),index)}
@@ -44,10 +52,7 @@ export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderM
     </form>
     <p class="hint" id="lesson-course"></p>
     <div id="lesson-brief"></div>
-    <div class="actions">
-      ${back||'<button class="back small" data-action="close">返回選課</button>'}
-      <button class="cta" data-launch>${teacher?"產生同題連結及 QR 碼":"開始短練 →"}</button>
-    </div>
+    ${teacher?actions:""}
     <div id="lesson-share"></div></section>`;
   openDialog(teacher?"教師同題練習":"5 分鐘短練",form,true);
   const fields=dialog.querySelector("#lesson-form");
@@ -66,12 +71,25 @@ export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderM
     launch.disabled=!lesson;
     if (!lesson) {brief.textContent="請重新選擇有效的練習設定。";return;}
     dialog.querySelector("#lesson-course").innerHTML=courseCaption(catalogueRows[lesson.course]);
+    if(!teacher){
+      const row=catalogueRows[lesson.course];
+      dialog.querySelector("#lesson-summary").textContent=[row.code,row.title].filter(Boolean).join(" · ")+" ｜ 兩題 · "+summary(lesson);
+    }
     const {topic,language,prompt}=lesson.short;
     const item=lesson.groupTask ?? lesson.draw[topic].questions[topic];
     const resource=item.material ? renderMaterial(item.material,language) :
       item.activity ? renderActivity(item.activity,language,false,lesson) : "";
     brief.innerHTML=`<details class="lesson-preview" ${teacher?"open":""}><summary>預覽題目${resource?"和材料":""}</summary>
       <p lang="${language}">${esc(prompt)}</p>${resource}</details>`;
+  }
+  if(!teacher){
+    dialog.querySelector("[data-change-lesson]").onclick=()=>fields.elements.topic.focus();
+    const again=document.createElement("button");
+    again.type="button";
+    again.className="outline recovery";
+    again.textContent="按目前設定開始";
+    again.onclick=()=>launch.click();
+    brief.after(again);
   }
   fields.addEventListener("change",refresh);
   fields.addEventListener("submit",event=>event.preventDefault());

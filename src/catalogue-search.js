@@ -1,3 +1,4 @@
+import {interestFor} from "./interest-words.js";
 import { kinds, formats } from "./interview-review.js";
 import { catalogueRows, catalogueSearch } from "./course-library.js";
 import { inYear } from "./programmes.js";
@@ -158,12 +159,16 @@ export function parseCatalogueQuery(value) {
     }).trim().replace(/\s+/g," ");
   const [year = ""] = years;
   const unsupported = [...years].some(y => y !== "unknown" && y !== "changes" && !searchYears.includes(y));
-  return {year,years:[...years],unsupported,withoutYear,terms:parseTerms(catalogueSearch(withoutYear))};
+  const interest=interestFor(withoutYear);
+  const simple=withoutYear.replace(/^(?:我)?(?:想讀|想報讀|想學|想做|鍾意|鐘意|喜歡)\s*(?=\S)/u,"");
+  const terms=interest?[{interest:interest.label,coursePattern:interest.courses}]:parseTerms(catalogueSearch(simple));
+  return {year,years:[...years],unsupported,withoutYear,terms};
 }
 
 export function matchesQuery(row, query) {
   if (query.unsupported || query.years.length > 1 || (query.year && !inYear(row,query.year))) return false;
   return query.terms.every(term => {
+    if (term.coursePattern) return term.coursePattern.test(row.title);
     if (term.label) return row.schedule.label === term.label;
     if (term.change) return row.intake?.label.includes(term.change) ?? false;
     if (term.school) return row.institution === term.school;
@@ -178,7 +183,8 @@ export function matchesQuery(row, query) {
   });
 }
 
-export const groupQueryNote=query=>query.terms.some(term=>term.group)?
+export const groupQueryNote=query=>query.terms[0]?.interest?
+  "按興趣「"+query.terms[0].interest+"」搜尋相關課程名稱，請再核對課程內容。":query.terms.some(term=>term.group)?
   "現有名錄以 VTC 為開辦機構整理；IVE、HKDI 等成員院校未逐項分拆。本次搜尋以 VTC 為範圍，實際開辦院校及校舍須查官方課程頁。":"";
 
 export function queryIssue(query,year=""){

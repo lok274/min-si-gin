@@ -8,7 +8,7 @@ CASES = [
     ("browser", "320"), ("browser", "390"), ("browser", "1366"), ("browser", "412"),
     ("retry", "320"), ("retry", "1366"), ("search-voice",), ("training",),
     ("catalogue-mobile",), ("interview",), ("timer",), ("classroom",), ("career",), ("planner",), ("junior",),
-    ("choices",), ("route-updates",), ("path",), ("portfolio",), ("progress",), ("stage26",), ("stage27",), ("stage28",), ("stage29",), ("stage30",), ("stage31",), ("stage32",), ("stage33",), ("stage34",), ("stage35",), ("stage36",),
+    ("choices",), ("route-updates",), ("path",), ("portfolio",), ("progress",), ("stage26",), ("stage27",), ("stage28",), ("stage29",), ("stage30",), ("stage31",), ("stage32",), ("stage33",), ("stage34",), ("stage35",), ("stage36",), ("stage37",),
 ]
 
 

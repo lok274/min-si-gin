@@ -99,3 +99,18 @@ export function exportJunior(state){
 export function importJunior(data){
   return data===null?newJunior():{...newJunior(),...checkedJunior(data),step:"compare"};
 }
+
+// Only suggest a single change that leaves all other choices in place.
+export function freeBlocks(plan,id,school){
+  if(!school)return [];
+  const taken=planKeys(plan).filter(key=>key!==id).map(key=>plan.blocks[key]);
+  return (school.slots[id]||[]).filter(n=>n!==plan.blocks[id]&&(n==="other"||!taken.includes(n)));
+}
+
+export function replacements(plan,id,school){
+  if(!plan.ids.includes(id))return [];
+  const kept=plan.ids.filter(key=>key!==id);
+  return Object.keys(subjectNames).filter(key=>!plan.ids.includes(key)&&
+    !(technology(key)&&kept.some(technology))&&
+    (!school||freeBlocks({...plan,ids:kept},key,school).length));
+}

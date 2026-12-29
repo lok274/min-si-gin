@@ -1,3 +1,4 @@
+import {interestFor} from "./interest-words.js";
 import { profileFor, occupationIndex, matchRoles, englishTitle } from "./career-directory.js";
 import { occupationField } from "./occupation-fields.js";
 import { payFor } from "./occupation-pay.js";
@@ -16,7 +17,10 @@ export function directoryFor(rows) {
 }
 
 export function findOccupations(directory,query="",withPay=false){
-  const terms=query.trim().replace(/^(?:我)?(?:將來)?想(?:做|當|成為)\s*(?=\S)/u,"");
+  const terms=query.trim().replace(/^(?:我)?(?:將來)?(?:鍾意|鐘意|喜歡|想做|想當|想成為)\s*(?=\S)/u,"");
+  const interest=interestFor(query);
+  if(interest)return [...directory.roles.keys()].filter(title=>interest.roles.test(title)&&(!withPay||payFor(title,"學士")))
+    .sort((a,b)=>Number(/遊戲|獸醫|社會工作者/.test(b))-Number(/遊戲|獸醫|社會工作者/.test(a)));
   const hits=new Set();
   if(terms) {
     for(const row of directory.available) {

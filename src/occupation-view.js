@@ -1,3 +1,4 @@
+import {interestFor} from "./interest-words.js";
 import {guideFocus,helpButton,shorterSearch} from "./student-help.js";
 import {occupationField} from "./occupation-fields.js";
 import {hoursFor,timeQuestion} from "./occupation-hours.js";
@@ -233,6 +234,15 @@ export function renderOccupation(root,ctx){
     roles.innerHTML=names.map(t=>option(t,t,t===title)).join("");
     roles.disabled=!names.length;
     count.textContent=names.length?"找到 "+names.length+" 個職業，正在查看「"+title+"」。":"找不到職業。可試較短的名稱或看看其他工作。";
+    const interest=interestFor(search.value);
+    if(ctx.grade===4&&names.length&&search.value.trim()){
+      helpButton(help,"看日常工作及入行準備",()=>{
+        const heading=find("[data-occ-detail] h3");
+        heading.tabIndex=-1;
+        guideFocus(heading);
+      });
+    }
+    if(interest&&names.length)count.textContent="按「"+interest.label+"」探索。"+count.textContent;
     if(previous){
       count.textContent+=paid.checked!==previous.paid?"已取消薪酬篩選。":"已改用「"+search.value+"」。";
       helpButton(help,"復原搜尋",()=>change(previous.query,previous.paid));
@@ -262,10 +272,15 @@ export function renderOccupation(root,ctx){
         const select=document.createElement("select");
         select.className="select";
         select.setAttribute("aria-label","工作範疇及職業例子");
+        const relevant=options.some(([field,name])=>terms.some(t=>field.includes(t)||t.includes(field)||name.includes(t)));
+        if(!relevant)select.add(new Option("請選擇想了解的工作範疇",""));
         for(const [field,name] of options)select.add(new Option(field+" · "+name,name));
         help.append(select);
-        helpButton(help,"查看職業例子",()=>change(select.value,paid.checked,before));
+        const view=helpButton(help,"查看職業例子",()=>change(select.value,paid.checked,before));
+        view.disabled=!select.value;
+        select.onchange=()=>{view.disabled=!select.value;};
       }
+      if(/唔知|不知道|未知道/.test(search.value))helpButton(help,"由興趣探索課程",()=>ctx.openMatch(""));
       helpButton(help,"返回修改職業名稱",()=>guideFocus(search));
     }
     draw();

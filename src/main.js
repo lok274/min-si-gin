@@ -1566,6 +1566,7 @@ function shortReport() {
   const count=answeredCount();
   const done=count>0 || comparisons.has(topic);
   const classroom=invitation?.short===state.short;
+  const compact=state.grade&&!classroom;
   return `<header class="report-intro">
     <div><h1>${classroom?"同題練習":"短練"}回顧</h1><p class="sub">${escapeHTML(officialCourse().title)}</p></div>
     <span class="tag">已回答 ${count} / ${entries.length}</span></header>
@@ -1578,10 +1579,12 @@ function shortReport() {
       ${retryButtons(topic)}</section>
     ${comparisonPanels()}
     <p class="hint">回饋按首輪回答整理。參考答法為虛構例子，錄音只供自行回聽。</p>
+    ${compact?'<details class="report-card extra-review"><summary>查看逐題回顧、自評及課堂觀察表</summary>':""}
     ${reportReview(entries,false)}
     ${topic==="motive"?motivationSelfReview(entries[0],false):""}
     ${progressReport(state,entries,planning.progress)}
     ${observationForm(notes)}
+    ${compact?"</details>":""}
     <div class="actions"><button class="back" data-step="0">清除本局，返回選課</button>
     ${classroom?'<button class="cta" data-step="9">下一位同學 →</button>':`<button class="cta" data-quick="${state.course}">揀另一項短練</button>`}</div>`;
 }
