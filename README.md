@@ -1,5 +1,7 @@
 # 面試見｜香港選科、升學及面試練習
 
+[Stage 38　按任務開始、下一步建議及操作示範](docs/stage38.md)
+
 [Stage 37　試活動、排選科組合、補填成績及快速短練](docs/stage37.md)
 
 [Stage 36　中一至中六操作指引及復原示例](docs/stage36.md)

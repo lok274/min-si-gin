@@ -1,3 +1,5 @@
+import {comparedCourses} from "./next-steps.js";
+import "./next-steps.css";
 import {guideFocus,shorterSearch} from "./student-help.js";
 import { grades, subjects, readGrades, evaluateDse, labels, alternatives } from "./dse.js";
 import {exactFirst,parseCatalogueQuery, matchesQuery, groupQueryNote, queryIssue } from "./catalogue-search.js";
@@ -65,6 +67,8 @@ export function renderDse(root,ctx) {
   const results=loc("results");
   const form=loc("form");
   let all=[],editing=null,pinned=null;
+  const showNext=ctx.grade===5||ctx.visit.fromTask===true;
+  const pair=ctx.visit.dsePair??=[];
   const core={zh:"中文",en:"英文",math:"數學必修",csd:"公民科"};
   function updateGuide(){
     const next=Object.keys(core).find(k=>!input[k]);
@@ -141,10 +145,38 @@ export function renderDse(root,ctx) {
     }
     return `<p class="dse-first${problems.length?" dse-gaps":""}"><strong>${title}</strong>${esc(first)}</p>`;
   }
+  function renderPair(){
+    const panel=loc("pair");
+    if(!panel)return;
+    const choices=comparedCourses(pair,all);
+    for(const button of results.querySelectorAll("[data-dse-compare]")){
+      const chosen=pair.includes(Number(button.dataset.dseCompare));
+      button.setAttribute("aria-pressed",String(chosen));
+      button.textContent=chosen?"取消比較":choices.length===2?"返回比較，換一個課程":choices.length===1?"比較這兩個課程":"加入比較";
+    }
+    panel.hidden=!choices.length;
+    if(!choices.length){panel.replaceChildren();return;}
+    panel.innerHTML=`<h4 tabindex="-1">比較課程 · ${choices.length}/2</h4>
+      <p>${choices.length===1?"再揀一個課程。更改搜尋和篩選也會保留已揀的課程。":"先比較學年和科目要求，再核對各院校的附加條件。更改篩選不會移除已揀的課程。"}</p>
+      <div class="plan-grid">${choices.map(({row,status,problems,pending,missing,conditions})=>
+        `<div class="dse-pair-card">
+          <strong>${esc([row.code,row.title].filter(Boolean).join(" · "))}</strong>
+          <p>${esc(row.institution)} · ${esc(row.year||"學年待核實")} · ${esc(row.level)}</p>
+          <b>${labels[status]}</b>
+          <p>${esc(problems[0]||missing[0]||pending[0]||"仍要核對其他收生及面試條件。")}</p>
+          ${conditions.length?`<p class="hint">${esc(conditions.join(" · "))}</p>`:""}
+          <div class="plan-row">
+            <button type="button" class="outline small" data-compare-open="${row.index}">查看課程詳情</button>
+            <button type="button" class="back small" data-compare-remove="${row.index}">換走這個課程</button>
+          </div>
+        </div>`).join("")}</div>`;
+  }
   function card(result) {
     const {row,status,problems,pending,conditions,score,missing}=result;
     const review=pending.filter(note=>!missing.includes(note));
     const action=supplement(result);
+    const fill=action?`<button type="button" class="outline recovery" data-dse-fill="${action[0]}">補填${action[1]}</button>`:"";
+    const save=`<button type="button" class="outline small" data-dse-save="${row.index}">${ctx.isSaved(row.index)?"查看清單":"加入清單"}</button>`;
     const remaining=problems.length+pending.length-1;
     const links=[...row.sources.filter(([,url],i)=>i===0||/jupas.edu.hk\/tc\/programme|entry-requirements|admission-score-for/.test(url)),
       ...(row.review?.sources??[]),...(score?.sources??[])];
@@ -155,11 +187,16 @@ export function renderDse(root,ctx) {
       <h4>${esc([row.code,row.title].filter(Boolean).join(" · "))}</h4>
       <p>${esc(row.institution)} · ${esc(row.route)}</p>
       ${priorityNote(result,review)}
-      ${action?`<button type="button" class="outline recovery" data-dse-fill="${action[0]}">補填${action[1]}</button>`:""}
+      ${showNext?`<div class="student-help" data-next-steps="dse">
+        <b>下一步 · ${fill?"補資料再比較":status==="pass"?"收藏或比較課程":"核對要求再比較"}</b>
+        ${fill}
+        <button type="button" class="outline small" data-dse-compare="${row.index}">加入比較</button>
+        ${save}
+      </div>`:fill}
       ${s.history?comparison(score):""}
       <div class="plan-row">
         ${open(row,"課程詳情")}
-        <button type="button" class="outline small" data-dse-save="${row.index}">${ctx.isSaved(row.index)?"查看清單":"加入清單"}</button>
+        ${showNext?"":save}
         <button type="button" class="back small" data-dse-path="${row.index}">升學路線</button>
       </div>
       <details class="dse-details"><summary>查看完整要求及來源${remaining>0?`（另有 ${remaining} 項要留意）`:""}</summary>
@@ -206,6 +243,7 @@ export function renderDse(root,ctx) {
       ${shorter?`<button class="outline recovery" type="button" id="dse-shorter">試搜「${esc(shorter)}」</button>`:""}
       ${s.query?'<button class="outline recovery" type="button" id="dse-edit">返回修改關鍵字</button>':""}
       ${plan?.count?`<button type="button" class="outline recovery" id="dse-relax">放寬${esc(plan.label)}，查看 ${plan.count} 個課程</button>`:""}`;
+    renderPair();
     function apply(values){
       loc("notice").hidden=true;
       Object.assign(s,values);
@@ -272,6 +310,7 @@ export function renderDse(root,ctx) {
       </div>
       <p id="dse-count" role="status" tabindex="-1"></p>
       <button type="button" class="outline recovery" id="dse-undo" hidden>復原篩選</button>
+      ${showNext?'<section class="study-step" id="dse-pair" hidden></section>':""}
       <div id="dse-cards" class="plan-list"></div>
       <button class="outline small" type="button" id="dse-more">再看 8 個課程</button>`;
     function filter(){
@@ -328,6 +367,7 @@ export function renderDse(root,ctx) {
   };
   root.querySelector("[data-dse-reset]").onclick=()=>{
     delete ctx.visit.filters;
+    delete ctx.visit.dsePair;
     ctx.state.dse=initial();
     renderDse(root,ctx);
     loc("zh").focus();
@@ -335,6 +375,18 @@ export function renderDse(root,ctx) {
   results.onclick=event=>{
     const button=event.target.closest("button");
     if (!button) return;
+    const {dseCompare,compareOpen,compareRemove}=button.dataset;
+    if(compareOpen!==undefined)return ctx.openCourse(Number(compareOpen));
+    if(dseCompare!==undefined||compareRemove!==undefined){
+      const id=Number(dseCompare??compareRemove);
+      if(pair.includes(id))pair.splice(pair.indexOf(id),1);
+      else if(pair.length<2)pair.push(id);
+      else return guideFocus(loc("pair").querySelector("h4"));
+      renderPair();
+      if(pair.length===2)return guideFocus(loc("pair").querySelector("h4"));
+      if(compareRemove!==undefined)return guideFocus(loc("query"));
+      return guideFocus(button);
+    }
     if(button.dataset.dseFill)return editCourse(button.closest("[data-dse-index]"),button.dataset.dseFill);
     const {dseOpen,dseSave,dsePath}=button.dataset;
     const index=Number(dseOpen??dseSave??dsePath);

@@ -1,3 +1,4 @@
+import {guideButton} from "./student-tasks.js";
 import {newProgress} from "./progress-data.js";
 import {audiences,entryGuide,homeTools,suggestAreas,toolOrder} from "./study-entry.js";
 import {newJunior} from "./junior-plan.js";
@@ -195,16 +196,17 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   function reset(){
     state={};origin=null;trail=[];selectAudience("");store=createPlan(rows,{shared:shared()});refresh();
   }
-  async function show(tab,index=null,role="",previousVisit=null){
+  async function show(tab,index=null,role="",previousVisit=null,task=null){
     if(!Object.hasOwn(tabs,tab))return;
     const resume=previousVisit!==null;
-    const visit=previousVisit??{};
+    const visit=previousVisit??(task?{fromTask:true,taskMode:task.mode}:{});
     if(!dialog.open)trail=[];
     if(!resume&&dialog.open&&origin&&origin.tab!==tab)trail=[...trail.slice(-8),origin];
     origin={tab,index,role,visit};
     openDialog(tabs[tab],`<div class="planner">
       <div class="tool-bar">
         ${trail.length?`<button type="button" class="path-text previous-tool" data-prev-tool>← 返回${tabs[trail.at(-1).tab]}</button>`:""}
+        ${["junior","match","role","dse"].includes(tab)?guideButton(tab):""}
         <details class="tool-switch"><summary>切換工具</summary>
           <nav class="planner-nav" aria-label="其他升學規劃工具">${chips(tab)}</nav>
         </details>
@@ -232,7 +234,8 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     layout.observe(root);
     layout.observe(dialog);
     dialog.style.scrollPaddingTop=(header.offsetHeight+8)+"px";
-    const ctx={handover,rows,state,visit,get grade(){return grade();},changeJuniorGrade,escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
+    const ctx={handover,rows,state,visit,get grade(){return grade();},
+      changeJuniorGrade(n){delete visit.taskMode;changeJuniorGrade(n);},escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
       openProgress:()=>show("progress"),forgetTrail(){trail=[];dialog.querySelector("[data-prev-tool]")?.remove();},
       resume,replaceOrigin(i,title=""){if(root.isConnected)origin={tab,index:i,role:title,visit};},startLesson:start,openPortfolio:()=>show("portfolio"),openUpdates:i=>show("updates",i),
       setJob(title){
@@ -315,7 +318,14 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         restore(origin);
     }
   });
-  return {entry,tools,action,reset,back,get grade(){return grade();}, get isTeacher(){return audience==="teacher";}, get label(){return audiences[audience]?.label??"中一至中六";},
+  return {entry,tools,action,reset,back,
+    task(route){
+      if(route.tab==="catalogue")return enter(route.tab);
+      // The activity or selection view is local to this visit. Keep the home audience.
+      if(route.tab==="junior")(state.junior??=newJunior()).step="pick";
+      return show(route.tab,null,"",null,route);
+    },
+    get grade(){return grade();}, get isTeacher(){return audience==="teacher";}, get label(){return audiences[audience]?.label??"中一至中六";},
     get progress(){return state.progress??=newProgress();},
     clear(){
       // Only the explicit device-wide reset can remove a private copy in manual shared mode.

@@ -1,0 +1,50 @@
+dialog[data-student-guide] {
+  width:min(33rem,calc(100% - 24px));
+  max-height:90dvh;
+  padding:clamp(12px,3vw,22px);
+  color:var(--ink);
+  overflow-wrap:anywhere;
+  overscroll-behavior:contain;
+  text-align:left;
+}
+dialog[data-student-guide]::backdrop {background:rgba(17,43,37,.52)}
+[data-student-guide] :is(header,.sg-pages) {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+}
+[data-student-guide] h2 {flex:1 1 7em;font-size:1.22rem;margin:0;line-height:1.45}
+[data-student-guide] button {
+  min-height:46px;max-width:100%;min-width:0;padding:8px 12px;
+  white-space:normal;overflow-wrap:anywhere;line-height:1.45;
+  color:var(--strong);font-weight:650;background:var(--light);border:1px solid #94ada2;
+}
+[data-student-guide] [hidden] {display:none!important}
+[data-student-guide] .sg-modes {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:14px 0;
+}
+[data-student-guide] .sg-modes button {padding-inline:3px}
+[data-student-guide] button:is([aria-pressed=true],[data-guide-next]) {
+  color:white;background:var(--teal);border-color:var(--teal);
+}
+[data-student-guide] [aria-pressed=true] {text-decoration:underline;text-underline-offset:.2em}
+[data-guide-body] {
+  background:var(--light);border:1px solid var(--line);border-radius:12px;
+  padding:clamp(12px,3vw,18px);
+}
+[data-guide-body] .sg-progress {color:var(--teal);font-weight:650;font-size:.95rem}
+[data-guide-body] h3 {font-size:1.15rem;margin:4px 0 8px;line-height:1.5}
+[data-guide-body] strong {
+  display:block;margin:10px 0;padding:10px 12px;border-radius:8px;
+  border-inline-start:4px solid var(--teal);background:#edf3e6;
+}
+[data-guide-body] p {margin:8px 0 12px}
+[data-guide-body] small {display:block;font-size:.94rem;line-height:1.6;color:var(--muted)}
+[data-guide-body] dl,[data-guide-body] dd {margin:0}
+[data-guide-body] dt {margin-top:10px;color:var(--teal);font-weight:700}
+[data-student-guide] .sg-pages {margin-top:12px}
+[data-student-guide] :is([data-guide-next],[data-guide-repeat]) {flex:1 1 7em}
+[data-student-guide] [data-guide-try] {
+  display:block;width:100%;margin-top:12px;background:#e5eddc;border-color:#c8d5b8;
+}
+@media (forced-colors:active) {
+  [data-student-guide] [aria-pressed=true] {border:3px solid Highlight}
+}

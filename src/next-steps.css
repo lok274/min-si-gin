@@ -1,0 +1,23 @@
+[data-next-steps] {
+  min-width:0;max-width:100%;overflow-wrap:anywhere
+}
+[data-next-steps] button,#dse-pair button {
+  min-width:0;max-width:100%;min-height:46px;
+  white-space:normal;overflow-wrap:anywhere;line-height:1.5
+}
+[data-next-steps] .recovery {margin-bottom:0}
+[data-next-steps] .path-text {text-align:start}
+[data-next-steps=activity] > b,[data-next-steps=dse] > b {
+  width:100%;color:var(--strong)
+}
+[data-next-steps=dse] [aria-pressed=true] {
+  background:var(--teal);color:white
+}
+[data-occ-activity]:focus-visible,[data-occ-qualification]:focus-visible,#dse-pair h4:focus-visible {
+  outline:3px solid var(--teal);outline-offset:3px
+}
+.dse-pair-card {
+  padding:10px;background:var(--paper);border:1px solid var(--line);
+  border-radius:10px;min-width:0
+}
+#dse-pair .plan-grid {align-items:stretch}

@@ -1,3 +1,4 @@
+import "./next-steps.css";
 import {interestFor} from "./interest-words.js";
 import {guideFocus,helpButton,shorterSearch} from "./student-help.js";
 import {occupationField} from "./occupation-fields.js";
@@ -79,16 +80,21 @@ function workingHours(title,field){
   </div>`;
 }
 
-function details(d,row,courses,saved,route,grade) {
+function details(d,row,courses,saved,route,grade,showNext) {
   const {role,english,field,position,profile,pay}=d;
-  const steps=`<button type="button" class="${grade<=4?"cta small":"path-text"}" data-occ-steps>${grade<=2?"先試工作小任務":grade>=4?"看看入行準備":"由職業倒推選科"} ↓</button>`;
+  const steps=`<button type="button" class="${showNext||grade<=4?"cta small":"path-text"}" data-occ-steps>${showNext||grade>=4?"看看入行準備":grade<=2?"先試工作小任務":"由職業倒推選科"} ↓</button>`;
   return `<article class="plan-list" data-occ-detail="${row.index}">
     <section class="plan-card">
       <div class="plan-row"><span class="plan-tag">${esc(field.name)}</span>
         ${role.gated?'<span class="plan-tag">另需核對資格</span>':""}</div>
       <h3>${esc(role.title)} <small lang="en">${esc(english)}</small></h3>
       <p><strong>日常工作例子</strong> ${esc(role.task)}</p>
-      ${grade<=4?steps:""}
+      ${showNext?`<div class="student-help" data-next-steps="occupation">
+        <strong>下一步 · 了解${esc(role.title)}的入行途徑</strong>
+        ${steps}
+        <button type="button" class="outline small" data-occ-entry>核對入職資格及相關課程</button>
+        <button type="button" class="outline small" data-occ-task>試做工作任務</button>
+      </div>`:grade<=3?steps:""}
       <details ${grade<=4?"":"open"}><summary>工作環境、特質和工時</summary>
         <p><strong>工作環境</strong> ${esc(field.setting)}</p>
         <p><strong>適合的特質</strong> ${esc(field.traits)}</p>
@@ -97,7 +103,7 @@ function details(d,row,courses,saved,route,grade) {
       <div class="plan-row">
         <button type="button" class="${grade<=4?"path-text":"cta small"}" data-occ-goal>設為生涯目標</button>
         <button type="button" class="outline small" data-occ-match>配對相關課程</button>
-        ${grade<=4?"":steps}
+        ${showNext||grade<=4?"":steps}
       </div>
     </section>
     <section class="plan-card">
@@ -107,7 +113,7 @@ function details(d,row,courses,saved,route,grade) {
       </label>
       <p>${esc(courseName(row))}</p>
       <p><strong>${esc(row.level)} · ${esc(profile.field)}</strong> ${esc(profile.pathway)}</p>
-      <p><strong>入職前核對</strong> ${esc(field.entry)}</p>
+      <p data-occ-qualification><strong>入職前核對</strong> ${esc(field.entry)}</p>
       <p><strong>發展及晉升</strong> ${esc(field.progress)}</p>
       <p class="plan-note">相關課程供探索，部分職位須另行進修及累積經驗。學銜本身不表示已獲專業認可。</p>
       <div class="plan-row">
@@ -135,6 +141,7 @@ function details(d,row,courses,saved,route,grade) {
 
 export function renderOccupation(root,ctx){
   const directory=directoryFor(ctx.rows);
+  const showNext=ctx.grade===4||ctx.visit.fromTask===true;
   const previous=ctx.visit.occupation??ctx.state.occupation??{};
   const requested=directory.available.find(r=>r.index===ctx.index);
   const base=requested || directory.available.find(r=>r.index===previous.index) ||
@@ -178,7 +185,7 @@ export function renderOccupation(root,ctx){
     ctx.visit.occupation=ctx.state.occupation={title,index,query:search.value,paid:paid.checked};
     ctx.replaceOrigin(index,title);
     const route=careerRoute(directory,row,title);
-    body.innerHTML=details(info,row,courses,ctx.isSaved(index),route,ctx.grade);
+    body.innerHTML=details(info,row,courses,ctx.isSaved(index),route,ctx.grade,showNext);
     // Reorder the actual sections so reading and keyboard order agree.
     if(ctx.grade<=4){
       const panel=find("[data-occ-route]");
@@ -195,6 +202,15 @@ export function renderOccupation(root,ctx){
       panel.focus({preventScroll:true});
       panel.scrollIntoView({block:"start"});
     };
+    if(showNext){
+      const jump=selector=>{
+        const target=find(selector);
+        target.tabIndex=-1;
+        guideFocus(target);
+      };
+      find("[data-occ-task]").onclick=()=>jump("[data-occ-activity]");
+      find("[data-occ-entry]").onclick=()=>jump("[data-occ-qualification]");
+    }
     find("[data-occ-junior]").onclick=()=>ctx.openJunior(route.reference?row.code:"");
     find("[data-occ-dse]").onclick=()=>ctx.openDse(index);
     find("[data-occ-updates]").onclick=()=>ctx.openUpdates(index);
@@ -235,7 +251,7 @@ export function renderOccupation(root,ctx){
     roles.disabled=!names.length;
     count.textContent=names.length?"找到 "+names.length+" 個職業，正在查看「"+title+"」。":"找不到職業。可試較短的名稱或看看其他工作。";
     const interest=interestFor(search.value);
-    if(ctx.grade===4&&names.length&&search.value.trim()){
+    if(showNext&&names.length&&search.value.trim()){
       helpButton(help,"看日常工作及入行準備",()=>{
         const heading=find("[data-occ-detail] h3");
         heading.tabIndex=-1;

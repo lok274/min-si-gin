@@ -29,7 +29,8 @@ export function homeTools(audience,keys,chip){
     <div><h2>${selection.title}</h2><p>${selection.detail}</p></div>
     <div class="entry-actions">${actions.map(([label,tab])=>
       `<button type="button" data-entry-action="${tab}" ${keys.includes(tab)?`data-planner="${tab}"`:""}>${label} <span aria-hidden="true">→</span></button>`).join("")}</div></div>`:"";
-  return feature+`<details class="other-tools">
+  return feature+`<button type="button" data-task-menu aria-haspopup="dialog">今日你想做咩？<span>按任務開始 →</span></button>
+  <details class="other-tools">
     <summary>${selection?"其他升學工具":"直接選擇升學工具"}</summary>
     <div class="planner-nav home-grid">${remaining.map(chip).join("")}</div>
   </details>`;

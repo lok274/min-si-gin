@@ -1,3 +1,5 @@
+import {workExamples,planSuggestions,relatedActivities} from "./next-steps.js";
+import "./next-steps.css";
 import {interestFor} from "./interest-words.js";
 import {guideFocus,helpButton,shorterSearch} from "./student-help.js";
 import {printWorksheet} from "./classroom.js";
@@ -78,9 +80,9 @@ function intro(s){
       <p>家長可以問「如果朋友選了另一科，你還會選這科嗎？如果功課比預期多，你打算怎樣分配時間？」</p>
       <p>把首選和後備組合拿給老師看，問清校內分配方法。比較頁有四條問題可逐項勾選。</p></details>`;
 }
-function pick(s){
+function pick(s,mode){
   const tip=["","先試一個活動。你喜歡哪一步？","試兩個活動。你較喜歡哪個？","先揀首選，再揀後備。按「比較組合」檢查撞堂。"][s.grade];
-  return `<p class="jr-task"><b>${grades[s.grade][0]}</b>　${tip}</p>
+  return `<p class="jr-task"><b>${mode?["","試活動","比較活動","揀選修科"][mode]:grades[s.grade][0]}</b>　${tip}</p>
     ${s.grade===1?`<details class="jr-example"><summary>唔知點開始？睇個例子</summary>
       <p>試畫兩張校運會海報。一張把跑手畫在中間，另一張放在左邊。問同學第一眼看到甚麼。</p>
       <p>試完可以這樣說：「我最鍾意移動跑手的位置，因為同一幅畫會有不同感覺。」</p>
@@ -110,6 +112,18 @@ function pick(s){
 function picks(s){
   return s.plans.map((p,i)=>`<div><b>${planNames[i]} ${p.ids.length}/3</b>　${titles(p.ids)||"尚未選科"}</div>`).join("");
 }
+function roleButton(id,label){
+  return `<button class="outline recovery" data-j-role="${id}">${label}${esc(workExamples[id])}</button>`;
+}
+function activitySteps(id){
+  const related=relatedActivities[id];
+  return `<div class="student-help" data-next-steps="activity">
+    <b>試完之後想做咩？</b>
+    <button class="outline recovery" data-j-related="${related}">試做${subjectNames[related]}活動</button>
+    ${roleButton(id,"看看工作例子 · ")}
+    <button class="path-text" data-j-again>再試一個活動</button>
+  </div>`;
+}
 function card(s,id,group){
   const o=subjects[id];
   const label=id==="apl"?"乙類":id==="lang"?"丙類":"甲類";
@@ -125,7 +139,7 @@ function card(s,id,group){
     ${s.grade===3?`${actions}<p>${esc(o.learn)}</p>`:`<p class="jr-try"><b>試一試</b>${activity}</p>`}
     ${s.grade===2?`<p><b>想一想</b>　${esc(o.interest)}</p>${directions}`:""}
     ${s.grade===2?`<button class="outline recovery" data-pair-id="${id}">加入對照</button>`:""}
-    ${s.grade===1?'<button class="path-text" data-j-again>再試一個活動</button>':""}
+    ${s.grade===1?activitySteps(id):""}
     <details><summary>${s.grade<3?"我適合讀這科嗎？":"看看科目活動和升學方向"}</summary>
       <small>${label} · ${group}</small>
       ${s.grade!==3?`<p>${esc(o.learn)}</p>`:`<p class="jr-try">${esc(o.tryIt)}</p>`}
@@ -196,14 +210,14 @@ function compare(s){
   const diff=comparePlans(s.plans);
   const empty=s.plans.every(p=>!p.ids.length&&!p.ext);
   const states=s.plans.map(p=>feasibility(p,s.school));
-  const step=!s.plans[0].ids.length?0:states[0].status!=="fit"?1:states[1].status!=="fit"?2:3;
-  const tips=["先揀首選科目",states[0].message,states[1].status==="empty"?"可試排另一個組合":states[1].message,"看看不同組合可探索哪些課程"];
+  const {message,steps}=planSuggestions(states,s.plans[0].ids.length>0);
+  const jump='<button class="path-text" data-j-jump>按目標課程試排 →</button>';
   return `<h3>比較首選和後備</h3>
-    ${s.grade===3?`<section class="study-step"><strong>下一步 · ${tips[step]}</strong>
-      <div class="student-help">${["揀首選","核對欄次","排後備","看升學方向"].map((name,n)=>`<button class="${step===n?"cta":"back"} small" data-plan-guide="${n}">${n+1} ${name}</button>`).join("")}</div></section>`:""}
+    ${s.grade===3?`<section class="study-step" data-next-steps="plan"><strong>下一步 · ${message}</strong>
+      <div class="student-help">${steps.map((n,i)=>`<button class="${i===0?"cta":"back"} small" data-plan-guide="${n}">${["揀首選","核對欄次","排後備","看升學方向"][n]}</button>`).join("")}
+      ${jump}</div></section>`:""}
     <p>這是練習，不會向學校提交志願。<br>${s.school?"已按校本表排欄，如要試其他時段，可手動改選。":"對照學校選科表逐科填欄。X1 即第 1 欄。也可用校本表自動排欄。"}</p>
-    <div class="plan-row">
-      <button class="path-text" data-j-jump>按目標課程試排 →</button></div>
+    ${s.grade===3?"":`<div class="plan-row">${jump}</div>`}
     ${empty?'<button class="outline small" data-j-example>試用例子 · 生物配化學或經濟</button>':""}
     <details data-j-maths><summary>M1 還是 M2？</summary>${mathNote}</details>
     <div class="plan-grid">${s.plans.map((p,i)=>planCard(p,i,s.school)).join("")}</div>
@@ -250,6 +264,8 @@ function printJunior(s){
 export function renderJunior(root,ctx){
   const s=ctx.state.junior??=newJunior();
   if(ctx.grade>=1 && ctx.grade<=3)s.grade=ctx.grade;
+  // A shortcut can show activities for a different year without changing the saved grade.
+  const view=()=>ctx.visit.taskMode?{...s,grade:ctx.visit.taskMode}:s;
   if(location.hash.startsWith("#school=")&&!s.schoolHash){
     s.schoolHash=true;
     try{
@@ -280,25 +296,31 @@ export function renderJunior(root,ctx){
       <div class="student-help">${pair.map(id=>`<button class="back small" data-pair-remove="${id}">換走${subjectNames[id]}</button>`).join("")}</div>
       ${pair.length===1?'<p>再揀一科。可改搜尋詞，已揀的活動會保留。</p>':
         line("試做甚麼",o=>o.tryIt)+line("喜歡哪種學習方式",o=>o.interest)+line("探索方向",o=>o.areas?.join("、")||o.learn)+
-        `<p>想繼續了解哪一科？這裏不會改動首選和後備。</p>
-        <div class="student-help">${pair.map(id=>subjects[id].areas?
-          `<button class="outline recovery" data-pair-more="${id}">了解${subjectNames[id]}</button>`:
-          link(subjects[id].url,subjectNames[id]+"官方資料")).join("")}
-        <button class="outline recovery" data-pair-more="both">${pair.every(id=>subjects[id].areas)?"兩科都想了解":"按興趣探索課程"}</button>
-        <button class="back small" data-pair-clear>重新揀兩科</button></div>`}
+        `<p>下一步 · 比較兩份工作的日常任務。哪份工作會用到你剛才試的技巧？</p>
+        <div class="student-help" data-next-steps="pair">
+          ${pair.map(id=>roleButton(id,subjectNames[id]+" · ")).join("")}
+          <button class="outline recovery" data-pair-more="both">${pair.every(id=>subjects[id].areas)?"兩科都想了解":"按興趣探索課程"}</button>
+        </div>
+        <details><summary>分開看每科的升學方向</summary>
+          <div class="student-help">${pair.map(id=>subjects[id].areas?
+            `<button class="outline recovery" data-pair-more="${id}">了解${subjectNames[id]}</button>`:
+            link(subjects[id].url,subjectNames[id]+"官方資料")).join("")}</div>
+        </details>
+        <p class="hint">職業只供探索。這裏不會改動首選和後備。</p>
+        <button class="back small" data-pair-clear>重新揀兩科</button>`}
       `;
   }
-  function startActivity(word,poster=false){
+  function startActivity(word,subject=""){
     const previous={search:s.search,area:s.area,group:s.group,offered:s.offered};
     s.search=$("#jr-query").value=word;
     // An activity demonstration is not a claim about a school's provision.
-    if(poster&&!filtered(s).some(r=>r.id==="art")){
+    if(subject&&!filtered(view()).some(r=>r.id===subject)){
       s.area=s.group=$("#jr-area").value=$("#jr-group").value="";
       s.offered=false;
       if($("[data-j-offered]"))$("[data-j-offered]").checked=false;
     }
     refreshCards(previous);
-    const target=poster?$('[data-j-subject="art"] .jr-try'):$("[data-j-count]");
+    const target=(subject&&$(`[data-j-subject="${subject}"] .jr-try`))||$("[data-j-count]");
     target.tabIndex=-1;
     guideFocus(target);
   }
@@ -325,14 +347,14 @@ export function renderJunior(root,ctx){
       refreshCards(undo);
       guideFocus(count);
     }
-    const results=filtered(s);
+    const current=view(),results=filtered(current);
     $("[data-j-count]").textContent=results.length+" 個選項";
     $("[data-j-all]").hidden=!s.search&&!s.area&&!s.group&&!s.offered;
     $(".jr-more summary").textContent=s.area||s.group?"已篩選 · "+[s.area,s.group].filter(Boolean).join("、"):"按興趣或學習領域篩選";
     $("[data-j-cards]").before($("[data-j-message]"));
     $("[data-j-message]").textContent="";
-    const preview=s.grade===1&&!s.search&&!s.group&&!s.area&&!s.offered&&!ctx.visit.showAll;
-    if(s.grade===1){
+    const preview=current.grade===1&&!s.search&&!s.group&&!s.area&&!s.offered&&!ctx.visit.showAll;
+    if(current.grade===1){
       $("[data-j-topics]").hidden=!!s.search;
       if(preview){
         count.textContent="先試 3 個活動";
@@ -344,7 +366,7 @@ export function renderJunior(root,ctx){
       }
     }
     const visible=preview?results.filter(r=>["bio","art","clit"].includes(r.id)):results;
-    $("[data-j-cards]").innerHTML=visible.map(x=>card(s,x.id,x.label)).join("");
+    $("[data-j-cards]").innerHTML=visible.map(x=>card(current,x.id,x.label)).join("");
     if(previous){
       count.textContent+=s.search?" · 已改用「"+s.search+"」":" · 已清除關鍵字";
       helpButton(help,"復原搜尋",()=>change(previous));
@@ -412,7 +434,7 @@ export function renderJunior(root,ctx){
       ${s.school||s.linkNotice?`<aside class="jr-school-status" role="status"><span>${esc(s.linkNotice||"")}
       ${s.school?`已套用校本表 · ${s.school.min===s.school.max?s.school.min:s.school.min+" 至 "+s.school.max} 科，M1／M2 另計。`:""}</span>
       </aside>`:""}
-      <div class="jr-page">${s.step==="intro"?intro(s):s.step==="pick"?pick(s):s.step==="school"?schoolPanel(s):compare(s)}</div>
+      <div class="jr-page">${s.step==="intro"?intro(s):s.step==="pick"?pick(view(),ctx.visit.taskMode):s.step==="school"?schoolPanel(s):compare(view())}</div>
       <div class="jr-foot"><small>${ctx.store.shared?"共用模式下選科練習只留在本分頁。":"可在生涯檔案保存選科組合，未保存的選擇會在重載後清除。"}資料整理於 2026 年 12 月。</small>
       <button class="outline small" data-j-portfolio>生涯檔案</button>
       <button class="back small" data-j-reset>重設選科練習</button>
@@ -479,7 +501,9 @@ export function renderJunior(root,ctx){
     const button=e.target.closest("button");
     if(!button)return;
     const d=button.dataset;
-    if(d.jStart!==undefined)return startActivity("畫畫",true);
+    if(d.jRole)return ctx.openRole(null,workExamples[d.jRole]);
+    if(d.jRelated)return startActivity(subjectNames[d.jRelated],d.jRelated);
+    if(d.jStart!==undefined)return startActivity("畫畫","art");
     if(d.jTopic||d.jAgain!==undefined){
       if(d.jAgain!==undefined||d.jTopic==="我仲未知道"){
         ctx.visit.showAll=false;
@@ -587,7 +611,7 @@ export function renderJunior(root,ctx){
       const status=$("[data-j-message]");
       button.closest(".jr-actions").after(status);
       status.textContent=planNames[d.jPlan]+"組合　"+message;
-      if(s.grade===3&&s.plans[d.jPlan].ids.length)helpButton(status,"下一步 · 查欄次",()=>{
+      if(view().grade===3&&s.plans[d.jPlan].ids.length)helpButton(status,"下一步 · 查欄次",()=>{
         changeStep("compare");
         const card=$(`[data-j-combination="${d.jPlan}"]`);
         guideFocus(card.querySelector("[data-j-locate], [data-j-block]"));

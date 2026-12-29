@@ -1,3 +1,4 @@
+import {guideButton} from "./student-tasks.js";
 import { catalogueRows } from "./course-library.js";
 import { cohortLabel } from "./programmes.js";
 import { languages } from "./practice-plan.js";
@@ -29,7 +30,7 @@ function summary({short:{topic,settings}}) {
   return [topics[topic],["collaboration","evidence"].includes(topic)?"材料 "+(round+1):"題本 "+letter(sets.indexOf(set)),languages[lang],timeLabel(seconds)].join(" · ");
 }
 
-export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderMaterial,renderActivity,grade,back=""}) {
+export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderMaterial,renderActivity,grade,back="",sample=""}) {
   const years = yearChoices(index);
   const choices = teacher ? Object.keys(topics) : quickTopics;
   const goBack=back||'<button class="back small" data-action="close">返回選課</button>';
@@ -37,9 +38,11 @@ export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderM
   const actions=`<div class="actions">${teacher?goBack+launchButton:launchButton+goBack}</div>`;
   const form = `<section class="lesson-setup">
     ${teacher?"":`<div class="study-step quick-start">
+      ${sample?`<p class="hint">${esc(sample)}</p>`:""}
       <strong id="lesson-summary" role="status"></strong>
       ${actions}
       <button type="button" class="path-text" data-change-lesson>更改練習設定 ↓</button>
+      ${guideButton("practice")}
     </div>`}
     <p class="hint">${teacher?"先選課程及學年，再設定全班共用的練習。追問會隨學生的回答改變。":"不用報到。建議 1 分鐘閱讀、2 分鐘答主題和追問、2 分鐘回顧和重答。時間到也可繼續。"}</p>
     <form id="lesson-form" class="lesson-grid">

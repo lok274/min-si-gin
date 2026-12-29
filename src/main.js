@@ -1,3 +1,7 @@
+import {taskRoute,taskMenu,guideButton} from "./student-tasks.js";
+import {openStudentGuide} from "./student-guide.js";
+import "./student-guide.css";
+import "./student-tasks.css";
 import {guideFocus,shorterSearch} from "./student-help.js";
 import "./progress.css";
 import {progressReport,onProgressReport} from "./progress-data.js";
@@ -634,6 +638,7 @@ function catalogueContents(undo) {
   return `<div class="panel catalog-picker">
     <div class="catalog-header">
       <h2 id="catalog-heading" tabindex="-1">揀課程練習面試</h2>
+      ${guideButton("catalogue")}
       <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search || catalogue.byJob || catalogue.browse ? "" : "disabled"}>清除搜尋及篩選</button>
     </div>
     <div class="path-line search-header">
@@ -1392,6 +1397,7 @@ function interview() {
       ? `<details><summary>重看上一題答案</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${key === "motive" && !["quiet","timed"].includes(state.style) ? motivationTools(english) : ""}
     ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML([adaptTimePrompt(details.meaning,key,state),cueFor(key,"zh-HK")].filter(Boolean).join(" "))}</p></details>` : ""}
+    ${guideButton("interview")}
     <details class="question-tools"><summary>需要幫忙？</summary>
       <div class="tools"><button data-action="think">讓我想一想</button>
       <button data-action="clarify">解釋題目</button>
@@ -1574,9 +1580,15 @@ function shortReport() {
     ${state.short.career?`<p class="path-practice"><strong>職業方向 · ${escapeHTML(state.short.career.title)}</strong><br>回聽或重讀時，看看自己有否把一項工作、一個例子及一項想學的能力連起來。</p>`:""}
     <p class="hint" id="drill-progress">${done?"已練主題":"尚未作答"} · ${topics[topic]}　${comparisons.has(topic)?"已完成重答。":"先看下一步練習。"}</p>
     ${feedbackCards(target,good,next,heading)}
+    <div ${compact?'data-next-steps="practice"':""}>
     <section class="panel short-retry"><h2>用自己的話再答一次</h2>
       <p>保留首答與追問，重答只練主題。再練會更新最近一次對照。</p>
       ${retryButtons(topic)}</section>
+    ${compact?`<div class="student-help">
+      <button type="button" class="outline recovery" data-read-answer>${done?"重溫答題重點":"先看答題示範"}</button>
+      ${state.grade===6&&done?`<button type="button" class="outline recovery" data-full-drill>試同一課程的完整面試</button>`:""}
+    </div>`:""}
+    </div>
     ${comparisonPanels()}
     <p class="hint">回饋按首輪回答整理。參考答法為虛構例子，錄音只供自行回聽。</p>
     ${compact?'<details class="report-card extra-review"><summary>查看逐題回顧、自評及課堂觀察表</summary>':""}
@@ -1907,6 +1919,39 @@ dialog.addEventListener("close",() => {
   pageBeforeDialog=undefined;
 });
 
+function openTask(key){
+  const route=taskRoute(key,planning.grade);
+  if(!route)return;
+  if(route.tab==="catalogue"){
+    dialog.close();
+    return planning.task(route);
+  }
+  if(route.tab!=="quick")return planning.task(route);
+  // An existing filtered list takes precedence over a labelled sample course.
+  const hit=screen.querySelector("#catalog-results [data-quick]");
+  const sample=catalogueRows.find(r=>r.code==="IT114105"&&!r.archived&&!r.intake);
+  if(!hit&&(catalogue.search.trim()||hasCatalogueFilter()||catalogue.job.trim()||!sample)){
+    dialog.close();
+    return planning.task({tab:"catalogue"});
+  }
+  openPracticeSetup(hit?Number(hit.dataset.quick):sample.index,false,{
+    dialog,openDialog,start:startLesson,renderMaterial,renderActivity,grade:planning.grade,
+    sample:hit?"先用目前搜尋結果的第一個可練習課程。":"先用以下課程試一次。這是示例，可自行更改。",
+    back:'<button type="button" class="back small" data-student-task="catalogue">自行揀課程</button>'
+  });
+}
+
+function launchGuide(trigger){
+  const kind=trigger.dataset.helpGuide;
+  silenceSpeech();
+  pausePlayback();
+  if(state.page===5){
+    haltTimer();
+    if(microphone.busy)return stopBeforeAction(()=>launchGuide(trigger));
+  }
+  const root=trigger.closest("dialog")??screen;
+  if(trigger.isConnected)openStudentGuide(kind,{grade:planning.grade,trigger,root});
+}
 function switchMode(mode) {
   if (microphone.busy) {
     if (mode !== "mic") stopBeforeAction(() => switchMode(mode));
@@ -1924,6 +1969,18 @@ document.addEventListener("click", event => {
   if (screenMotion) return;
   // A double click can land on a restored draft when motion is disabled.
   if (state.page===5 && event.detail>1 && ["submit","skip","confirm-exit"].includes(data.action)) return;
+  if (data.helpGuide)return launchGuide(target);
+  if (data.taskMenu!==undefined&&state.page===0){
+    target.focus({preventScroll:true});
+    return openDialog("今日你想做咩？",taskMenu(planning.grade),true);
+  }
+  if (data.studentTask&&state.page===0)return openTask(data.studentTask);
+  if (data.readAnswer!==undefined&&state.page===6){
+    const reference=screen.querySelector(".reference-answer");
+    reference.open=true;
+    return guideFocus(reference.querySelector("summary"));
+  }
+  if (data.fullDrill!==undefined&&state.page===6)return startCourse(state.course);
   if (data.progressReport!==undefined&&state.page===6)return onProgressReport(target,state,reportEntries(false),planning.progress);
   if (data.planner || data.bookmark!==undefined || data.planBack!==undefined || data.prevTool!==undefined || data.audience || data.entryAction || data.savedAlert!==undefined) return planning.action(data);
   if (Object.keys(data).some(key=>key.startsWith("career") || key==="job")) return careerAction(target);
@@ -2376,6 +2433,12 @@ function guardPractice() {
 window.addEventListener("popstate",()=>{
   if (![5,6,7,8].includes(state.page)) return;
   if (screenMotion) sceneView.skip();
+  const guide=document.querySelector("dialog[data-student-guide][open]");
+  if(guide){
+    guardPractice();
+    guide.close();
+    return;
+  }
   if (dialog.open) {
     guardPractice();
     dialog.close();
