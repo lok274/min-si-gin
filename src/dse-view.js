@@ -4,6 +4,13 @@ import {exactFirst,parseCatalogueQuery, matchesQuery, groupQueryNote, queryIssue
 const initial = () => ({status:"all",level:"",query:"",limit:8,checked:false,
   input:{zh:"",en:"",math:"",csd:"",ext:"",extGrade:"",electives:[["",""],["",""],["",""]]}});
 const gradeItems=grades.map(g=>[g,g==="U"?"U（不予評級）":g]);
+const gradeHints=["",
+  "試看現時的科目要求，將來報讀時要重新核對。",
+  "看看不同課程的科目要求，報讀時要再核對。",
+  "對照想讀的選修科，實際要求以報讀當年為準。",
+  "未有預計成績的科目可先留空。",
+  "想比較預計和目標成績，可到「生涯檔案」。",
+  "核對申請學年、附加要求和面試通知。"];
 const clearButton='<button type="button" class="back small" data-dse-reset>清除成績</button>';
 
 export function renderDse(root,ctx) {
@@ -23,12 +30,8 @@ export function renderDse(root,ctx) {
   const option=(index)=>`<div class="dse-pair">${field("subject-"+index,"選修 "+index,input.electives[index-1][0],Object.entries(subjects),"未選科目")}
     ${field("grade-"+index,"等級 "+index,input.electives[index-1][1],gradeItems)}</div>`;
   root.innerHTML=`<div class="dse-pane">
-    <h3>用預計成績揀課程</h3>
-    ${ctx.grade<=3?'<p class="plan-note">初中可先試科目活動。這裏的收生要求只供了解現時例子，未來學年可能有變。</p>':""}
-    ${ctx.grade===4?'<p class="plan-note">可以先看選修科要求。未有預計成績的科目可留空，稍後再試。</p>':""}
-    ${ctx.grade===5?'<p class="plan-note">分開看科目最低要求、待核實條件和歷屆平均分。到生涯檔案比較預計與目標成績，選一科先改善。</p>':""}
-    ${ctx.grade===6?'<p class="plan-note">對照申請清單，逐項核實報讀學年、附加要求及面試通知。</p>':""}
-    <p class="plan-note">以 2027/28 本地 DSE 一般途徑試算。只比對單次考試甲類科目及 M1／M2。應用學習、其他語言、替代資格、特殊及彈性取錄須另向院校查詢。</p>
+    ${ctx.grade?`<p class="hint">${gradeHints[ctx.grade]}</p>`:""}
+    <p class="plan-note">按 2027/28 本地 DSE 一般途徑試算，只計單次甲類科目及 M1／M2。應用學習、其他語言、替代資格、特殊及彈性取錄請向院校查詢。</p>
     ${target?`<p class="plan-note">正在查核 ${esc(target.institution)} · ${esc(target.title)}。配對後可清除搜尋查看其他課程。</p>`:""}
     <form autocomplete="off" class="plan-card" id="dse-form">
       <div class="plan-grid">

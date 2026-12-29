@@ -1,5 +1,5 @@
 import {newProgress} from "./progress-data.js";
-import {audiences,entryGuide,suggestion,suggestAreas,toolOrder} from "./study-entry.js";
+import {audiences,entryGuide,homeTools,suggestAreas,toolOrder} from "./study-entry.js";
 import {newJunior} from "./junior-plan.js";
 import {savedAlerts} from "./updates-summary.js";
 import {portfolioKey,newProfile} from "./portfolio-base.js";
@@ -52,14 +52,15 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   let state={},store=createPlan(rows,{shared:shared()}),origin=null;
   let audience="",trail=[];
   const grade=()=>audiences[audience]?.grade;
-  const chips=(active="")=>toolOrder(Object.keys(tabs),audience).map(key=>
-    `<button type="button" data-planner="${key}" ${active===key?'aria-current="page"':""}>${icon(key)}<span>${tabs[key]}</span>${key==="list"?`<b data-count-plan>${store.records.size}</b>`:""}</button>`).join("");
+  const keys=Object.keys(tabs);
+  const chip=key=>`<button type="button" data-planner="${key}">${icon(key)}<span>${tabs[key]}</span>${key==="list"?`<b data-count-plan>${store.records.size}</b>`:""}</button>`;
+  const chips=active=>toolOrder(keys,audience).filter(key=>key!==active).map(chip).join("");
   const alertText=()=>{
     const n=savedAlerts(rows,store);
     return n?"收藏待看 "+n+" 項，前往院校更新 →":"";
   };
-  const entry=()=>`<div data-planner-home>${entryGuide(audience)}
-    <nav class="planner-nav planner-home" aria-label="升學規劃">${chips()}</nav>
+  const entry=()=>`<div class="entry-guide" data-planner-home>${entryGuide(audience)}
+    <nav class="planner-home" aria-label="升學規劃" aria-live="polite">${homeTools(audience,keys,chip)}</nav>
     <button class="path-text saved-alert" type="button" data-saved-alert>${alertText()}</button></div>`;
   function selectAudience(id){
     if(id!==""&&!Object.hasOwn(audiences,id))return;
@@ -67,10 +68,8 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     const note=document.querySelector("[data-teacher-note]");
     if(note&&id!=="teacher")note.hidden=true;
     for(const b of document.querySelectorAll("[data-audience]"))b.setAttribute("aria-pressed",String(b.dataset.audience===id));
-    const panel=document.querySelector("[data-suggestion]");
-    if(panel)panel.innerHTML=suggestion(id);
     const nav=document.querySelector(".planner-home");
-    if(nav)for(const key of toolOrder(Object.keys(tabs),id))nav.append(nav.querySelector(`[data-planner="${key}"]`));
+    if(nav)nav.innerHTML=homeTools(id,keys,chip);
     const heading=document.querySelector("[data-study-title]");
     if(heading)heading.textContent=audiences[id]?.label??"中一至中六";
   }
@@ -93,7 +92,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(id==="junior"||id==="school"){
       const current=state.junior??=newJunior();
       if(id==="school"){current.step="school";}
-      else current.step="intro";
+      else current.step=grade()<=3?"pick":"intro";
       return show("junior");
     }
     return show(id);
@@ -131,9 +130,13 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(!dialog.open)trail=[];
     if(!resume&&dialog.open&&origin&&origin.tab!==tab)trail=[...trail.slice(-8),origin];
     origin={tab,index,role,visit};
-    openDialog(tab==="junior"?"初中選科":"升學規劃",`<div class="planner">
-      <nav class="planner-nav" aria-label="升學規劃工具">${chips(tab)}</nav>
-      ${trail.length?`<button type="button" class="path-text previous-tool" data-prev-tool>← 返回${tabs[trail.at(-1).tab]}</button>`:""}
+    openDialog(tabs[tab],`<div class="planner">
+      <div class="tool-bar">
+        ${trail.length?`<button type="button" class="path-text previous-tool" data-prev-tool>← 返回${tabs[trail.at(-1).tab]}</button>`:""}
+        <details class="tool-switch"><summary>切換工具</summary>
+          <nav class="planner-nav" aria-label="其他升學規劃工具">${chips(tab)}</nav>
+        </details>
+      </div>
       <p class="plan-feedback" role="status" data-plan-feedback></p>
       <section aria-label="${tabs[tab]}" data-planning="${tab}" tabindex="-1" aria-busy="true"><p role="status">正在載入${tabs[tab]}…</p></section></div>`,true);
     const root=dialog.querySelector("[data-planning]");

@@ -39,15 +39,12 @@ export function schoolPanel(state){
       <div class="plan-dates">${countSelect("min","最少選修",draft.min)}${countSelect("max","最多選修",draft.max)}</div>
       <p class="hint">M1、M2 另計，不佔上述科數，最多選一個。如會佔用選科時段，請在下方勾選相應欄次。</p>
       <div data-grid-notice role="status" tabindex="-1">${esc(state.gridNotice??(state.gridDraft?"草稿未套用。":""))}</div>
-      <div class="plan-row"><button class="cta small" type="submit">套用並安排欄次</button>
-        <button type="button" class="back small" data-j-step="compare">返回比較組合</button></div>
       <div class="jr-grid-cells">
         ${slotIds.map(id=>`<fieldset data-grid-id="${id}"><legend>${label(id)}</legend><div>
           ${slots.map(slot=>`<label><input type="checkbox" name="${id}" value="${slot}" aria-label="${label(id)} ${blockNames[slot]}" ${draft.slots[id]?.includes(slot)?"checked":""}>
             <span>${shortSlot(slot)}</span></label>`).join("")}</div></fieldset>`).join("")}
       </div>
-      <div class="plan-row"><button class="cta small" type="submit">套用並安排欄次</button>
-        <button type="button" class="back small" data-j-step="compare">返回比較組合</button></div>
+      <div class="jr-apply"><button class="cta small" type="submit">套用並安排欄次</button></div>
     </form>`;
 }
 function readDraft(form){

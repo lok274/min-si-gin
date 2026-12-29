@@ -146,6 +146,7 @@ def verify(browser, site, width):
             cards.locator("[data-j-explore]").click()
             expect(loc(".guide [name=areas]:checked")).to_have_count(2)
             expect(loc("[data-guide-result]").first).to_be_visible()
+            loc("dialog .tool-switch > summary").click()
             loc("dialog .planner-nav [data-planner=junior]").click()
             expect(loc("#jr-query")).to_have_value("biology")
             expect(basket).to_contain_text("生物、化學")

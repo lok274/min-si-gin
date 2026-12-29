@@ -132,6 +132,7 @@ def verify(browser, site, width):
         loc("#catalog-results [data-library]").first.click()
         loc("dialog [data-bookmark]").first.click()
         loc("[data-edit=date]").fill("2027-01-04")
+        loc("dialog .tool-switch > summary").click()
         click("dialog [data-planner=progress]")
         tab("count")
         click("[data-pg-import]")

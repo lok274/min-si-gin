@@ -24,6 +24,7 @@ def verify(browser, site, width):
     page.set_default_timeout(12000)
     loc=page.locator
     def tool(name):
+        loc("dialog .tool-switch > summary").click()
         loc(f"dialog .planner-nav [data-planner={name}]").click()
     try:
         page.goto(site+"?shared=1")

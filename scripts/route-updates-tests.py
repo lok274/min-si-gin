@@ -176,6 +176,7 @@ def verify(browser, site, width):
             expect(loc("[data-update-file-status]")).to_contain_text("原有資料已保留")
             expect(scan).to_contain_text("424 項課程")
             # Unload the scan during a second visit. Back must not resurrect it.
+            loc("dialog .tool-switch > summary").click()
             click("dialog nav [data-planner=list]")
             click("[data-application] [data-planner=updates]")
             click("[data-update-unload]")

@@ -32,15 +32,21 @@ const alternatives={
 const subjects={...juniorSubjects,...alternatives};
 const areas=Object.entries(fields).filter(([key])=>Object.values(juniorSubjects).some(o=>o.areas.includes(key)));
 const groups=[...subjectGroups,{label:"其他選擇",ids:["apl","lang"]}];
-const aliases={bio:"biology",phy:"physics",chem:"chemistry",bafs:"bafs 會計 商科",ict:"ict 電腦 編程",geog:"geography",
-  chist:"中史",history:"西史 世史",econ:"econ economics",art:"va 美術",pe:"pe sport",health:"hmsc",tourism:"ths",
-  clit:"中文文學",elit:"英文文學",design:"dat",living:"tl fashion",food:"tl food",apl:"apl 應用學習 乙類",lang:"丙類 外語"};
+// Familiar ways students describe subjects and activities, for search only.
+const aliases={
+  bio:"biology 生物科 做實驗",phy:"physics 物理科 做實驗",chem:"chemistry 化學科 做實驗",
+  bafs:"bafs 會計 商科",ict:"ict 電腦科 編程 寫程式 寫code 打機 遊戲",geog:"geography 地理科",
+  chist:"中史",history:"西史 世史",econ:"econ economics 經濟科",art:"va 美術 畫畫 繪畫 影相 攝影",
+  pe:"pe sport 做運動 打波 踢波",health:"hmsc 護士 護理",tourism:"ths 旅行",
+  clit:"中文文學",elit:"英文文學",design:"dat 做手工 模型",living:"tl fashion 整衫",
+  food:"tl food 煮嘢食 煮食 烹飪 烘焙",music:"唱歌 彈琴 樂器",apl:"應用學習 乙類 apl",lang:"其他語言 丙類 外語 lang"
+};
 const prompts=["學校會開哪些科？同一欄有沒有其他上課時段？","怎樣分配學額？哪些成績、志願次序或其他條件會影響分配？",
   "M1／M2、應用學習或其他語言怎樣排課？會否與其他科目撞堂？","選科表幾時交？何時公布結果？改選或轉科有甚麼安排？"];
 const titles=keys=>keys.map(id=>subjectNames[id]??id).join("、");
 const option=(key,name,selected)=>`<option value="${esc(key)}" ${key===selected?"selected":""}>${esc(name)}</option>`;
 const choices=(map,current)=>Object.entries(map).map(([key,name])=>option(key,name,current)).join("");
-const stepButton=(key,caption)=>`<button type="button" class="cta small" data-j-step="${key}">${caption} →</button>`;
+
 const mathNote=`<p>高中數學有必修部分。若想再深入，可按學校安排加讀一個延伸單元，成績分開列出。</p>
   <ul><li><b>M1 微積分與統計</b>　想用數據和概率解釋現象，例如比較兩組調查結果。</li>
   <li><b>M2 代數與微積分</b>　想由公式推理和證明，例如分析函數圖像的變化。</li></ul>
@@ -52,9 +58,7 @@ function intro(s){
     <div class="plan-row" role="group" aria-label="我就讀的年級">${Object.entries(grades).map(([n,[year]])=>
       `<button class="outline small" data-j-grade="${n}" aria-pressed="${Number(n)===s.grade}">${year}</button>`).join("")}</div>
     <div><h3>${heading}</h3><p>${task}</p></div>
-    <div class="plan-row">${stepButton("pick",["","試做一個活動","揀兩科試一試","看看高中有甚麼科目"][s.grade])}
-      ${s.grade===3?stepButton("compare","比較首選與後備"):""}
-      <button class="outline small" data-j-step="school">設定或匯入校本表</button></div></div>
+    </div>
     <div class="plan-row"><h3 class="jr-title">升中四要讀甚麼？</h3>
       <a class="jr-guide" href="./Junior-Subject-Guide.pdf" target="_blank" rel="noopener noreferrer">選科手冊及工作紙（PDF） ↗</a></div>
     <div class="jr-basics">
@@ -73,11 +77,10 @@ function intro(s){
       <p>把首選和後備組合拿給老師看，問清校內分配方法。比較頁有四條問題可逐項勾選。</p></details>`;
 }
 function pick(s){
-  return `<h3>從興趣找科目</h3>
-    <p>${s.grade===1?"先揀一件想試的事，看看自己喜歡哪一步。可以只試活動，不用選定科目。":s.grade===2?"揀兩個不同科目的活動，試完想想哪種做法更適合你。可在職業探索看看工作例子。":"先核對本屆校本表和欄次，再試排首選與後備。大專要求只供參考，報讀時要再核對當屆資料。"}</p>
-    <p>看看 19 個甲類選修科，以及應用學習和其他語言兩個方向。科技與生活分兩個範疇介紹，只計一科。每個練習組合最多放三科，再到「比較組合」加選 M1 或 M2。</p>
-    <div class="plan-dates">
-      <label class="plan-field">搜尋科目或活動<input id="jr-query" type="search" placeholder="例如 會計、電腦、實驗" maxlength="60" value="${esc(s.search)}"></label>
+  const tip=["","試做下面一個活動。你最喜歡哪一步？","揀兩科各試一個活動，看看哪種做法更適合你。","每個組合最多選三科。選好後到「比較組合」核對欄次和加選 M1 或 M2。"][s.grade];
+  return `<p class="jr-task"><b>${grades[s.grade][0]}</b>　${tip}</p>
+    <div class="plan-dates jr-filters">
+      <label class="plan-field">搜尋科目或活動<input id="jr-query" type="search" placeholder="例如 畫畫、做實驗、電腦科" maxlength="60" value="${esc(s.search)}"></label>
       <label class="plan-field">感興趣的活動<select id="jr-area"><option value="">不限興趣</option>
         ${areas.map(([k,v])=>option(k,v[0],s.area)).join("")}</select></label>
       <label class="plan-field">學習領域<select id="jr-group"><option value="">全部領域</option>
@@ -86,10 +89,10 @@ function pick(s){
     <div class="plan-row"><button class="back small" data-j-all>清除篩選</button>
       ${s.school?`<label class="plan-chip"><input type="checkbox" data-j-offered ${s.offered?"checked":""}>只看校本開辦科目</label>`:""}
       <span data-j-count role="status"></span></div>
-    <div class="jr-basket"><div data-j-basket></div>${stepButton("compare","比較組合")}</div>
+    <div class="jr-basket" data-j-basket aria-live="polite"></div>
     <p class="plan-feedback" role="status" data-j-message></p>
     <div class="plan-grid" data-j-cards></div>
-    <div class="plan-row">${stepButton("compare","比較組合及查看升學例子")}</div>`;
+    <p class="hint">共 19 個甲類選修科，另有應用學習及其他語言。科技與生活分兩個範疇，只計一科。每個組合最多三科，可在「比較組合」加選 M1 或 M2。大專入學要求以報讀當年為準。</p>`;
 }
 
 function picks(s){
@@ -104,7 +107,7 @@ function card(s,id,group){
     ${s.school?`<span class="jr-chip">校本表 · ${schoolLabels(s.school,id)}</span>`:""}
     <p>${esc(o.learn)}</p>
     ${s.grade<3?`<p class="jr-try">${esc(o.tryIt)}</p>`:""}
-    <details><summary>我會喜歡嗎？試一試</summary>
+    <details><summary>${s.grade<3?"我適合讀這科嗎？":"看看科目活動和升學方向"}</summary>
       <p>${esc(o.interest)}</p>${s.grade===3?`<p class="jr-try">${esc(o.tryIt)}</p>`:""}
       ${o.areas?`<p><b>可探索的方向</b>　${o.areas.map(esc).join("、")}</p>
       <button class="path-text" data-j-explore="${id}">按這些興趣看大專課程 →</button>`:
@@ -117,7 +120,7 @@ function card(s,id,group){
     </article>`;
 }
 function filtered(s){
-  const text=s.search.normalize("NFKC").toLowerCase().trim();
+  const text=s.search.normalize("NFKC").toLowerCase().trim().replace(/^(?:我)?(?:鍾意|喜歡|想做|想學|想試)\s*(?=\S)/u,"");
   const results=groups.filter(g=>!s.group||g.label===s.group).flatMap(g=>g.ids.filter(id=>{
     const o=subjects[id];
     return (!s.school||!s.offered||s.school.slots[id])&&(!s.area||o.areas?.includes(s.area))&&
@@ -134,8 +137,7 @@ function planCard(plan,i,school){
   return `<article class="plan-card" data-j-combination="${i}">
     <h4>${planNames[i]}組合 · ${plan.ids.length} 科${plan.ext?" ＋ "+plan.ext:""}</h4>
     <div>${plan.ids.map(id=>`<button class="jr-item" data-j-remove="${id}" aria-label="從${planNames[i]}移除${subjectNames[id]}">${subjectNames[id]} ×</button>`).join("")||
-       '<p class="hint">未有選修科，先到探索頁揀一科。</p>'}</div>
-    <div class="plan-row"><button class="path-text" data-j-step="pick">＋ 探索科目</button></div>
+       '<p class="hint">按上方「探索科目」加入選修科。</p>'}</div>
     <label class="plan-field">數學延伸部分<select data-j-ext="${i}">${choices({"":"暫不選讀",...extensionNames},plan.ext)}</select></label>
     ${ids.length?`<div class="jr-slots"><b>${school?"按校本表編排":"按學校選科表填欄次"}</b>
       ${ids.map(id=>`<label><span>${subjectNames[id]??id}</span>
@@ -149,7 +151,7 @@ function compare(s){
   const empty=s.plans.every(p=>!p.ids.length&&!p.ext);
   return `<h3>比較首選和後備</h3>
     <p>這是選科練習，沒有向學校提交志願。${s.school?"已按校本表排欄，如要試其他時段，可手動改選。":"可按學校選科表逐科填欄，例如把 X1 當作第 1 欄。也可以先設定校本表，自動編排兩個組合。"}</p>
-    <div class="plan-row"><button class="outline small" data-j-step="school">${s.school?"查看校本選科表":"設定校本選科表"}</button>
+    <div class="plan-row">
       <button class="path-text" data-j-jump>按目標課程試排 →</button></div>
     ${empty?'<button class="outline small" data-j-example>試用例子 · 生物配化學或經濟</button>':""}
     <details data-j-maths><summary>M1 還是 M2？</summary>${mathNote}</details>
@@ -210,7 +212,9 @@ export function renderJunior(root,ctx){
   const all=selector=>root.querySelectorAll(selector);
   let courses;
   function markPicks(){
-    $("[data-j-basket]").innerHTML=picks(s);
+    const basket=$("[data-j-basket]");
+    basket.hidden=!s.plans.some(p=>p.ids.length);
+    basket.innerHTML=picks(s);
     for(const b of all("[data-j-add]")){
       const i=Number(b.dataset.jPlan),on=s.plans[i].ids.includes(b.dataset.jAdd);
       b.setAttribute("aria-pressed",String(on));
@@ -270,7 +274,7 @@ export function renderJunior(root,ctx){
         `<button type="button" data-j-step="${k}" ${s.step===k?'aria-current="step"':""}><span>${i+1}</span>${v}</button>`).join("")}</div>
       ${s.school||s.linkNotice?`<aside class="jr-school-status" role="status"><span>${esc(s.linkNotice||"")}
       ${s.school?`已套用校本表 · ${s.school.min===s.school.max?s.school.min:s.school.min+" 至 "+s.school.max} 科，M1／M2 另計。`:""}</span>
-      ${s.step!=="school"?'<button class="path-text" data-j-step="school">核對欄次 →</button>':""}</aside>`:""}
+      </aside>`:""}
       <div class="jr-page">${s.step==="intro"?intro(s):s.step==="pick"?pick(s):s.step==="school"?schoolPanel(s):compare(s)}</div>
       <div class="jr-foot"><small>${ctx.store.shared?"共用模式下選科練習只留在本分頁。":"可在生涯檔案保存選科組合，未保存的選擇會在重載後清除。"}資料整理於 2026 年 12 月。</small>
       <button class="outline small" data-j-portfolio>生涯檔案</button>
@@ -326,7 +330,11 @@ export function renderJunior(root,ctx){
     if(!button)return;
     const d=button.dataset;
     if(d.jPrint!==undefined)return printJunior(s);
-    if(d.jStep)return changeStep(d.jStep);
+    if(d.jStep){
+      if(d.jStep!==s.step)changeStep(d.jStep);
+      else root.closest("dialog").scrollTop=0;
+      return;
+    }
     if(d.jPortfolio!==undefined)return ctx.openPortfolio();
     if(d.jJump!==undefined){
       $("#jr-course-search").focus({preventScroll:true});
@@ -358,7 +366,7 @@ export function renderJunior(root,ctx){
     if(d.jExplore)return ctx.exploreAreas(subjects[d.jExplore].areas);
     if(d.jRemove){
       const i=button.closest("[data-j-combination]").dataset.jCombination;
-      modify(button,()=>{toggleSubject(s.plans[i],d.jRemove);autoAssign(s.plans[i],s.school);},`[data-j-combination="${i}"] [data-j-step="pick"]`);
+      modify(button,()=>{toggleSubject(s.plans[i],d.jRemove);autoAssign(s.plans[i],s.school);},`[data-j-combination="${i}"] :is([data-j-remove],[data-j-ext])`);
     }
     if(d.jExample!==undefined){
       s.plans[0].ids=["bio","chem"];s.plans[1].ids=["bio","econ"];

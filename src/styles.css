@@ -320,3 +320,8 @@ body[data-page="5"] .frame {
   #screen .report-actions>button, #retry-buttons>button { flex:1 1 100% }
   #response-panel .actions>button { flex:1 1 40%; padding-inline:6px; min-width:0 }
 }
+
+/* Keep the visible action beside the funding label even on small screens. */
+.course-tile .course[data-start-course] {padding-right:12px}
+.course-top {width:100%;display:flex;gap:4px 8px;flex-wrap:wrap;justify-content:space-between;align-items:baseline}
+.course-top .course-arrow {position:static;font-size:13px;font-weight:750;margin-bottom:5px}

@@ -24,6 +24,7 @@ def verify(browser, site, width):
     page.set_default_timeout(12000)
     loc=page.locator
     def tool(name):
+        loc("dialog .tool-switch > summary").click()
         loc(f"dialog .planner-nav [data-planner={name}]").click()
     try:
         page.goto(site+"?shared=1")
@@ -49,6 +50,9 @@ def verify(browser, site, width):
             choose(i)
             loc("[data-entry-action]").first.click()
             if i<3:
+                expect(loc("#jr-query")).to_be_visible()
+                expect(loc(".jr-task b")).to_have_text(labels[i])
+                loc(".jr-steps [data-j-step=intro]").click()
                 expect(loc(f"[data-j-grade='{i+1}']")).to_have_attribute("aria-pressed","true")
                 if i<2:
                     loc(".jr-steps [data-j-step=pick]").click()
@@ -89,6 +93,7 @@ def verify(browser, site, width):
             close()
         choose(0)
         loc("[data-entry-action]").first.click()
+        loc(".jr-steps [data-j-step=intro]").click()
         loc("[data-j-grade='2']").click()
         close()
         expect(active).to_have_text("中二")

@@ -16,7 +16,7 @@ export function directoryFor(rows) {
 }
 
 export function findOccupations(directory,query="",withPay=false){
-  const terms=query.trim();
+  const terms=query.trim().replace(/^(?:我)?(?:將來)?想(?:做|當|成為)\s*(?=\S)/u,"");
   const hits=new Set();
   if(terms) {
     for(const row of directory.available) {

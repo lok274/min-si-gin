@@ -416,14 +416,13 @@ function courseButton(row, meta) {
     <strong>${escapeHTML(row.title)}</strong><small>${meta}</small>
     <span class="course-cohort">查閱異動及官方來源 →</span></button>`;
   return `<button class="course" data-start-course="${row.index}" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)} · ${escapeHTML(row.fundingInfo.label)} · ${escapeHTML(cohortLabel(row))} · ${escapeHTML(scheduleCaption(row.schedule))} · 開始模擬面試">
-    ${fundingBadge(row.fundingInfo)}
+    <span class="course-top">${fundingBadge(row.fundingInfo)}<span class="course-arrow" aria-hidden="true">完整面試 →</span></span>
     ${row.schedule.kind==="conflict" ? '<span class="change-label">先向院校確認</span>' : ""}
     <strong>${escapeHTML(row.title)}</strong>
     <small>${meta}</small>
     <span class="course-cohort">${escapeHTML(cohortLabel(row))} · ${escapeHTML(scheduleCaption(row.schedule))}</span>
     ${row.formerTitles ? '<small>曾用名 · '+row.formerTitles.map(escapeHTML).join('、')+'</small>' : ""}
     ${row.fundingNote?.includes("須獲評審批准") ? '<small>轉辦須獲評審批准，請先核實</small>' : ""}
-    <span class="course-arrow" aria-hidden="true">→</span>
   </button>`;
 }
 function courseTile(row) {
@@ -926,7 +925,7 @@ function home() {
   return `<section class="hero">
   <div class="hero-copy"><p class="eyebrow">香港 · <span data-study-title>${planning.label}</span></p>
   <h1>選科、升學與面試</h1>
-  <p class="sub">按年級找重點，所有工具都可以自由使用。</p>
+  <p class="sub">揀年級看建議，或直接選用工具。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   ${planning.entry()}
   <div class="privacy-controls">
@@ -1793,6 +1792,10 @@ dialog.addEventListener("close",() => {
   // A navigation may already have moved focus to a new page or restored a card.
   if (pageBeforeDialog?.isConnected && !dialog.contains(pageBeforeDialog)
       && [document.body,pageBeforeDialog].includes(document.activeElement)) focusCatalogueItem(pageBeforeDialog);
+  if(pageBeforeDialog?.dataset?.planner && !pageBeforeDialog.isConnected && document.activeElement===document.body){
+    const trigger=screen.querySelector(`.planner-home [data-planner="${pageBeforeDialog.dataset.planner}"]`);
+    if(trigger)focusCatalogueItem(trigger);
+  }
   pageBeforeDialog=undefined;
 });
 
