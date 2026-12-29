@@ -978,9 +978,9 @@ function noticeBody() {
     </header>
 
     <dl class="email-details">
-      <dt><span lang="zh-HK">日期</span> <span>Date</span></dt><dd><time datetime="07-15">15 July</time></dd>
-      <dt><span lang="zh-HK">報到時間</span> <span>Check-in time</span></dt><dd><time datetime="${slot.checkIn}">${slot.checkIn}</time> (Hong Kong time)</dd>
-      <dt><span lang="zh-HK">面試時間</span> <span>Interview time</span></dt><dd><time datetime="${slot.start}">${slot.start}</time> (Hong Kong time)</dd>
+      <dt><span lang="zh-HK">日期</span> <span>Date</span></dt><dd><time datetime="07-15"><span lang="zh-HK">7 月 15 日</span><br>15 July</time></dd>
+      <dt><span lang="zh-HK">報到時間</span> <span>Check-in time</span></dt><dd><time datetime="${slot.checkIn}">${slot.checkIn}</time> <small lang="zh-HK">香港時間</small></dd>
+      <dt><span lang="zh-HK">面試時間</span> <span>Interview time</span></dt><dd><time datetime="${slot.start}">${slot.start}</time> <small lang="zh-HK">香港時間</small></dd>
       <dt><span lang="zh-HK">報到地點</span> <span>Venue</span></dt><dd><strong lang="zh-HK">${interviewRoomLabel(slot)}外的接待處</strong><br>Reception desk outside Room ${slot.room}, Block ${slot.block}, Teaching Building</dd>
       <dt><span lang="zh-HK">面試語言</span> <span>Interview language</span></dt><dd><strong lang="zh-HK">${languageLabel[state.lang]}</strong><br>${interviewLanguage[state.lang]}</dd>
     </dl>
@@ -991,8 +991,9 @@ function noticeBody() {
       <li><span lang="zh-HK">${documentLabel[schoolDocument]??"學校文件"}</span> · Your ${schoolDocument}</li>
     </ul>
     <p><strong>Programme</strong> · ${escapeHTML(englishTitle)}</p>
-    <p>Please report to the reception desk by the check-in time above and wait for your number to be called.</p>
+    <p lang="zh-HK">先到接待處報到，再等候叫號。</p>
     <details><summary lang="zh-HK">查看寄件人和邀請信</summary>
+      <p>Please report to the reception desk by the check-in time above and wait for your number to be called.</p>
       <dl class="email-details email-metadata">
         <dt>From</dt><dd>Admissions Office <span class="email-address">&lt;admissions@campus.example&gt;</span></dd>
         <dt>To</dt><dd>Applicant</dd>
@@ -1150,9 +1151,9 @@ function clearPlayback() {
 function micPanel() {
   const error = `<p class="mic-error" role="status">${escapeHTML(response.micError)}</p>`;
   if (response.mic === "review") {
-    return `<div class="mic-panel"><p><strong>回聽你的回答</strong> · 咪已關閉</p>
+    return `<div class="mic-panel"><p><strong>已停止錄音</strong> · 咪已關閉</p>
       ${audioPlayer(response.clip)}${voiceFeedback(response.voice)}
-      <p class="hint">確認後可在本局報告再聽一次。</p>${error}
+      <p class="hint">先回聽。滿意就按「確認回答」，也可以重新錄音。</p>${error}
       <button class="outline small" data-action="record">重新錄音</button>
       ${state.style==="timed" ? `<p class="hint">重新錄音會由 ${answerLimit(state)} 秒重新計時。只按「繼續計時」唔會開咪。</p>` : ""}</div>`;
   }
@@ -1233,14 +1234,22 @@ function renderActivity(activity,language,canRead = false,preview) {
     <p>${intro[field]}</p>
   </section>`;
 }
+// Keep the exact question for read-aloud and review. Break only at sentence boundaries.
+function promptLines(text) {
+  const parts = text.length < 42 ? [text] : text.split(/(?<=[。！？])|(?<=[?!])(?=\s+[A-Z])/u);
+  return parts.filter(Boolean).map(part=>`<span>${escapeHTML(part)}</span>`).join("");
+}
+function choiceStatus() {
+  return response.choice===null ? "未選答案" : `已選 ${"ABC"[response.choice]}，可以改選。`;
+}
 function answerPanel() {
   const key = question();
   let fields;
   if (response.mode === "choice") {
-    const followHint = "揀一個想法。按下就會提交答案。";
+    const followHint = "揀一個想法，再按「確認回答」。";
     fields = `<p class="hint">${followHint}</p><div class="answers">${content(key).choices.map((item,index) =>
       `<button class="choice" data-answer="${index}" aria-pressed="${response.choice === index}">
-        <span class="letter" aria-hidden="true">${"ABC"[index]}</span><span>${escapeHTML(choiceOutline(key,index))}</span>
+        <span class="letter">${"ABC"[index]}</span><span>${escapeHTML(choiceOutline(key,index))}</span>
       </button>`).join("")}</div>`;
   } else if (response.mode === "type") {
     fields = `<label class="group-label" for="typed">你的回答</label><textarea id="typed" maxlength="1000" data-field="typed" autocomplete="off" placeholder="先寫一句。可以再補充例子。">${escapeHTML(response.typed)}</textarea>`;
@@ -1251,9 +1260,10 @@ function answerPanel() {
     `<button class="segment" data-mode="${mode}" aria-pressed="${response.mode === mode}">${label}</button>`).join("")}</div>
   ${hasOtherDraft(response) ? '<p class="hint draft-warning" role="status">已暫存另一種回答。可以切換返去繼續，提交前會再確認。</p>' : ""}
   ${fields}
+  ${response.mode === "choice" ? `<p class="choice-status" role="status" aria-atomic="true">${choiceStatus()}</p>` : ""}
   ${key === "evidence" ? materialCitationControls(content(key).material) : ""}
   <div class="actions">
-    ${response.mode === "choice" ? "" : `<button class="cta" data-action="submit" ${canSubmit() ? "" : "disabled"}>確認回答 →</button>`}
+    <button class="cta" data-action="submit" ${canSubmit() ? "" : "disabled"}>確認回答 →</button>
     <button class="back" data-action="skip">${key === "motive" ? "略過 · 標為未練習" : "跳過這題"}</button>
   </div>`;
 }
@@ -1312,16 +1322,16 @@ function interview() {
     ${state.style==="challenge" && cueFor(key,language) ? '<p class="challenge-badge">臨場變化 · 留意新增條件</p>' : ""}
     ${state.lang === "mixed" && key === "scenario" ? '<p class="handover" lang="en">Let’s switch to English for the next part.</p>' : ""}
     ${closingReply ? `<p class="handover" lang="${closing.language}">${escapeHTML(closingReply)}</p>` : ""}
-    <h1 lang="${language}">${escapeHTML(currentPrompt(key))}</h1>
+    <h1 lang="${language}">${promptLines(currentPrompt(key))}</h1>
     ${parentOf(key) && previousAnswer?.mode === "choice"
       ? `<details><summary>重看上一題揀嘅思路</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${details.personalized && previousAnswer?.text
       ? `<details><summary>重看上一題答案</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${key === "motive" && !["quiet","timed"].includes(state.style) ? motivationTools(english) : ""}
     ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML([adaptTimePrompt(details.meaning,key,state),cueFor(key,"zh-HK")].filter(Boolean).join(" "))}</p></details>` : ""}
-    <details class="question-tools"><summary>需要幫忙？查看答題工具</summary>
-      <div class="tools"><button data-action="think">請老師稍等</button>
-      <button data-action="clarify">請老師澄清題意</button>
+    <details class="question-tools"><summary>需要幫忙？</summary>
+      <div class="tools"><button data-action="think">讓我想一想</button>
+      <button data-action="clarify">解釋題目</button>
       <button data-action="reference">看資料卡</button>
       ${state.style==="timed" || (key==="motive" && state.style!=="quiet") ? "" : '<button class="timer" data-action="timer">開始 60 秒計時</button>'}
       </div>
@@ -1371,7 +1381,7 @@ function latestMotive(entries) {
 }
 function feedbackCards(target, good, next, heading) {
   return `<div class="report-cards">
-    <section class="panel"><h2>${escapeHTML(heading)}</h2><p>${escapeHTML(good)}</p></section>
+    <section class="panel"><h2>${heading==="今局作答紀錄" && state.answers.size ? "你已做到" : escapeHTML(heading)}</h2><p>${escapeHTML(good)}</p></section>
     <section class="panel"><h2>下一步練習${gradeAim(state.grade)?" · "+gradeAim(state.grade).name:""}</h2><p>${escapeHTML(next)}</p></section>
   </div>
   <details class="report-card reference-answer">
@@ -1526,8 +1536,8 @@ function showReport() {
     <span class="tag">${sample ? "示例報告" : `已回答 ${count} / ${route().length}`}</span>
   </header>
   ${sceneStage("exit",{className:"campus-strip campus-report"})}
-  ${!sample ? `<p class="hint" id="skipped-topics">略過 ${skipped.length} 題${skipped.length ? " · " + escapeHTML(skipped.join("、")) : ""}${state.answers.get("motive")?.mode === "skip" ? "。相關動機追問未抽出，不計入題數。" : ""}</p>` : ""}
   <div id="report-feedback">${feedbackCards(target,sample ? "示例報告可預覽點樣檢查答題重點。" : good,next,heading)}</div>
+  ${!sample ? `<p class="hint" id="skipped-topics">略過 ${skipped.length} 題${skipped.length ? " · " + escapeHTML(skipped.join("、")) : ""}${state.answers.get("motive")?.mode === "skip" ? "。相關動機追問未抽出，不計入題數。" : ""}</p>` : ""}
   ${sample ? "" : retryPicker(target)}
   ${sample ? "" : comparisonPanels()}
   <p class="hint">按首輪作答、略過題目及材料標記整理。錄音只供回聽，音量及停頓在本機估算，不作轉寫或評分。參考答法是虛構例子。</p>
@@ -1837,6 +1847,8 @@ document.addEventListener("click", event => {
   const data = target.dataset;
   if (data.skipTransition !== undefined) return sceneView.skip();
   if (screenMotion) return;
+  // A double click can land on a restored draft when motion is disabled.
+  if (state.page===5 && event.detail>1 && ["submit","skip","confirm-exit"].includes(data.action)) return;
   if (data.progressReport!==undefined&&state.page===6)return onProgressReport(target,state,reportEntries(false),planning.progress);
   if (data.planner || data.bookmark!==undefined || data.planBack!==undefined || data.prevTool!==undefined || data.audience || data.entryAction || data.savedAlert!==undefined) return planning.action(data);
   if (Object.keys(data).some(key=>key.startsWith("career") || key==="job")) return careerAction(target);
@@ -1936,10 +1948,13 @@ document.addEventListener("click", event => {
     return;
   }
   if (data.answer !== undefined) {
-    const previousChoice = response.choice;
+    // Keep the active button in place for keyboard users and defer all branching to submit.
     response.choice = Number(data.answer);
-    submit();
-    if (dialog.open && response) response.choice = previousChoice;
+    const panel = target.closest("#response-panel");
+    for (const option of panel.querySelectorAll("[data-answer]"))
+      option.setAttribute("aria-pressed",String(option===target));
+    panel.querySelector(".choice-status").textContent = choiceStatus();
+    panel.querySelector('[data-action="submit"]').disabled = !canSubmit();
     return;
   }
   switch(data.action) {
@@ -2094,7 +2109,7 @@ document.addEventListener("click", event => {
       haltTimer();
       const key = question();
       const language = questionLanguage(key);
-      return openDialog("請老師澄清題意",`
+      return openDialog("解釋題目",`
         <p class="eyebrow">${speakerFor(key)}</p>
         <p class="note prep-note" lang="${language}">${escapeHTML(questionClarification(key,content(key),language))}</p>
         <p class="hint prep-note">原題</p>

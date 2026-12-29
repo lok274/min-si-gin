@@ -18,7 +18,8 @@ test("unfinished text, citations and recordings are drafts, changed material inv
   assert.ok(!sameSubmission(before,{...before,materialCitation:"B"}));
   assert.ok(!sameSubmission(before,{...before,text:"No"}));
   assert.ok(!hasDraft({typed:" "}));
-  for(const draft of [{typed:"test"},{clip:new Blob(["test"])},{materialCitation:"B"}]) assert.ok(hasDraft(draft));
+  assert.ok(!hasDraft({choice:null}));
+  for(const draft of [{choice:0},{choice:2},{typed:"test"},{clip:new Blob(["test"])},{materialCitation:"B"}]) assert.ok(hasDraft(draft));
 });
 
 function makeMic(getUserMedia,MediaRecorder=class {}) {

@@ -20,7 +20,7 @@ export function sameSubmission(before, after) {
 }
 
 export function hasDraft(draft) {
-  return Boolean(draft?.typed?.trim() || draft?.clip || draft?.materialCitation);
+  return Boolean(Number.isInteger(draft?.choice) || draft?.typed?.trim() || draft?.clip || draft?.materialCitation);
 }
 
 export function courseId(course) {

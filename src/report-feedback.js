@@ -47,17 +47,17 @@ export function reportHighlights(entries,label,grade) {
   let good;
   if (cited) {
     const {id,detail} = cited.citedMaterial;
-    good = `即場材料題嘅文字提到資料 ${id} 嘅「${detail}」。對照原文，睇吓呢點點樣支持你嘅判斷。`;
+    good = `即場材料題嘅文字提到資料 ${id} 嘅「${detail}」。`;
   } else if (observation) {
     good = observation.followUp.sourceKey
-      ? `老師按你喺「${label(observation.followUp.sourceKey)}」嘅回答追問。重看問題，檢查有冇補充觀察、原因或下一步。`
-      : `老師按你喺「${label(observation.key)}」提到嘅細節追問。重看問題，檢查有冇補充觀察、原因或下一步。`;
+      ? `老師按你喺「${label(observation.followUp.sourceKey)}」嘅回答追問。`
+      : `老師按你喺「${label(observation.key)}」提到嘅細節追問。`;
   } else if (attempted) {
-    good = `你用${attempted.mode === "mic" ? "錄音" : "打字"}作答「${label(attempted.key)}」。今局有 ${answered.filter(entry => entry.mode === "type" || entry.mode === "mic").length} 題可供你重讀或回聽。`;
+    good = `你用${attempted.mode === "mic" ? "錄音" : "打字"}作答「${label(attempted.key)}」。`;
   } else if (chosen.length) {
     good = `你喺「${label(chosen[0].key)}」揀咗「${chosen[0].text}」作答題方向。`;
   } else {
-    good = answered.length ? "今局已提交回答，未見具體做法或例子。可以先用一句話講出你嘅想法。" : "今局未有提交回答，暫時未有內容可以回顧。";
+    good = answered.length ? "你已經試過回答，可以再慢慢整理想法。" : "今局未有提交回答，暫時未有內容可以回顧。";
   }
 
   // Choose one specific next step, never infer ability from word count or audio.

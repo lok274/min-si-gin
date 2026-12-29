@@ -154,6 +154,7 @@ def exercise(pw, address, width, code):
             expect(loc('dialog h3')).to_contain_text('軟件工程')
             act('close')
             loc('[data-answer="0"]').click()
+            act('submit')
             settle()
             draft = '第一份答案仍未提交'
             loc('#typed').fill(draft)
@@ -169,6 +170,7 @@ def exercise(pw, address, width, code):
             page.set_viewport_size({"width":390,"height":844})
             act('previous')
             loc('[data-answer="0"]').click()
+            act('submit')
             settle()
             expect(loc('#typed')).to_have_value(draft)
             act('submit')
@@ -199,6 +201,7 @@ def exercise(pw, address, width, code):
             assert 0 < duration < 1.8, duration
             act('previous')
             loc('[data-answer="0"]').click()
+            act('submit')
             settle()
             expect(clip).to_have_count(1)
             act('submit')
@@ -231,6 +234,7 @@ def exercise(pw, address, width, code):
                 type_answer('我同意考生 A 的建議，先用小組試行。')
             elif steps == 14 and loc('[data-answer]').count():
                 loc('[data-answer]').first.click()
+                act('submit')
             else:
                 type_answer('上一次我記錄了三位同學的意見，再與組員討論。')
             settle()

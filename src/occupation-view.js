@@ -85,13 +85,15 @@ function details(d,row,courses,saved,route,grade) {
         ${role.gated?'<span class="plan-tag">另需核對資格</span>':""}</div>
       <h3>${esc(role.title)} <small lang="en">${esc(english)}</small></h3>
       <p><strong>日常工作例子</strong> ${esc(role.task)}</p>
-      <p><strong>工作環境</strong> ${esc(field.setting)}</p>
-      <p><strong>適合的特質</strong> ${esc(field.traits)}</p>
-      ${grade<=4?`<details><summary>工時及工作安排</summary>${workingHours(role.title,field.name)}</details>`:workingHours(role.title,field.name)}
+      ${grade<=4?steps:""}
+      <details ${grade<=4?"":"open"}><summary>工作環境、特質和工時</summary>
+        <p><strong>工作環境</strong> ${esc(field.setting)}</p>
+        <p><strong>適合的特質</strong> ${esc(field.traits)}</p>
+        ${workingHours(role.title,field.name)}
+      </details>
       <div class="plan-row">
-        ${grade<=4?steps:""}
         <button type="button" class="${grade<=4?"path-text":"cta small"}" data-occ-goal>設為生涯目標</button>
-        <button type="button" class="outline small" data-occ-match>用這個職業配對課程</button>
+        <button type="button" class="outline small" data-occ-match>配對相關課程</button>
         ${grade<=4?"":steps}
       </div>
     </section>

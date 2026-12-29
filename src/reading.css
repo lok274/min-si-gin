@@ -110,3 +110,60 @@ body :is(button,summary,select,input,textarea,a[href]) {scroll-margin-block:10px
 .admission-dialog [data-occ-detail] .plan-card>p>strong:first-child {display:block}
 .admission-dialog [data-occ-detail] .plan-card>p+p {margin-top:12px}
 #screen .entry-actions button:focus-visible,.planner-head summary:focus-visible {outline:3px solid #155297;outline-offset:-4px}
+
+/* Keep touch targets and text legible without covering the next action. */
+#screen :is(.cta,.prompt-read,.timer,.choice,.response button,.entry-actions button),
+.admission-dialog :is(.cta,.jr-actions button,.planner-head button,.planner-head summary) {
+  min-height:48px;max-width:100%;white-space:normal;line-height:1.55
+}
+#screen .timer {font-size:1rem;animation:none;transition:none}
+#screen .prompt h1 span {display:block}
+#screen .prompt h1 span+span {margin-top:.55em}
+#screen .prompt .speaker {font-size:.93rem;letter-spacing:normal}
+#screen .prompt .tools {gap:10px}
+#screen .prompt .tools button {min-height:48px;padding:7px 10px;border:1px solid #bdd0bb;border-radius:9px;text-decoration:none}
+body[data-page="5"] .viewport-scene::after {background:rgba(240,245,236,.42)}
+#screen .response .choice {
+  width:100%;border:2px solid #a2b4a8;align-items:center;padding:11px;gap:10px;color:var(--strong);font-weight:650
+}
+#screen .choice .letter {flex:none;font-size:1em;width:1.9em;height:1.9em}
+#screen .choice[aria-pressed=true] {border-color:var(--teal);background:#e1efd8}
+/* Reserve the same space before and after selection to prevent moving the next answer. */
+#screen .choice::after {content:"✓";visibility:hidden;flex:none;margin-left:auto;color:var(--teal);font-weight:800}
+#screen .choice[aria-pressed=true]::after {visibility:visible}
+#screen .choice-status {color:var(--strong);font-weight:650;margin:12px 0 0}
+#screen .response .actions {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#screen .response .actions .back {justify-self:center;text-decoration:underline;text-underline-offset:4px}
+#screen .response .cta:disabled {background:#e1e6e0;color:#47544d;opacity:1}
+#screen .response .row-buttons {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#screen .response .segment {padding-inline:4px}
+#screen .report-cards section+section {background:#edf5e7;border-inline-start:5px solid var(--teal)}
+:is(#screen,dialog) .interview-email .email-details time {display:block}
+:is(#screen,dialog) .interview-email .email-details dt:nth-of-type(2),
+:is(#screen,dialog) .interview-email .email-details dt:nth-of-type(2)+dd {background:#e8f1dc;padding:8px;border-radius:8px}
+:is(#screen,dialog) .interview-email .list li span {display:block;font-weight:700}
+.admission-dialog .planner :is(.jr-card,.plan-card) summary {min-height:48px;padding-block:10px}
+.admission-dialog .jr-try :is(b,span),.admission-dialog .jr-card p>b {display:block}
+.admission-dialog .jr-try span+span {margin-top:.4em}
+.admission-dialog .jr-basket:not([hidden]) {display:grid;grid-template-columns:1fr;background:var(--light)}
+.admission-dialog .jr-basket div {font-size:1rem}
+.admission-dialog .jr-basket div+div {border-top:1px solid #acbeac;padding-top:8px}
+.admission-dialog [data-j-combination] h4 {padding:9px 12px;background:#dcefd9;border-radius:8px}
+.admission-dialog [data-j-combination="1"] h4 {background:#e6ebf8}
+.admission-dialog .planner .jr-warning p {font-size:1rem;line-height:1.7}
+.admission-dialog .planner [data-occ-steps] {margin-block:14px 4px}
+.admission-dialog .planner [data-occ-detail] .plan-row {gap:12px}
+.admission-dialog .planner .dse-first {margin:12px 0;background:#eef3e9;padding:12px;border-radius:9px}
+.admission-dialog .planner .dse-first strong {display:block}
+.admission-dialog .planner .dse-first.dse-gaps {background:#fff1e2;color:#753419;font-weight:500}
+.admission-dialog .planner [data-dse-result] summary {font-weight:650}
+.admission-dialog .planner [data-dse-result] .plan-row {gap:10px}
+@media(max-width:380px) {
+  #screen .response .answers .choice {padding:8px;gap:6px}
+  #screen .response .choice .letter {width:1.5em;height:1.5em}
+  #screen .response .row-buttons {gap:4px}
+}
+dialog .dialog-head [data-action=close],#screen .previous-question,
+.admission-dialog .planner [data-dse-open],.admission-dialog .planner .jr-steps button {min-height:48px}
+#screen .response .actions [data-action=skip] {margin-top:4px}
+.admission-dialog .planner [data-dse-result] [data-dse-open]:first-child {font-weight:750;color:var(--strong)}

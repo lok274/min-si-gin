@@ -48,7 +48,7 @@ export function schoolWarnings(plan,school=null){
     slots.get(block).push(name(id));
   }
   for(const [block,items] of slots)if(items.length>1)
-    result.push(items.join("、")+"同在"+blockNames[block]+"。如果每欄只可揀一科，請查另一個時段或改選。");
+    result.push(items.join("、")+"同在"+blockNames[block]+"。每欄只可揀一科的話，請改欄或換科。");
   if(school&&(plan.ids.length<school.min||plan.ids.length>school.max))result.push("校本選修數目須為 "+(school.min===school.max?school.min:school.min+" 至 "+school.max)+" 科。");
   if(!school&&plan.ids.length<2)result.push("還可以探索其他選修科，實際選科數目按學校安排。");
   if(ids.some(id=>!plan.blocks[id]))result.push("仍有科目未核對選科欄，請參考學校的選科表。");

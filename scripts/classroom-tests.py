@@ -126,7 +126,8 @@ def run(pw, site):
                 expect(loc(".lesson-welcome")).to_contain_text("30 秒")
                 action(student, "join-lesson")
                 fit(student)
-                assert loc(".prompt h1").inner_text() == expected
+                expect(loc(".prompt h1")).to_be_visible()
+                assert loc(".prompt h1").text_content() == expected
                 assert loc(locator).all_text_contents() == context
                 expect(loc(".timer")).to_contain_text("暫停")
                 assert loc("[data-action=group-toggle]").count()==0
@@ -151,7 +152,8 @@ def run(pw, site):
                 expect(loc('[data-observe="0"]')).to_have_value("原先例子 <b>文字</b>")
                 loc(".short-retry button").click()
                 expect(loc(".scene-header")).to_contain_text("1 / 1")
-                assert loc(".prompt h1").inner_text() == expected
+                expect(loc(".prompt h1")).to_be_visible()
+                assert loc(".prompt h1").text_content() == expected
                 text(student,"重答時先說理由。")
                 expect(loc(".comparison[open]")).to_contain_text("重答時先說理由")
                 expect(loc('[data-observe="1"]')).to_have_value("每次先解釋數據。")
@@ -190,6 +192,7 @@ def run(pw, site):
                 t("#typed").fill("PRIVATE 未提交內容")
                 t("[data-mode=choice]").click()
                 t("[data-answer]").first.click()
+                action(teacher,"submit")
                 expect(t("dialog")).to_contain_text("另一種回答")
                 action(teacher,"close")
                 t("[data-mode=type]").click()
@@ -231,7 +234,8 @@ def run(pw, site):
             expected = choice.evaluate("""b => b.previousElementSibling.querySelector(
               b.innerText.includes('英文') ? 'p[lang=en]' : 'p').textContent""")
             choice.click()
-            assert t(".prompt h1").inner_text() == expected
+            expect(t(".prompt h1")).to_be_visible()
+            assert t(".prompt h1").text_content() == expected
             if topic=="collaboration":
                 expect(t(".candidate-turns li")).to_have_count(2)
             if topic=="evidence":

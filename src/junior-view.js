@@ -77,7 +77,7 @@ function intro(s){
       <p>把首選和後備組合拿給老師看，問清校內分配方法。比較頁有四條問題可逐項勾選。</p></details>`;
 }
 function pick(s){
-  const tip=["","先試一個活動。你喜歡哪一步？","試兩個活動。你較喜歡哪個？","先揀首選，最多三科。再按「比較組合」查撞堂。"][s.grade];
+  const tip=["","先試一個活動。你喜歡哪一步？","試兩個活動。你較喜歡哪個？","先揀首選，再揀後備。按「比較組合」檢查撞堂。"][s.grade];
   return `<p class="jr-task"><b>${grades[s.grade][0]}</b>　${tip}</p>
     <label class="plan-field">搜尋科目或活動<input id="jr-query" type="search" placeholder="例如 畫畫、做實驗、電腦科" maxlength="60" value="${esc(s.search)}"></label>
     <details class="jr-more" ${s.area||s.group?"open":""}>
@@ -106,12 +106,15 @@ function card(s,id,group){
   const label=id==="apl"?"乙類":id==="lang"?"丙類":"甲類";
   const actions=`<div class="jr-actions${s.grade===1?" jr-optional":""}">${planNames.map((name,i)=>`<button class="outline small" data-j-add="${id}" data-j-plan="${i}"
        aria-label="${subjectNames[id]} · ${name}" aria-pressed="${s.plans[i].ids.includes(id)}">${name}</button>`).join("")}</div>`;
+  const activity=s.grade===1
+    ? o.tryIt.split(/(?<=，)(?=再|然後|請|比較|試|記下|寫下|想想)/u).map(part=>`<span>${esc(part)}</span>`).join("")
+    : esc(o.tryIt);
   const directions=o.areas?`<p><b>可探索的方向</b>　${o.areas.map(esc).join("、")}</p>`:"";
   return `<article class="plan-card jr-card" data-j-subject="${id}">
     <h4>${subjectNames[id]}</h4>
     ${s.school?`<span class="jr-chip">校本表 · ${schoolLabels(s.school,id)}</span>`:""}
-    ${s.grade===3?`${actions}<p>${esc(o.learn)}</p>`:`<p class="jr-try"><b>試一試</b>　${esc(o.tryIt)}</p>`}
-    ${s.grade===2?`<p>${esc(o.interest)}</p>${directions}`:""}
+    ${s.grade===3?`${actions}<p>${esc(o.learn)}</p>`:`<p class="jr-try"><b>試一試</b>${activity}</p>`}
+    ${s.grade===2?`<p><b>想一想</b>　${esc(o.interest)}</p>${directions}`:""}
     <details><summary>${s.grade<3?"我適合讀這科嗎？":"看看科目活動和升學方向"}</summary>
       <small>${label} · ${group}</small>
       ${s.grade!==3?`<p>${esc(o.learn)}</p>`:`<p class="jr-try">${esc(o.tryIt)}</p>`}
@@ -142,7 +145,7 @@ function planCard(plan,i,school){
   const ids=[...plan.ids,...(plan.ext?[plan.ext]:[])];
   return `<article class="plan-card" data-j-combination="${i}">
     <h4>${planNames[i]}組合 · ${plan.ids.length} 科${plan.ext?" ＋ "+plan.ext:""}</h4>
-    ${warning.length?`<div role="status" class="jr-warning"><strong>先處理以下選科問題</strong>${warning.map(w=>`<p>${w}</p>`).join("")}</div>`:""}
+    ${warning.length?`<div role="status" class="jr-warning"><strong>先檢查${planNames[i]}</strong>${warning.map(w=>`<p>${esc(w)}</p>`).join("")}</div>`:""}
     <div>${plan.ids.map(id=>`<button class="jr-item" data-j-remove="${id}" aria-label="從${planNames[i]}移除${subjectNames[id]}">${subjectNames[id]} ×</button>`).join("")||
        '<p class="hint">按上方「探索科目」加入選修科。</p>'}</div>
     <label class="plan-field">數學延伸部分<select data-j-ext="${i}">${choices({"":"暫不選讀",...extensionNames},plan.ext)}</select></label>
@@ -157,7 +160,7 @@ function compare(s){
   const diff=comparePlans(s.plans);
   const empty=s.plans.every(p=>!p.ids.length&&!p.ext);
   return `<h3>比較首選和後備</h3>
-    <p>這是選科練習，沒有向學校提交志願。${s.school?"已按校本表排欄，如要試其他時段，可手動改選。":"可按學校選科表逐科填欄，例如把 X1 當作第 1 欄。也可以先設定校本表，自動編排兩個組合。"}</p>
+    <p>這是練習，不會向學校提交志願。<br>${s.school?"已按校本表排欄，如要試其他時段，可手動改選。":"對照學校選科表逐科填欄。X1 即第 1 欄。也可用校本表自動排欄。"}</p>
     <div class="plan-row">
       <button class="path-text" data-j-jump>按目標課程試排 →</button></div>
     ${empty?'<button class="outline small" data-j-example>試用例子 · 生物配化學或經濟</button>':""}

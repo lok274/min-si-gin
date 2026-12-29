@@ -83,9 +83,23 @@ export function renderDse(root,ctx) {
       <p>只按已填科目及此課程計分方法估算。歷屆平均分並非最低要求或取錄線，不同課程計分不可直接比較。</p></div>`;
   }
   const open=(row,caption)=>`<button type="button" class="back small" data-dse-open="${row.index}">${esc(caption)}</button>`;
+  // Present one existing finding first. Only compare ordinary numeric levels.
+  function priorityNote({problems,missing},review) {
+    const first = problems[0] || missing[0] || review[0];
+    if(!first)return "";
+    const core = /^(中文|英文|數學必修) ≥ ([1-5])（預計([1-5])）$/.exec(first);
+    const title = problems.length ? "先看這項要求" : missing.length ? "先補充資料" : "先核對這一項";
+    if(core){
+      const [,subject,required,predicted] = core;
+      return `<p class="dse-first dse-gaps"><strong>先留意${subject}</strong>
+        預計第 ${predicted} 級，要求至少第 ${required} 級。<br>相差 ${Number(required)-Number(predicted)} 級。</p>`;
+    }
+    return `<p class="dse-first${problems.length?" dse-gaps":""}"><strong>${title}</strong>${esc(first)}</p>`;
+  }
   function card(result) {
     const {row,status,problems,pending,conditions,score,missing}=result;
     const review=pending.filter(note=>!missing.includes(note));
+    const remaining=problems.length+pending.length-1;
     const links=[...row.sources.filter(([,url],i)=>i===0||/jupas.edu.hk\/tc\/programme|entry-requirements|admission-score-for/.test(url)),
       ...(row.review?.sources??[]),...(score?.sources??[])];
     const refs=[...new Map(links.map(([title,url])=>[url,title])).entries()];
@@ -93,22 +107,24 @@ export function renderDse(root,ctx) {
     return `<article class="plan-card" data-dse-result="${status}" data-dse-index="${row.index}">
       <div class="plan-row"><span class="plan-tag">${labels[status]}</span><small>${esc(row.year||"學年待核實")} · ${esc(row.level)}</small></div>
       <h4>${esc([row.code,row.title].filter(Boolean).join(" · "))}</h4>
-      ${problems.length?`<p class="dse-gaps">${esc(problems.join("　"))}</p>`:""}
-      ${missing.length?`<p>成績資料未齊 · ${esc(missing.join("　"))}</p>`:""}
-      ${review.length?`<p>須另行核實 · ${esc(review.join("　"))}</p>`:""}
       <p>${esc(row.institution)} · ${esc(row.route)}</p>
-      ${conditions.length?`<p class="plan-note">${esc(conditions.join(" · "))}</p>`:""}
-      ${comparison(score)}
+      ${priorityNote(result,review)}
+      ${s.history?comparison(score):""}
       <div class="plan-row">
         ${open(row,"課程詳情")}
         <button type="button" class="outline small" data-dse-save="${row.index}">${ctx.isSaved(row.index)?"查看清單":"加入清單"}</button>
         <button type="button" class="back small" data-dse-path="${row.index}">升學路線</button>
       </div>
-      ${related.length?`<details><summary>同學科範疇內符合已核對科目要求的其他選擇</summary>${related.map(({row:r})=>open(r,[r.institution,r.code,r.title].filter(Boolean).join(" · "))).join("")}</details>`:""}
-      <details><summary>核對條件及來源</summary>
+      <details class="dse-details"><summary>查看完整要求及來源${remaining>0?`（另有 ${remaining} 項要留意）`:""}</summary>
+        ${problems.length?`<p class="dse-gaps">未達要求 · ${esc(problems.join("　"))}</p>`:""}
+        ${missing.length?`<p>成績資料未齊 · ${esc(missing.join("　"))}</p>`:""}
+        ${review.length?`<p>須另行核實 · ${esc(review.join("　"))}</p>`:""}
+        ${conditions.length?`<p class="plan-note">${esc(conditions.join(" · "))}</p>`:""}
+        ${s.history?"":comparison(score)}
         <p>${esc(row.review?.note??"請覆核其他資格、甄選、語言及面試要求。")}</p>
         <p class="hint">${row.review?.reviewed?"收生資料核對日 "+esc(row.review.reviewed)+"（本站核對，不是院校公布日期）":"本條目未另列收生核對日期，請查閱官方來源。"}</p>
         ${refs.map(([url,title])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>`).join("")}</details>
+      ${related.length?`<details><summary>看看其他相關課程</summary><p>同一學科範疇，符合已核對的科目要求。</p>${related.map(({row:r})=>open(r,[r.institution,r.code,r.title].filter(Boolean).join(" · "))).join("")}</details>`:""}
     </article>`;
   }
   function display() {
@@ -155,7 +171,7 @@ export function renderDse(root,ctx) {
     s.checked=true;
     const count=key=>all.filter(r=>r.status===key).length;
     results.innerHTML=`<h3 id="dse-heading" tabindex="-1">科目要求初步配對</h3>
-      <p class="plan-note">比較 ${all.length} 個跨學年選項。「符合」只表示達到已核對的科目要求，不保證取錄。「待核實」代表要再查證。請另查歷屆平均分和面試要求。</p>
+      <p class="plan-note">共 ${all.length} 個跨學年選項。<br>「符合」只計已核對的科目要求，不保證取錄。<br>「待核實」要再查證。請另查歷屆平均分和面試要求。</p>
       <div class="plan-grid">
         ${field("status","配對狀態",s.status,[["all","全部 "+all.length],["pass","符合 "+count("pass")],["fail","未達 "+count("fail")],["review","待核實 "+count("review")]],"")}
         ${field("level","課程程度",s.level,["學士","副學士","高級文憑"].map(x=>[x,x]),"所有程度")}
