@@ -158,3 +158,31 @@ export function interviewCue(state,row,key,lang){
   }
   return styleCue(state.style,key,lang);
 }
+
+// Simple hypothetical tasks for an automatic interview. These are classroom
+// examples, never statements about an institution or a student's background.
+const practiceTasks = {
+  "照顧與溝通":["向長者解釋活動安排","explain an activity to an older person"],
+  "聆聽與反思":["聆聽同學的煩惱","listen to a classmate who is worried"],
+  "學習差異":["教同學一道難題","help a classmate with a difficult question"],
+  "數據與偏差":["分析班內的問卷結果","analyse a class survey"],
+  "權限與私隱":["保護報名表上的個人資料","protect personal details on a sign-up form"],
+  "測試與除錯":["幫學校測試一個報名系統","test a school registration system"],
+  "查證與受眾":["核實一則校園消息","verify a story for the school newspaper"],
+  "演繹與排練":["準備一次校內演出","prepare for a school performance"],
+  "調度與風險":["安排活動物資送到學校","arrange a delivery of supplies for a school event"],
+  "參與與安全":["帶領同學安全熱身","lead a safe warm-up for your class"],
+  "立場與依據":["了解同學對校規的意見","find out what students think about a school rule"],
+  "語境與詮釋":["向交流生解釋一句本地俗語","explain a local saying to an exchange student"],
+  "觀察與驗證":["比較兩株植物的生長情況","compare the growth of two plants"],
+  "跨學科思考":["研究校園的廚餘問題","study food waste at school"],
+  "團隊與分工":["為班會活動分配工作","assign roles for a class event"],
+  "設計取捨":["設計一張活動海報","design a poster for a school event"],
+  "安全與可行性":["檢查模型橋是否穩固","check the stability of a model bridge"],
+  "成本與風險":["估算班會活動的開支","estimate the cost of a class event"],
+  "服務應變":["接待提早到場的訪客","welcome visitors who arrive early"]
+};
+
+export function starterTask(row) {
+  return practiceTasks[courseFocus(row)?.[1]];
+}

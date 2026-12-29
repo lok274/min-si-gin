@@ -54,7 +54,12 @@ for(const {code} of catalogueRows)if(code)codeKeys.set(compactCode(code),code.to
 // Only join split identifiers that exist in the catalogue. Keep JS years
 // inside course codes separate from intake-year filters.
 function normalizeCodes(text){
-  return text.replace(/\b(?:[a-z]{2,5}[ -]+\d{1,6}[a-z]?|\d[a-z]\d{3}[ -]*[a-z]{2,3})\b/gi,
+  // Keep punctuation in course titles and codes. Only split a recognised
+  // provider from the following term (including full-width input after NFKC).
+  return text.replace(/(?<=[a-z\d])[‐‑‒–—−](?=[a-z\d])/giu,"-")
+    .replace(/(^|\s)([\p{L}]+)\s*(?:[:‐‑‒–—−-]\s*|\(([^()]+)\))/gu,(part,space,name,inner)=>
+      schools.has(name.toLowerCase()) ? space+name+" "+(inner?inner+" ":"") : part)
+    .replace(/\b(?:[a-z]{2,5}[ -]*\d{1,6}(?:[ -]?[a-z])?|\d[a-z]\d{3}[ -]*[a-z]{2,3})\b/gi,
     part=>codeKeys.get(compactCode(part))??part);
 }
 export function exactFirst(query){
@@ -136,7 +141,7 @@ function parseTerms(text) {
 
 export function parseCatalogueQuery(value) {
   const years = new Set();
-  const normalized = normalizeCodes(value.normalize("NFKC").replace(/([a-z])[‐‑–—−](?=\d{1,6})/gi,"$1-"))
+  const normalized = normalizeCodes(value.normalize("NFKC"))
     .replace(/收生異動|已停收|不收新生|停收|已合併|已更名/g, term => {
       years.add("changes");
       return term === "收生異動" ? " " : " " + (term === "已停收" || term === "停收" ? "不收新生" : term) + " ";

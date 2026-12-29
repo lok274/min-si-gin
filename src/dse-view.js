@@ -155,7 +155,8 @@ export function renderDse(root,ctx) {
   form.onsubmit=event=>{
     event.preventDefault();
     remember();
-    Object.assign(s,{status:"all",level:"",query:preset,history:false,limit:8});
+    // A grade edit changes the matches, not the student’s search criteria.
+    s.limit=8;
     results.replaceChildren();
     calculate(true);
   };

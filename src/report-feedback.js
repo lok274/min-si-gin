@@ -10,6 +10,10 @@ export function isUncertain(entry) {
     // Naming a record or marking it with the button is not a reason.
     text = text.replace(/^(?:(?:我)?(?:揀|選擇|選|用)|(?:i )?(?:choose|pick|use))?\s*(?:資料|記錄|record)?\s*[ab](?![a-z])[,.:。\s]*/u,"");
   }
+  // A lack of experience alone is valid. Strip this introduction only when
+  // there is a second clause, then test the entire remaining answer.
+  text = text.replace(/^(?:我)?(?:暫時|還|仲)?(?:從未|未曾|未|冇|沒(?:有)?|没(?:有)?)(?:試過|试过|做過|做过|(?:相關|相关|呢方面|這方面|親身)?(?:經驗|经验))[,。\s]*(?:所以|亦|也)?(?=我|唔|不|諗|想|都|仲|還|真)/u,"")
+    .replace(/^i(?:['’]ve| have)? (?:no (?:relevant )?experience|(?:never|haven['’]t|have not) (?:tried|done)(?: (?:it|this))?(?: before)?)[,.\s]+(?:(?:so|and) )?(?=i\b|not sure|no idea)/u,"");
   // Whole answers only. A hesitant opening followed by a proposal is still an attempt.
   if (/^(?:我)?(?:真係|真的|真是|實在|实在|而家|暫時|暂时|依家|都|還是|還|真|完全|有啲|有點|有点|仲)*(?:唔知|唔知道|唔識|不知道|不懂|不會|不会|不清楚|諗唔到|想不到|沒有想法|冇諗法)(?:應該|应该|該|该|要)?(?:點樣|點|如何|怎樣|怎样|怎麼|怎么)?(?:回答|作答|答|做|講|說|说)?(?:呢條問題|這個問題|这个问题|這道題|这道题|呢題|這題|这题|呢個問題|呢一題)?(?:呀|啊|喎|啦)?$/u.test(text)
       || /^(?:i(?:['’]m| am)? )?(?:really |honestly |just |still )*(?:don['’]?t know|do not know|can['’]?t answer|cannot answer|not sure|have no idea)(?: how to (?:answer|respond to)| what to (?:say|do))?(?: this| that| the)?(?: question| one)?$/u.test(text)) return true;
@@ -52,7 +56,7 @@ export function reportHighlights(entries,label) {
   const missingSource = written.find(entry => entry.key === "evidence" && !entry.citedMaterial?.detail);
   const target = unsure ?? skipped ?? missingSource ?? chosen[0] ?? spoken[0] ?? written[0] ?? ranked[0];
   const name = `「${label(target.key)}」`;
-  const hint = target.improvement || target.next || "";
+  const hint = target.followUp?.answer?.next || target.improvement || target.next || "";
   let next = name + "可以再練一次。" + hint;
   if (target === unsure) next = name + "可以先請老師澄清，再試用一句自己嘅說話回答。" + hint;
   else if (target === skipped) next = name + "今局略過咗。下次先試答呢題。" + hint;
@@ -62,6 +66,25 @@ export function reportHighlights(entries,label) {
   else if (target.mode === "choice") next = name + "只揀咗方向。試用自己嘅例子，打字或錄音答一次。" + hint;
   else if (target.mode === "mic") next = "回聽" + name + "嘅錄音，自評有冇做到以下重點。" + hint;
   return {target,heading,good,next};
+}
+
+// Compare submitted answers, never infer a score or a transcript.
+export function retryHint(before,after,changed) {
+  if (!before || !after || before.key!==after.key) return "";
+  if (after.mode==="mic") return before.mode==="mic" && !changed
+    ? "依次回聽兩段錄音，留意哪一次較早講出重點。"
+    : "回聽今次錄音，檢查第一句有沒有直接回應題目。";
+  if (after.mode==="skip") return "今次略過了這一題。下次可先用一句話回答。";
+  if (after.mode==="choice") return "今次選了答題方向。試補充一個自己的例子。";
+  if (after.mode!=="type") return "";
+  const step=after.followUp?.answer?.next || after.improvement || after.next || "";
+  if (isUncertain(after)) return "仍未想到答法，可以先請老師澄清。"+step;
+  if (changed) return "情境已改變，檢查今次的做法能否回應新條件。"+step;
+  if (before.mode==="skip" || isUncertain(before)) return "今次已嘗試作答。"+step;
+  if (before.mode==="mic") return "回聽第一次錄音，再對照今次文字。"+step;
+  if (before.mode==="choice") return "對照第一次選的方向和今次寫下的答案。"+step;
+  if (before.text===after.text) return "兩次文字相同。試換一個角度回答。"+step;
+  return "對照兩次答案，找出一處改動。"+step;
 }
 
 export function motivationSummary([example,link],entry) {

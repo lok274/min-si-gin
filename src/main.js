@@ -19,7 +19,7 @@ import { beginRetry, endRetry, baseTopic, nextRound, canChangeContext, twoChecks
 import {exactFirst,parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears, groupSearch, groupQueryNote } from './catalogue-search.js';
 import { groupPractice } from "./group-practice.js";
 import { createInterviewSession } from "./interview-session.js";
-import { reportHighlights, motivationSummary } from './report-feedback.js';
+import { reportHighlights, motivationSummary, retryHint } from './report-feedback.js';
 import { courseId, clearHistory, recentKey as recentCourseStorageKey, drawPrefix, sameSubmission, hasDraft } from "./history.js";
 import { createMicrophone } from "./microphone.js";
 import { answerLimit, createAnswerTimer, adaptTimePrompt } from "./answer-timer.js";
@@ -97,7 +97,7 @@ function resetTraining() {
   notes=undefined;
   Object.assign(state,{style:"standard",styleChoice:undefined,timeLimit:undefined,retry:null,round:0,short:null});
 }
-const playbackURLs = [];
+const playbackURLs = new Map();
 const answerTimer = createAnswerTimer({onChange:updateTimer, onExpire:expireTimer});
 let queueTimer;
 const waitingCallInterval = 3000;
@@ -1087,8 +1087,9 @@ function canSubmit() {
   return response.mic === "review" && Boolean(response.clip);
 }
 function audioPlayer(clip) {
-  const url = URL.createObjectURL(clip);
-  playbackURLs.push(url);
+  // One object URL per recording, even when repeated in the report and a comparison.
+  if (!playbackURLs.has(clip)) playbackURLs.set(clip,URL.createObjectURL(clip));
+  const url = playbackURLs.get(clip);
   return `<audio controls preload="none" src="${url}" aria-label="回聽語音回答"></audio>`;
 }
 let activeSpeech;
@@ -1119,8 +1120,8 @@ function clearPlayback() {
     audio.removeAttribute("src");
     audio.load();
   }
-  for (const url of playbackURLs) URL.revokeObjectURL(url);
-  playbackURLs.length = 0;
+  for (const url of playbackURLs.values()) URL.revokeObjectURL(url);
+  playbackURLs.clear();
 }
 function micPanel() {
   const error = `<p class="mic-error" role="status">${escapeHTML(response.micError)}</p>`;
@@ -1430,6 +1431,7 @@ function comparisonPanels() {
         probe==="firstTry" ? ["我有講想嘗試的第一步","我有解釋原因"] : twoChecks(key);
       return `<details class="comparison" ${key===viewedComparison?"open":""}>
         <summary id="compare-${key}">${questionLabel(key)} · ${item.changed?"新情境":"原題重答"}</summary>
+        <p class="hint retry-hint">${escapeHTML(retryHint(first[0],item.entries[0],item.changed))}</p>
         <div class="attempts">${comparisonColumn("第一次",first,content(key))}
         ${comparisonColumn(item.changed?"換情境後":"最近重答",item.entries,item.context)}</div>
         <fieldset class="reflection"><legend>回顧今次練習</legend>
@@ -2184,17 +2186,18 @@ function fitAnswer(){
   keyboardFrame=requestAnimationFrame(()=>{
     const input=document.activeElement;
     const view=window.visualViewport;
-    if(input?.id!=="typed"||innerWidth>=900||dialog.open||view?.scale>1)return;
+    if(!input?.matches("#typed,textarea[data-compare-key]")||innerWidth>=900||dialog.open||view?.scale>1)return;
     const top=(view?.offsetTop??0)+8;
     const bottom=top+(view?.height??innerHeight)-16;
     const box=input.getBoundingClientRect();
-    const submit=screen.querySelector('[data-action="submit"]')?.getBoundingClientRect();
+    const submit=(input.id==="typed" ? screen.querySelector('[data-action="submit"]')
+      : input.closest(".comparison")?.querySelector(".retry-buttons"))?.getBoundingClientRect();
     const end=submit && submit.bottom-box.top<=bottom-top ? submit.bottom : box.bottom;
     const delta=box.top<top ? box.top-top : Math.min(box.top-top,Math.max(0,end-bottom));
     if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:"instant"});
   });
 }
-document.addEventListener("focusin",event=>{if(event.target.id==="typed")fitAnswer();});
+document.addEventListener("focusin",event=>{if(event.target.matches("#typed,textarea[data-compare-key]"))fitAnswer();});
 window.visualViewport?.addEventListener("resize",fitAnswer);
 function pauseForBackground() {
   if (state.page===5) haltTimer();

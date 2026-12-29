@@ -131,6 +131,11 @@ const probes = {
 
 export function followModel({key,details,code,id,language,topic,previous}) {
   const lang = language === "en" ? "en" : "zh";
+  if (details.starter) {
+    const [action,enAction]=details.starter;
+    return lang==="en" ? `Before I ${enAction}, I'd ask who needs help and what they want to achieve. That would help me choose a first step.`
+      : `如果要${action}，我會先問清楚對方最想解決的問題，避免一開始就弄錯方向。`;
+  }
   if (details.probe) return probes[details.probe]?.[lang === "en" ? 1 : 0];
   if (details.material) return details.answer[lang];
   // Prefer a branch's authored response when the student picked a direction.

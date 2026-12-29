@@ -15,6 +15,7 @@ const probes = {
   },
   personalAction: {
     question:["喺嗰個情況，你有冇親自做過啲咩？如果有，第一步係咩？","在那個情況下，你有親自參與嗎？如果有，第一步是甚麼？","Were you personally involved? If so, what was your first step?"],
+    single:["如果有份參與，你做嘅第一步係咩？","如果你有參與，第一步做了甚麼？","If you were involved, what was your first step?"],
     guide:["講一個你自己做過嘅步驟，交代當時點解咁做。","說明你親自採取的一個步驟，以及當時這麼做的原因。","Describe one step you personally took and what led you to take it."],
   },
   assessAction: {
@@ -47,6 +48,7 @@ const probes = {
   },
   observation: {
     question:["你親眼見到或者聽到邊個細節？有冇其他可能嘅解釋？","你實際看到或聽到哪個細節？還有其他可能的解釋嗎？","What did you actually see or hear? Could there be another explanation?"],
+    single:["你親眼見到或者聽到邊個細節？","你實際看到或聽到哪個細節？","What did you actually see or hear?"],
     guide:["分開講觀察到嘅事同你嘅推測。","分開說明觀察到的事實和你的推測。","Separate an observation from what you inferred."],
   },
   teamRole: {
@@ -59,14 +61,17 @@ const probes = {
   },
   evidenceLimit: {
     question:["呢份資料仲有咩答唔到？你會再搵邊項證據核實？","這份資料還有甚麼無法說明？你會再找哪項證據核實？","What can this evidence not tell you? What further check would help?"],
+    single:["呢份資料仲有咩答唔到？","這份資料還有甚麼無法說明？","What can this evidence not tell you?"],
     guide:["指出資料嘅一個限制，再講點樣補證。","指出資料的一個限制和補充證據的方法。","Identify one limitation and one additional check."],
   },
   planLimit: {
     question:["有咩情況會令你嘅判斷唔準？你會點調整個方案？","哪些情況可能影響你的判斷？你會如何調整方案？","What could make your conclusion unreliable, and how would you adapt the plan?"],
+    single:["有咩情況會令你嘅判斷唔準？","哪些情況可能影響你的判斷？","What could make your conclusion unreliable?"],
     guide:["揀一項風險，講一個針對佢嘅調整。","選一項風險，說明針對它的調整。","Identify one risk and a change that addresses it."],
   },
   tradeOff: {
     question:["考慮埋呢個限制，你會保留邊一步、改邊一步？點解？","考慮這項限制，你會保留哪一步，調整哪一步？為甚麼？","Given that constraint, what would you keep and what would you change? Why?"],
+    single:["考慮埋呢個限制，你最想保留邊一步？","考慮這項限制，你最希望保留哪一步？","Given that constraint, which step would you keep?"],
     guide:["講清楚要保障嘅目標，同可以調整嘅做法。","說明需要保留的目標和可以調整的方法。","Explain which goal matters most and where you can compromise."],
   },
   transfer: {
@@ -79,10 +84,12 @@ const probes = {
   },
   shortExperience: {
     question:["試講一件身邊嘅小事，你做過或者留意到啲咩？未試過就講你想點試。","可以從一件日常小事開始。你做過或觀察到甚麼？還未試過也可以說說你想如何嘗試。","Think of an everyday example. What did you do or notice? If this is new, what would you try?"],
+    single:["試講一件身邊嘅小事，你做過或者留意到啲咩？未試過就講你想點試。","可以從一件日常小事開始。你做過或觀察到甚麼？還未試過也可以說說你想如何嘗試。","Think of an everyday example. What did you do or notice?"],
     guide:["一句講情況，一句講自己嘅觀察或想試嘅做法。","用一句話交代情境，再說明一個觀察或想嘗試的做法。","Set the scene and give one observation or possible action."],
   },
   shortScenario: {
     question:["試將問題拆細。你想先了解邊一件事，點解？","先把問題分成小步。你想先了解哪一件事？為甚麼？","Let's break it down. What one thing would you find out first, and why?"],
+    single:["試將問題拆細。你想先了解邊一件事，點解？","先把問題分成小步。你想先了解哪一件事？","Let's break it down. What one thing would you find out first, and why?"],
     guide:["講一項未知嘅資料，同佢會點影響決定。","指出一項未知的資料，說明它如何影響決定。","Identify one missing fact and explain how it affects your choice."],
   },
 };
@@ -108,13 +115,14 @@ function nextProbe(key,text) {
   const result = change ?? cue.result;
   const evidence = !cue.noProof && cue.source && cue.checked;
   const short = {probe:prompts[key]};
-  if (isUncertain({key,mode:"type",text})) return short;
+  if (isUncertain({key,mode:"type",text})) return cue.noExperience
+    ? {probe:key==="motive" ? "exploreInterest" : "firstTry"} : short;
   if (cue.noExperience && !cue.individual && !(action && (key === "scenario" || cue.future))) {
     if (cue.observer)
       return {probe:key === "motive" ? "courseLink" : "observation",detail:cue.observer};
     return {probe:key === "motive" ? "exploreInterest" : "firstTry",detail:cue.noExperience};
   }
-  if (!hasDetail(text)) return short;
+  if (!hasDetail(text) && !(action && cue.future)) return short;
   if (cue.deniedRole && !action && !cue.observer) return short;
   if (key === "motive") {
     if (cue.learning) return {probe:"applyLearning",detail:cue.learning};
@@ -148,7 +156,7 @@ function nextProbe(key,text) {
 const earlier = {motive:["intro"],experience:["motive-follow","motive","intro"],
   scenario:["study-plan","experience-follow","experience","motive-follow","motive","intro"]};
 
-export function typedFollowUp(key, answer, language, {previousAnswers} = {}) {
+export function typedFollowUp(key, answer, language, {previousAnswers,automatic=false,task} = {}) {
   if (!Object.hasOwn(prompts,key) || !answer?.trim()) return undefined;
   const text = answer.trim();
   let {probe,detail} = nextProbe(key,text);
@@ -172,14 +180,28 @@ export function typedFollowUp(key, answer, language, {previousAnswers} = {}) {
       break;
     }
   }
-  const {question,guide} = probes[probe];
+  const {question:original,single} = probes[probe];
+  const question = automatic && single ? single : original;
   const chinese = language === "cmn-Hant" ? 1 : 0;
-  const quote = detail && excerpt(detail);
+  // Keep explicit references. Do not echo a disclaimer or recite a long
+  // answer when the full original is already available for review.
+  const omit = automatic && !sourceKey && (["firstTry","exploreInterest"].includes(probe) ||
+    detail?.text.length>48 || earlier[key].some(k=>detail && previousAnswers?.get(k)?.followUp?.quote===detail.text));
+  const quote = detail && !omit ? excerpt(detail) : undefined;
   const zhLead = sourceKey ? (chinese ? "你在前面的回答提到" : "你頭先提到") : "你提到";
-  const zh = quote ? `${zhLead}「${quote}」。${question[chinese]}` : question[chinese];
-  const en = quote ? `${sourceKey ? "Earlier you mentioned" : "You mentioned"} “${quote}”. ${question[2]}` : question[2];
+  let zh = quote ? `${zhLead}「${quote}」。${question[chinese]}` : question[chinese];
+  let en = quote ? `${sourceKey ? "Earlier you mentioned" : "You mentioned"} “${quote}”. ${question[2]}` : question[2];
+  const starter=automatic && task && (probe==="firstTry" || probe==="shortScenario") ? task : undefined;
+  const guide=probes[starter ? "firstTry" : probe].guide;
+  if (starter) {
+    const [action,enAction]=starter;
+    zh=(probe==="firstTry" ? (chinese?"沒有經驗也沒關係。":"未試過都唔緊要。") : "") +
+      (chinese ? `假設現在要你${action}，你會從哪一步開始？` : `假設而家要你${action}，你會由邊一步開始？`);
+    en=(probe==="firstTry" ? "It's fine if this is new to you. " : "") +
+      `If you had to ${enAction}, what would you do first?`;
+  }
   return {
-    zh,en,meaning:zh,choices:[],personalized:Boolean(quote),probe,sourceKey,
+    zh,en,meaning:zh,choices:[],personalized:Boolean(detail),probe,sourceKey,starter,quote,
     clarification:[guide[chinese],guide[2]],
     answer:{next:guide[chinese],zh:guide[chinese],en:guide[2]}
   };

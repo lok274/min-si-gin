@@ -33,7 +33,6 @@
 .reflection textarea {font:inherit;font-size:16px;width:100%;min-height:80px;background:white;border:1px solid #9fb4a3;border-radius:9px;padding:10px;resize:vertical}
 @media (min-width:1050px) {
   body[data-page="6"] .frame {width:min(850px,65vw)}
-  .attempts {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:550px){
   body[data-page="0"] .frame {padding-top:clamp(70px,14dvh,120px)}
@@ -45,4 +44,21 @@
 @media (max-width:380px) {
   #scene-mode {padding-inline:2px;font-size:12px}
   .header-tools {gap:3px}
+}
+.comparison .retry-hint {margin:10px 0;line-height:1.65}
+.attempts,.attempt-entry {grid-template-columns:minmax(0,1fr)}
+.attempt-entry>* {min-width:0;overflow-wrap:anywhere}
+@media (min-width:1050px) {
+  .attempts {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:899px) {
+  #screen .comparison>summary {min-height:44px;padding-block:10px}
+  #screen .comparison .retry-buttons button {min-height:44px;white-space:normal}
+  #screen .comparison .reflection {min-inline-size:0;padding-inline:8px}
+  #screen .reflection textarea {scroll-margin-block:12px 84px;line-height:1.5}
+  #screen .attempt-entry {line-height:1.65}
+  #screen .attempt-entry :is(p,details) {margin-block:2px}
+}
+@media (max-width:380px) {
+  #screen .comparison .retry-buttons button {flex:1 1 100%;min-width:0}
 }

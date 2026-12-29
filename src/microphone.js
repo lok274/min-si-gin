@@ -16,6 +16,7 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
       op.coach=undefined;
     }
     for (const track of op.stream?.getTracks() ?? []) {
+      if (op.onEnded) track.removeEventListener?.("ended",op.onEnded);
       try{track.stop();}catch{/* A disconnected track must not block other releases. */}
     }
     op.stream=undefined;
@@ -97,7 +98,7 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
         return fail(op,"咪高峰已斷線，請重新連接或切換打字。");
       const recorder = op.recorder = new device.MediaRecorder(op.stream);
       recorder.addEventListener("dataavailable", e => {
-        if (e.data.size && active === op) op.chunks.push(e.data);
+        if (e.data?.size && active === op) op.chunks.push(e.data);
       });
       recorder.addEventListener("error", () => fail(op, "錄音中斷，請重試或切換打字。"));
       recorder.addEventListener("stop", () => {
@@ -106,6 +107,7 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
         if (!op.chunks.length) return fail(op, "未有錄到聲音。請再試一次。");
         active = undefined;
         draft.clip = new Blob(op.chunks, {type:recorder.mimeType || op.chunks[0].type});
+        op.chunks.length=0;
         draft.voice = op.stats;
         draft.mic = "review";
         halt();
@@ -114,9 +116,10 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
       });
       recorder.start();
       draft.mic = "recording";
-      for(const track of op.stream?.getTracks()??[])track.addEventListener?.("ended",()=>{
+      op.onEnded=()=>{
         if(active===op&&draft.mic==="recording")stop();
-      },{once:true});
+      };
+      for(const track of op.stream?.getTracks()??[])track.addEventListener?.("ended",op.onEnded,{once:true});
       // In timed interviews the countdown owns the deadline, including the
       // 90-second teacher setting. There must not be two competing stop calls.
       const timed = resume({wasRunning,retake:Boolean(draft.clip)});

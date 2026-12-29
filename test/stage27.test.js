@@ -65,6 +65,12 @@ test("automatic bilingual cues stay with the question and report, without modify
       state.answers.set(key,answer);
       if(!key.endsWith("-follow"))continue;
       assert.equal(answer.prompt,s.currentPrompt(key));
+      if (key==="evidence-follow") {
+        assert.equal(answer.prompt,answer.rawPrompt);
+        assert.match(answer.prompt,/資料 A|record A/);
+        assert.equal(s.cueFor(key),"");
+        continue;
+      }
       assert.equal(answer.prompt,answer.rawPrompt+" "+s.cueFor(key));
       assert.match(s.cueFor(key,"zh-HK"),/測試|重現/);
       assert.match(s.cueFor(key,"en"),/test|reproduce/);

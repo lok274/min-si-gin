@@ -1,5 +1,5 @@
 import { adaptTimePrompt } from "./answer-timer.js";
-import { interviewCue } from "./interviewer-style.js";
+import { interviewCue, starterTask } from "./interviewer-style.js";
 import { activityLabel } from "./interview-activities.js";
 import { answerOption, admissionExamples, courseLibrary, programs, catalogueRows } from "./course-library.js";
 import { standardQuestions, practiceQuestionLanguage } from "./practice-plan.js";
@@ -67,12 +67,31 @@ export function createInterviewSession(state) {
     );
     return {...follow,answer:parentQuestion.followAnswer,choices:follow.sample ? [follow.sample,thinking] : [structure,thinking]};
   }
-  function cueFor(key,lang=questionLanguage(key)) {
+  function automatic() { return state.styleChoice==="auto" && !state.short; }
+  function cueFor(key,lang=questionLanguage(key),answers=state.answers) {
+    // Prioritise the actual answer, A/B record or choice over another
+    // question. A simulated objection is a condition, not a second task.
+    if (automatic() && parentOf(key)) {
+      const entry=parentEntry(key,answers);
+      const probe=entry?.followUp?.probe;
+      if (key==="evidence-follow" || probe && !["testPlan","planLimit","tradeOff","verifyPlan"].includes(probe)) return "";
+      if (state.style==="challenge" && key==="scenario-follow")
+        return lang==="en" ? "Assume a teammate disagrees." : "假設有組員提出異議。";
+      // Offer an example only for a bare action. A specific plan, however
+      // short, already supplies its own setting.
+      if (key==="scenario-follow" && probe==="testPlan" && !entry.followUp.sourceKey &&
+          /^(?:我)?(?:會|打算)?(?:先)?(?:進行)?(?:一次)?(?:測試|檢查|核對|比較|分析)[。.!！]?$/u.test(entry.text)) {
+        const task=starterTask(catalogueRows[state.course]);
+        if (task) return lang==="en" ? `For example, imagine you need to ${task[1]}.` :
+          (lang==="cmn-Hant" ? `可以用「${task[0]}」作例子。` : `可以用「${task[0]}」做例子。`);
+      }
+      return "";
+    }
     return interviewCue(state,catalogueRows[state.course],key,lang);
   }
   function currentPrompt(key, answers) {
     const details = content(key,answers);
-    const cue=cueFor(key);
+    const cue=cueFor(key,questionLanguage(key),answers);
     return adaptTimePrompt([isEnglish(key) ? details.en : details.zh, cue].filter(Boolean).join(" "),key,state);
   }
 
@@ -129,8 +148,12 @@ export function createInterviewSession(state) {
     } else {
       example = (selected ?? guide ?? details.choices[0])[lang];
     }
-    const improvement = selected?.next ?? guide?.next ?? details.sample?.next ??
-      (parentOf(key) ? "回應追問新增嘅條件，舉一個具體做法。" : details.choices[0]?.next);
+    // Leave course-specific reflection in the report when there was no
+    // typed or record-specific branch. It must not compete with the live question.
+    const reflection = automatic() && key==="scenario-follow" && !details.probe
+      ? interviewCue(state,catalogueRows[state.course],key,"zh-HK") : "";
+    const improvement = reflection || (selected?.next ?? guide?.next ?? details.sample?.next ??
+      (parentOf(key) ? "回應追問新增嘅條件，舉一個具體做法。" : details.choices[0]?.next));
     return {onlyStrategy:choice !== undefined,personalized:details.personalized,
       closingReply:selected?.closingReply?.[lang],
       example,improvement,guideOnly:example === guide?.[lang] && Boolean((details.activity && !details.activity.optional) || key === "final-remarks" || key === "evidence")};
@@ -185,7 +208,8 @@ export function createInterviewSession(state) {
     const {citation:citedMaterial,needsCitationChoice=false} = material
       ? resolveMaterialCitation(material,text,response.materialCitation) : {};
     const followUp = material ? (citedMaterial || needsCitationChoice ? materialFollowUp(material,citedMaterial) : undefined)
-      : text ? typedFollowUp(key,text,questionDetails.language,{previousAnswers:state.answers}) : undefined;
+      : text ? typedFollowUp(key,text,questionDetails.language,{previousAnswers:state.answers,
+        automatic:automatic(),task:automatic()?starterTask(catalogueRows[state.course]):undefined}) : undefined;
     // A first attempt or an observation need not claim a completed project.
     const opening = openingModel(followUp?.probe,questionDetails.language);
     if (opening) {

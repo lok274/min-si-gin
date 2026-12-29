@@ -55,10 +55,26 @@ export function createSceneWorld(onFailure) {
     try { render() } catch { onFailure() }
   }
 
+  // Resize may cross the mobile breakpoint without entering a new room.
+  // The current room is always the most recently used entry.
+  function trimRooms(limit) {
+    for (const [name,room] of cache) {
+      if (cache.size <= limit) break
+      if (room === active) continue
+      room.cancelModelLoad?.()
+      releaseScene(room.scene)
+      cache.delete(name)
+    }
+  }
+
   function resize() {
     const width = host?.clientWidth
     const height = host?.clientHeight
     if (disposed || !width || !height || !active) return
+    const narrowScreen = window.innerWidth < 900
+    if (narrowScreen) trimRooms(2)
+    const ratio = Math.min(narrowScreen ? 1.25 : 1.5, window.devicePixelRatio)
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
     camera.aspect = width / height
     if (fullScreen) {
       const narrow = width < 900
@@ -91,16 +107,7 @@ export function createSceneWorld(onFailure) {
   function present(element, name, options) {
     cancel()
     if (!cache.has(name)) {
-      // Keep the two most recent rooms on mobile, including the active room.
-      if(window.innerWidth<900 && cache.size>=2){
-        for(const [key,old] of cache){
-          if(old===active)continue
-          old.cancelModelLoad?.()
-          releaseScene(old.scene)
-          cache.delete(key)
-          if(cache.size<2)break
-        }
-      }
+      if (window.innerWidth < 900) trimRooms(1)
       const room = createCampusScene(name)
       cache.set(name, room)
       room.modelReady?.then(loaded => {
