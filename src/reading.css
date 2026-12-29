@@ -167,3 +167,45 @@ dialog .dialog-head [data-action=close],#screen .previous-question,
 .admission-dialog .planner [data-dse-open],.admission-dialog .planner .jr-steps button {min-height:48px}
 #screen .response .actions [data-action=skip] {margin-top:4px}
 .admission-dialog .planner [data-dse-result] [data-dse-open]:first-child {font-weight:750;color:var(--strong)}
+
+/* Course names are for reading. Only the two practice buttons start a session. */
+#screen .review-links[hidden] {display:none}
+#screen .catalog-picker .catalog-header {gap:4px 12px;margin-bottom:5px}
+#screen .catalog-picker .catalog-header h2 {font-size:1.12rem}
+#screen .catalog-picker [data-action="reset-catalogue"] {font-size:.92rem}
+#screen .catalog-picker [data-action="reset-catalogue"]:disabled {display:none}
+#screen .catalog-picker #catalog-search {min-height:50px;font-size:1.08rem}
+#screen .catalog-picker .catalog-filter-header {grid-template-columns:minmax(0,1fr) minmax(0,max-content)}
+#screen .catalog-picker [data-action="toggle-filters"] {min-height:48px;white-space:normal;max-width:9em}
+#screen .catalog-picker .catalog-hints {margin-top:10px}
+#screen .courses {align-items:start}
+#screen .course-tile:not(.change-tile) {background:var(--light);padding:12px;gap:10px;flex-direction:column}
+#screen .course-tile div.course {padding:0;cursor:text;gap:4px;background:transparent}
+#screen .course-tile div.course strong {font-size:1.08rem;line-height:1.45}
+#screen .course-tile div.course small {font-size:.94rem;margin-top:0;line-height:1.55}
+#screen .course-tile div.course .funding-badge {font-size:.86rem;margin:0}
+#screen .course-tile .tile-actions,#screen .tile-more .tile-extra {
+  width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  padding:0;margin:0;background:transparent;border:none
+}
+#screen .course-tile .tile-actions button,#screen .course-tile .tile-extra button {
+  padding:7px 4px;line-height:1.45;min-height:48px;min-width:0;margin:0;
+  text-align:center;align-self:stretch;white-space:normal;font-size:.96rem
+}
+#screen .course-tile .tile-actions [data-quick] {background:var(--teal);color:white}
+#screen .course-tile .tile-actions [data-start-course] {background:white;color:var(--strong);border:1px solid #789388}
+#screen .course-tile .tile-more {padding:0;margin:0;border:0;border-top:1px solid var(--line);border-radius:0}
+#screen .tile-more summary {min-height:44px;padding:10px 2px;cursor:pointer;font-size:.94rem;color:var(--teal);font-weight:650}
+#screen .tile-more .tile-extra {grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5em),1fr))}
+#screen .tile-more .tile-extra button {color:var(--strong);background:#e9ede6;border-radius:8px}
+#screen .recent-courses .recent-remove {align-self:flex-end;min-height:44px}
+dialog .actions:has([data-action="confirm-exit"],[data-action="confirm-clear-device"]) {gap:14px}
+dialog .actions:has([data-action="confirm-exit"],[data-action="confirm-clear-device"]) button {min-height:48px}
+dialog .actions :is([data-action="confirm-exit"],[data-action="confirm-clear-device"]) {color:#883116;border-color:#ad735d}
+dialog .dialog-head + :is([data-library],[data-admissions]) {margin:0 0 12px;min-height:48px}
+@media(max-width:550px){
+  #screen .catalog-picker .catalog-header h2 {font-size:1rem}
+  #screen .catalog-picker .catalog-header {flex-wrap:wrap}
+  #screen .course-tile:not(.change-tile) {gap:7px;padding:10px}
+  dialog .actions:has([data-action="confirm-exit"],[data-action="confirm-clear-device"]) button {width:100%}
+}

@@ -101,6 +101,7 @@ def exercise(pw, address, width, code):
         funding = loc('#catalog-funding')
         if reduced:
             expect(count).to_contain_text('974')
+            act('toggle-filters')
             for year, total in [('', 94), ('2026/27', 32), ('2027/28', 94)]:
                 loc('#catalog-year').select_option(year)
                 funding.select_option('sssdp')
@@ -113,12 +114,14 @@ def exercise(pw, address, width, code):
             expect(loc('#catalog-institution')).to_have_value('聖方濟各大學')
             loc('#catalog-year').select_option('2027/28')
             act('reset-catalogue')
+            act('toggle-filters')
             funding.select_option('sssdp')
             search.fill('JSSU12')
             expect(count).to_contain_text('共 1 個')
             funding.select_option('self')
             expect(loc('#catalog-results .course')).to_have_count(0)
             act('reset-catalogue')
+            act('toggle-filters')
             for field, value in [('institution', '香港都會大學'), ('subject', 'subject:護理及助產'), ('level', '高級文憑')]:
                 loc('#catalog-' + field).select_option(value)
             for category, total in [('sssdp', 2), ('self', 1)]:
@@ -129,6 +132,7 @@ def exercise(pw, address, width, code):
                 search.fill(sample)
                 if not forbidden:
                     expect(loc('#catalog-results .course').first).to_contain_text('無面試')
+                loc('#catalog-results .tile-more summary').first.click()
                 loc('[data-library]').first.click()
                 expect(loc('dialog .library-set')).to_have_count(15)
                 if forbidden:
@@ -139,6 +143,7 @@ def exercise(pw, address, width, code):
         page.evaluate("localStorage.setItem('unrelated', 'keep')")
         if skip_all:
             loc('#shared-device').check()
+            act('toggle-filters')
             funding.select_option('sssdp')
         search.fill(code)
         arrive()

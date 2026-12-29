@@ -133,6 +133,8 @@ def verify(browser, site, width):
             return
         page.goto(site)
         loc("#catalog-search").fill("JS3648")
+        if not loc("#catalog-results .tile-more").first.evaluate("e=>e.open"):
+            loc("#catalog-results .tile-more summary").first.click()
         loc("#catalog-results [data-library]").first.click()
         loc("dialog [data-bookmark]").first.click()
         loc("[data-edit=date]").fill("2027-01-04")
@@ -145,6 +147,8 @@ def verify(browser, site, width):
         print("PASS imported date and course from signed-up programmes", flush=True)
         page.goto(site)
         loc("#catalog-search").fill("JS3648")
+        if not loc("#catalog-results .tile-more").first.evaluate("e=>e.open"):
+            loc("#catalog-results .tile-more summary").first.click()
         loc("#catalog-results [data-careers]").first.click()
         loc("#career-lang").select_option("cmn")
         loc(".role-detail [data-career-start]").first.click()

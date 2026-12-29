@@ -7,7 +7,7 @@ import { scheduleCaption } from "./interview-review.js";
 import "./classroom.css";
 import {filterHint} from "./filter-feedback.js";
 import "./career.css";
-import { practiceButtons, openPracticeSetup, classroomWelcome, observationForm, printObservation } from "./classroom.js";
+import { quickButton, teacherButton, openPracticeSetup, classroomWelcome, observationForm, printObservation } from "./classroom.js";
 import { topics, readLesson, prepareLesson } from "./short-practice.js";
 import './catalogue-search.css';
 import './competency-review.css';
@@ -79,7 +79,7 @@ const planning=planner({dialog,shared:()=>sharedDevice,openDialog,openCourse:ope
     catalogueOrigin=null;
     resetPaths();
     Object.assign(catalogue,initialCatalogue);
-    expandedFilters=null;
+    expandedFilters=false;
     clearPractice();
     go(0);
   },
@@ -88,7 +88,7 @@ const planning=planner({dialog,shared:()=>sharedDevice,openDialog,openCourse:ope
     const courses=screen.querySelector("details.course-section");
     if(courses)courses.open=true;
     Object.assign(catalogue,initialCatalogue);
-    expandedFilters=null;
+    expandedFilters=false;
     refreshCatalogue();
   }
 });
@@ -126,8 +126,27 @@ function refreshTray() {
   const tray=screen.querySelector("#career-tray");
   if (tray) tray.innerHTML=careerTools?.comparisonTray(selectedPaths)??"";
 }
+// Only carry the reading position for the originating course in this dialog.
+let courseReturn;
 function displayPath(index) {
   openDialog("畢業出路",planning.back()+careerTools.profileView(index,selectedPaths,catalogue.job.trim()),true);
+  const origin=courseReturn;
+  if(origin?.index!==index)return;
+  const back=dialog.querySelector(origin.library?"[data-library]":"[data-admissions]");
+  if(!back)return;
+  back.textContent=origin.library?"← 返回詳情及題庫":"← 返回入讀要求";
+  dialog.querySelector(".dialog-head").after(back);
+  back.onclick=event=>{
+    event.stopPropagation();
+    courseReturn=null;
+    if(origin.library)openLibrary(index);
+    else openAdmissions(index);
+    dialog.querySelectorAll("details").forEach((node,i)=>{
+      if(origin.sections[i]!==undefined)node.open=origin.sections[i];
+    });
+    dialog.scrollTop=origin.scroll;
+    dialog.querySelector(".library-careers")?.focus({preventScroll:true});
+  };
 }
 function displayComparison() {
   if(!selectedPaths.length) return dialog.close();
@@ -136,7 +155,7 @@ function displayComparison() {
 function filterByJob(text) {
   if(dialog.open) dialog.close();
   Object.assign(catalogue,{job:text,byJob:true,page:1,browse:false});
-  expandedFilters=null;
+  expandedFilters=false;
   refreshCatalogue();
   focusCatalogueItem(screen.querySelector("#occupation"));
 }
@@ -159,7 +178,14 @@ async function careerAction(target) {
     status.textContent="";
   }
   if(!target.isConnected || seq!==careerRequest || dialog.open!==dialog.contains(target))return;
-  if(data.careers!==undefined)return displayPath(Number(data.careers));
+  if(data.careers!==undefined){
+    const index=Number(data.careers);
+    courseReturn=target.matches(".library-careers")?{
+      index,library:Boolean(dialog.querySelector('[data-field="library-course"]')),
+      scroll:dialog.scrollTop,sections:Array.from(dialog.querySelectorAll("details"),node=>node.open)
+    }:null;
+    return displayPath(index);
+  }
   if(data.careerRelated!==undefined) {
     Object.assign(catalogue,initialCatalogue,{year:catalogue.year});
     return filterByJob(data.careerRelated);
@@ -167,7 +193,7 @@ async function careerAction(target) {
   if(data.careerMode!==undefined) {
     if(data.careerMode==="close") {
       Object.assign(catalogue,{byJob:false,job:"",page:1});
-      expandedFilters=null;
+      expandedFilters=false;
       return refreshCatalogue();
     }
     let text="";
@@ -335,8 +361,8 @@ function hasAnswerRecords() {
 function exitWithConfirmation(next) {
   if (!hasAnswerRecords()) return next();
   pendingExit = next;
-  openDialog("清除作答紀錄？", `<p>繼續會清除本局答案、草稿、錄音、自評同觀察表。</p>
-    <div class="actions end"><button class="quiet" data-action="close">留低回顧</button>
+  openDialog("清除作答紀錄？", `<p>這次的答案、草稿、錄音、自評和觀察表會被清除。</p>
+    <div class="actions end"><button class="quiet" data-action="close">保留練習</button>
       <button class="cta" data-action="confirm-exit">清除並繼續</button></div>`);
 }
 function title(kicker, heading, sub = "") {
@@ -420,33 +446,43 @@ function fundingBadge({type,label}) {
 function fundingDetails({fundingInfo,fundingNote}) {
   return `<p class="funding-details hint">${fundingBadge(fundingInfo)} ${escapeHTML(fundingInfo.detail)}</p>${fundingNote ? `<p class="hint year-note">${escapeHTML(fundingNote)}</p>` : ""}`;
 }
-function courseButton(row, meta) {
+function courseInfo(row, meta) {
   if (row.intake) return `<button class="course" data-change-info="${row.index}">
     <span class="change-label">${escapeHTML(row.intake.label)}</span>
     <strong>${escapeHTML(row.title)}</strong><small>${meta}</small>
     <span class="course-cohort">查閱異動及官方來源 →</span></button>`;
-  return `<button class="course" data-start-course="${row.index}" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)} · ${escapeHTML(row.fundingInfo.label)} · ${escapeHTML(cohortLabel(row))} · ${escapeHTML(scheduleCaption(row.schedule))} · 開始模擬面試">
-    <span class="course-top">${fundingBadge(row.fundingInfo)}<span class="course-arrow" aria-hidden="true">完整面試 →</span></span>
-    ${row.schedule.kind==="conflict" ? '<span class="change-label">先向院校確認</span>' : ""}
+  return `<div class="course">
     <strong>${escapeHTML(row.title)}</strong>
     <small>${meta}</small>
     <span class="course-cohort">${escapeHTML(cohortLabel(row))} · ${escapeHTML(scheduleCaption(row.schedule))}</span>
+    ${row.schedule.kind==="conflict" ? '<span class="change-label">先向院校確認</span>' : ""}
     ${row.formerTitles ? '<small>曾用名 · '+row.formerTitles.map(escapeHTML).join('、')+'</small>' : ""}
     ${row.fundingNote?.includes("須獲評審批准") ? '<small>轉辦須獲評審批准，請先核實</small>' : ""}
-  </button>`;
+    ${fundingBadge(row.fundingInfo)}
+  </div>`;
+}
+function practiceActions(row) {
+  return `<div class="tile-actions" role="group" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)}">
+    ${quickButton(row.index)}
+    <button type="button" class="outline small" data-start-course="${row.index}">完整面試 →</button>
+  </div>`;
 }
 function courseTile(row) {
   const {index} = row;
-  const meta = [row.institution,row.subject,row.level,row.code].filter(Boolean).map(escapeHTML).join(" · ");
-  if (row.intake) return `<article class="course-tile change-tile">${courseButton(row,meta)}</article>`;
+  const meta = [...new Set([row.institution,row.code,row.level,row.subject].filter(label=>label&&label!==row.title))].map(escapeHTML).join(" · ");
+  if (row.intake) return `<article class="course-tile change-tile">${courseInfo(row,meta)}</article>`;
   return `<article class="course-tile" style="--stripe:${programs[index].color}">
-    ${courseButton(row,meta)}
+    ${courseInfo(row,meta)}
     ${catalogue.job.trim()?'<p class="career-match">相關職業 · '+careerTools.matchRoles(index,catalogue.job).map(role=>escapeHTML(role.title)+(role.gated?"（核對資格）":"")).join("、")+'</p>':""}
-    <div class="tile-actions">
-      <button class="back small tile-link" data-library="${index}" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)} · ${escapeHTML(cohortLabel(row))} · 課程詳情及題庫">詳情及題庫 <span aria-hidden="true">↗</span></button>
-      <button class="back small tile-path" data-careers="${index}" aria-label="${escapeHTML(row.title)} · 畢業出路">畢業出路</button>
-      ${practiceButtons(index)}
-    </div>
+    ${practiceActions(row)}
+    <details class="tile-more" ${planning.isTeacher?"open":""}>
+      <summary aria-label="詳情、出路及教師同題 · ${courseIdentifier(row)}">詳情、出路及教師同題</summary>
+      <div class="tile-extra">
+        <button class="back small tile-link" data-library="${index}" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)} · ${escapeHTML(cohortLabel(row))} · 課程詳情及題庫">詳情及題庫 <span aria-hidden="true">↗</span></button>
+        <button class="back small tile-path" data-careers="${index}" aria-label="${escapeHTML(row.title)} · 畢業出路">畢業出路</button>
+        ${teacherButton(index)}
+      </div>
+    </details>
   </article>`;
 }
 function filteredCourses(query) {
@@ -470,12 +506,12 @@ function filteredCourses(query) {
     if(candidates.length){
       const filters=[["學年",row=>inYear(row,catalogue.year)],...Object.values(catalogueFilters())];
       const count=candidates.filter(row=>inYear(row,query.year)).length;
-      adjustment=(count&&query.terms.length?`名錄另有 ${count} 個符合關鍵字的選項。`:"")+filterHint(candidates,filters);
+      adjustment=filterHint(candidates,filters)+(count&&query.terms.length?`名錄另有 ${count} 個符合關鍵字的選項。`:"");
     }
   }
   return `<p class="hint catalog-count" id="catalog-count" tabindex="-1" role="status">${matches.length
     ? `共 ${matches.length} 個課程${pages > 1 ? ` · 顯示 ${first + 1}–${first + visible.length}` : ""}`
-    : changed.length ? "符合的舊課程已有收生異動。" : adjustment ? `搵唔到符合目前篩選嘅課程。${escapeHTML(adjustment)}` : "搵唔到符合嘅課程，試吓改關鍵字。"}</p>
+    : changed.length ? "符合的舊課程已有收生異動。" : adjustment ? `搵唔到符合篩選的課程。${escapeHTML(adjustment)}` : yearConflict(query) ? "搵唔到課程。請先核對上面的學年。" : job ? "搵唔到課程。試試較短的職業名稱。" : "搵唔到課程。試試縮短關鍵字。"}</p>
   ${changed.length ? `<div class="review-matches"><span>另有 ${changed.length} 個舊條目</span>
     ${changed.slice(0,3).map(r=>`<button class="path-text" data-change-info="${r.index}">${escapeHTML(r.code || r.title)} · ${escapeHTML(r.intake.label)} ↗</button>`).join("")}
     ${changed.length>3 ? '<button class="back small" data-catalog-query="year:changes">查看全部異動</button>' : ""}</div>` : ""}
@@ -491,16 +527,14 @@ function filteredCourses(query) {
     <button class="outline small" data-catalog-page="${catalogue.page+1}" ${catalogue.page === pages ? "disabled" : ""}>下一頁 →</button>
   </nav>` : ""}`;
 }
-let expandedFilters = null;
-function filtersOpen() {
-  return expandedFilters ?? !(catalogue.search.trim() || catalogue.byJob);
-}
+let expandedFilters = false;
 function syncFilterDisclosure() {
-  const open = filtersOpen();
+  const open = expandedFilters;
   const toggle = screen.querySelector('[data-action="toggle-filters"]');
   toggle.setAttribute("aria-expanded",String(open));
-  toggle.textContent = open ? "收起篩選" : "更多篩選";
-  screen.querySelector(".catalog-hints").hidden = Boolean(catalogue.search.trim()) || catalogue.byJob;
+  toggle.textContent = open ? "收起篩選" : "篩選及日程";
+  screen.querySelector(".catalog-hints").hidden = !open || Boolean(catalogue.search.trim()) || catalogue.byJob;
+  screen.querySelector(".review-links").hidden = !open;
   const jobHints=screen.querySelector(".job-hints");
   if(jobHints)jobHints.hidden=Boolean(catalogue.job);
 }
@@ -518,7 +552,7 @@ function catalogueControls() {
           ${yearOptions.map(([value,label]) => catalogOption(value,label,catalogue.year)).join("")}
         </select>
       </div>
-      <button type="button" class="outline small" data-action="toggle-filters" aria-controls="catalog-advanced" aria-expanded="${filtersOpen()}">${filtersOpen() ? "收起篩選" : "更多篩選"}</button>
+      <button type="button" class="outline small" data-action="toggle-filters" aria-controls="catalog-advanced catalog-examples catalog-dates" aria-expanded="${expandedFilters}">${expandedFilters ? "收起篩選" : "篩選及日程"}</button>
     </div>
     <div class="catalog-filters" id="catalog-advanced">
       <div class="catalog-field">
@@ -583,7 +617,7 @@ function catalogueContents() {
   return `<div class="panel catalog-picker">
     <div class="catalog-header">
       <h2 id="catalog-heading" tabindex="-1">揀課程練習面試</h2>
-      <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search || catalogue.byJob || catalogue.browse ? "" : "disabled"}>重設篩選</button>
+      <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search || catalogue.byJob || catalogue.browse ? "" : "disabled"}>清除搜尋及篩選</button>
     </div>
     <div class="path-line search-header">
       <label for="catalog-search">搜尋課程</label>
@@ -595,16 +629,16 @@ function catalogueContents() {
     </div>
     <p role="status" class="hint" id="career-status"></p>
     ${catalogue.byJob?careerTools.jobSearch(catalogue.job):""}
-    <div class="catalog-hints" role="group" aria-label="搜尋例子" ${catalogue.search.trim() || catalogue.byJob ? "hidden" : ""}>
+    <div id="catalog-controls">${catalogueControls()}</div>
+    <div id="catalog-examples" class="catalog-hints" role="group" aria-label="搜尋例子" ${!expandedFilters || catalogue.search.trim() || catalogue.byJob ? "hidden" : ""}>
       <span>試吓</span>
       ${["理大 護理",`SSSDP ${searchYears.at(-1)}`,"小組面試"].map(example =>
         `<button data-catalog-query="${escapeHTML(example)}">${escapeHTML(example)}</button>`).join("")}
     </div>
-    <div class="review-links">
+    <div id="catalog-dates" class="review-links" ${expandedFilters?"":"hidden"}>
       <button class="path-text" data-interview-calendar>面試日程及限期</button>
       <button class="path-text" data-catalog-query="收生異動">停收及更名</button>
     </div>
-    <div id="catalog-controls">${catalogueControls()}</div>
     <div id="catalog-query-note" class="hint" role="status">${catalogueNote(query)}</div>
     </div>
     <div id="career-tray">${careerTools?.comparisonTray(selectedPaths)??""}</div>
@@ -644,23 +678,35 @@ let catalogueOrigin;
 document.addEventListener("click",event => {
   if (![0,switchCoursePage].includes(state.page) || dialog.open) return;
   const button = event.target.closest(".course-tile button");
-  if (!button) return;
+  if (!button || button.matches(".recent-remove")) return;
+  // A pointer tap in WebKit may leave focus on the search field.
+  button.focus({preventScroll:true});
   const tile = button.closest(".course-tile");
   const start = tile.querySelector("[data-start-course]");
   if (!start) return;
   const index = Number(start.dataset.startCourse);
   catalogueOrigin = {index, recent: Boolean(tile.closest(".recent-courses")),
-    button:[...tile.querySelectorAll("button")].indexOf(button), scroll:window.scrollY};
+    action:button.getAttributeNames().find(name=>name.startsWith("data-")),
+    expanded:[...tile.parentElement.querySelectorAll(".tile-more[open]")].map(more=>
+      more.closest(".course-tile").querySelector("[data-start-course]").dataset.startCourse),
+    scroll:window.scrollY};
 },true);
 function restoreCatalogueFocus() {
   if (!catalogueOrigin) return;
-  const {index,recent,button,scroll} = catalogueOrigin;
+  const {index,recent,action,expanded,scroll} = catalogueOrigin;
   catalogueOrigin = null;
   const root = recent ? "#recent-practices" : "#catalog-results";
   const tile = screen.querySelector(`${root} [data-start-course="${index}"]`)?.closest(".course-tile");
   if (!tile) return;
+  const directory=tile.closest("details.course-section");
+  if(directory)directory.open=true;
+  for(const card of tile.parentElement.querySelectorAll(".course-tile")){
+    const more=card.querySelector(".tile-more");
+    if(more)more.open=expanded.includes(card.querySelector("[data-start-course]").dataset.startCourse);
+  }
+  const target=tile.querySelector(`button[${action}]`);
   window.scrollTo(0,scroll);
-  focusCatalogueItem(tile.querySelectorAll("button")[button]);
+  focusCatalogueItem(target);
 }
 function removeYear(query, year) {
   if (year==="changes") return query.withoutYear;
@@ -681,7 +727,7 @@ function applyCatalogueHint(value) {
   } else if (value === "keep-year") catalogue.search = removeYear(query,catalogue.year);
   else if (value === "clear-filters") Object.assign(catalogue,initialCatalogue,{search:catalogue.search,byJob:catalogue.byJob,job:catalogue.job});
   else catalogue.search = value;
-  expandedFilters = null;
+  expandedFilters = false;
   catalogue.page = 1;
   refreshCatalogue();
 }
@@ -693,7 +739,7 @@ function changeCatalogueFilter(field, value) {
     setCatalogueYear(value);
   } else if (field) Object.assign(catalogue,{[field]:value,page:1});
   else {
-    expandedFilters = null;
+    expandedFilters = false;
     Object.assign(catalogue,initialCatalogue);
   }
   refreshCatalogue(field);
@@ -702,7 +748,6 @@ function updateCourseResults() {
   // Keep the original search input and its IME composition/cursor while typing.
   const query = parseCatalogueQuery(catalogue.search);
   if (syncQueryYear(query)) screen.querySelector("#catalog-controls").innerHTML = catalogueControls();
-  if (screen.querySelector(".catalog-hints").hidden !== (Boolean(catalogue.search.trim()) || catalogue.byJob)) expandedFilters = null;
   syncFilterDisclosure();
   screen.querySelector("#catalog-query-note").innerHTML = catalogueNote(query);
   screen.querySelector('[data-action="reset-catalogue"]').disabled = !hasCatalogueFilter() && !catalogue.search && !catalogue.byJob && !catalogue.browse;
@@ -741,7 +786,7 @@ function libraryActions(index) {
   const row = catalogueRows[index];
   return `<div class="library-actions" role="group" aria-label="${escapeHTML(row.title)} · ${escapeHTML(cohortLabel(row))}">
     <button type="button" class="cta small" data-start-course="${index}">開始這個課程</button>
-    ${practiceButtons(index)}
+    ${quickButton(index)} ${teacherButton(index)}
   </div>`;
 }
 
@@ -891,7 +936,8 @@ function recentPractices() {
       const index = courseIndexById.get(id);
       const course = catalogueRows[index];
       return `<div class="course-tile" style="--stripe:${programs[index].color}">
-        ${courseButton(course,courseIdentifier(course))}
+        ${courseInfo(course,courseIdentifier(course))}
+        ${practiceActions(course)}
         <button class="back small recent-remove" data-action="remove-recent-course" data-recent-course-id="${escapeHTML(id)}"
           aria-label="移除 ${escapeHTML(course.title)} · ${courseIdentifier(course)} · ${escapeHTML(cohortLabel(course))} 嘅紀錄">移除</button>
       </div>`;
@@ -953,7 +999,7 @@ function home() {
   ${sharedEntrance ? "" : '<a class="school-entry" href="?shared=1">學校共用入口 ↗</a>'}
   <details class="course-section" ${planning.grade<=5&&!catalogue.search&&!hasCatalogueFilter()&&!catalogue.browse&&!catalogue.byJob?"":"open"}>
     <summary ${planning.grade<=5?"":"hidden"}>搜尋課程及練習面試</summary>
-    <p class="plan-note" data-teacher-note hidden>先搜尋課程，在課程卡按「教師同題」，設定題目、語言和時間，再產生共用連結或 QR 碼。</p>
+    <p class="plan-note" data-teacher-note hidden>先搜尋課程，再按「教師同題」。</p>
     ${choicesOfProgramme()}
     <div class="catalog-extras">
       <button class="back small" data-action="catalog-scope">名錄覆蓋及來源</button>
@@ -1626,7 +1672,7 @@ function go(page) {
     catalogueOrigin=null;
     resetPaths();
     Object.assign(catalogue,initialCatalogue);
-    expandedFilters=null;
+    expandedFilters=false;
   }
   if (page === 5) {
     if (!state.draw) beginQuestionDraw();
@@ -1709,7 +1755,7 @@ function stopBeforeAction(action) {
     if (state.page===5 && response===draft && !dialog.open && !document.hidden) action?.();
   });
 }
-const timeoutMessage = "時間到，已暫停。你可重試或確認回答，系統不會自動交卷。";
+const timeoutMessage = "時間到，已暫停。不會自動交卷。你可以重試或確認回答。";
 const reminderMessage = "自選計時已結束，錄音仍在進行。";
 function updateTimer() {
   if (state.page !== 5) return;
@@ -1800,8 +1846,16 @@ function openDialog(heading, body, wide = false, closeLabel = "關閉") {
   const restoreFocus = pageBeforeDialog;
   dialog.classList.toggle("admission-dialog",wide);
   dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${heading}</h2><button class="quiet small" data-action="close" autofocus>${escapeHTML(closeLabel)}</button></div>${body}`;
+  const discard=dialog.querySelector('[data-action="confirm-exit"],[data-action="confirm-clear-device"]');
+  const keep=discard?.closest(".actions")?.querySelector('[data-action="close"]');
+  if(keep){
+    discard.classList.replace("cta","outline");
+    keep.className="cta";
+    dialog.querySelector(".dialog-head [autofocus]").removeAttribute("autofocus");
+    keep.autofocus=true;
+  }
   if (!dialog.open) dialog.showModal();
-  else dialog.querySelector('[data-action="close"]').focus();
+  else (keep || dialog.querySelector('[data-action="close"]')).focus();
   dialog.scrollTop = 0;
   if (wide) dialog.style.scrollPaddingTop = Math.ceil(dialog.querySelector(".dialog-head").getBoundingClientRect().height + 8) + "px";
   else dialog.style.removeProperty("scroll-padding-top");
@@ -1820,6 +1874,7 @@ dialog.addEventListener("keydown",event=>{
 });
 dialog.addEventListener("close",() => {
   if (dialog.open) return;
+  courseReturn=null;
   pendingExit = undefined;
   dialog.replaceChildren();
   // A navigation may already have moved focus to a new page or restored a card.
@@ -1964,9 +2019,9 @@ document.addEventListener("click", event => {
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "clear-device":
-      return openDialog("清除本機練習及升學紀錄？", `<p>將清除本瀏覽器內所有面試見最近課程和抽題紀錄，以及升學清單、申請進度、已存生涯檔案、本分頁的成績配對及訓練紀錄。清除後無法撤銷。</p>
-        <div class="actions"><button data-action="close" class="quiet">取消</button>
-        <button class="cta" data-action="confirm-clear-device">確認清除</button></div>`);
+      return openDialog("清除本機練習及升學紀錄？", `<p>清除後不能還原。</p><ul class="list"><li>最近課程和抽題紀錄</li><li>升學清單、申請進度和已存生涯檔案</li><li>本分頁的成績配對和訓練紀錄</li></ul><p>只影響這個瀏覽器內的「面試見」資料。</p>
+        <div class="actions"><button data-action="close" class="quiet">保留紀錄</button>
+        <button class="cta" data-action="confirm-clear-device">清除這些紀錄</button></div>`);
     case "confirm-clear-device":
       dialog.close();
       clearDevice();
@@ -2020,7 +2075,7 @@ document.addEventListener("click", event => {
       return;
     }
     case "toggle-filters":
-      expandedFilters = !filtersOpen();
+      expandedFilters = !expandedFilters;
       syncFilterDisclosure();
       return;
     case "reset-catalogue":
@@ -2159,7 +2214,7 @@ document.addEventListener("change",event => {
     planning.reset();
     resetPaths();
     Object.assign(catalogue,initialCatalogue);
-    expandedFilters=null;
+    expandedFilters=false;
     screen.querySelector("[data-course-directory]").innerHTML=catalogueContents();
     cancelRecentUndo();
     recentDraws.clear();
@@ -2214,7 +2269,7 @@ document.addEventListener("input",event => {
     catalogue.page = 1;
     updateCourseResults();
     // Reveal long first results without moving focus or hiding the search field.
-    if (innerWidth <= 550 && !filtersOpen() && !event.isComposing) {
+    if (innerWidth <= 550 && !expandedFilters && !event.isComposing) {
       const card = screen.querySelector("#catalog-results .course-tile");
       if (card) {
         const overflow = card.getBoundingClientRect().bottom + 8 - innerHeight;

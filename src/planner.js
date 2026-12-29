@@ -40,15 +40,17 @@ function trackCard(root,visit,tab){
   const key=cardKeys[tab];
   const dialog=root.closest("dialog");
   const menu=dialog.querySelector(".tool-switch");
-  menu.querySelector("summary").addEventListener("click",()=>{
-    if(menu.open)return;
-    visit.scroll=dialog.scrollTop;
-    // Reopen the same expanded reading sections on a menu round trip.
+  function rememberSections(){
     visit.sections=Array.from(root.querySelectorAll("details"),(node,index)=>{
       if(!node.open||node.matches(".plan-check"))return null;
       const id=key&&node.closest(`[${key}]`)?.getAttribute(key);
       return {index,key,id,label:node.querySelector("summary")?.textContent};
     }).filter(Boolean);
+  }
+  menu.querySelector("summary").addEventListener("click",()=>{
+    if(menu.open)return;
+    visit.scroll=dialog.scrollTop;
+    rememberSections();
     visit.focus="menu";
   });
   root.addEventListener("click",event=>{
@@ -56,7 +58,7 @@ function trackCard(root,visit,tab){
     const card=key&&button?.closest(`[${key}]`);
     const action=button?.getAttributeNames().find(k=>k.startsWith("data-"));
     delete visit.focus;
-    delete visit.sections;
+    if(button)rememberSections();
     visit.scroll=dialog.scrollTop;
     if(!action)return;
     const attr=(element,key)=>`[${key}="${CSS.escape(element.getAttribute(key))}"]`;
@@ -72,7 +74,7 @@ function restoreLocation(root,visit){
   const menu=visit.focus==="menu";
   const target=menu?dialog.querySelector(".tool-switch summary"):visit.focus&&root.querySelector(visit.focus);
   delete visit.focus;
-  if(menu&&visit.sections?.length){
+  if(visit.sections?.length){
     const sections=root.querySelectorAll("details");
     for(const {index,key,id,label} of visit.sections){
       const node=sections[index];
@@ -125,7 +127,9 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     <button class="path-text saved-alert" type="button" data-saved-alert>${alertText()}</button></div>`;
   function selectAudience(id){
     if(id!==""&&!Object.hasOwn(audiences,id))return;
+    const teacherChanged=(audience==="teacher")!==(id==="teacher");
     audience=id;
+    if(teacherChanged)for(const more of document.querySelectorAll(".tile-more"))more.open=id==="teacher";
     const note=document.querySelector("[data-teacher-note]");
     if(note&&id!=="teacher")note.hidden=true;
     for(const b of document.querySelectorAll("[data-audience]"))b.setAttribute("aria-pressed",String(b.dataset.audience===id));
@@ -270,7 +274,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         else if(retrying)root.focus({preventScroll:true});
       }catch(err){
         if(!active())return;
-        root.innerHTML=`<p role="alert">未能載入「${tabs[tab]}」。請檢查連線後重試；如仍然失敗，可先返回其他工具，保留目前分頁內的資料。</p><button type="button" class="outline small" data-retry-tool>重新載入</button>`;
+        root.innerHTML=`<p role="alert">未能載入「${tabs[tab]}」。請檢查連線，再按「重新載入」。也可以先返回。</p><button type="button" class="outline small" data-retry-tool>重新載入</button>`;
         const button=root.querySelector("[data-retry-tool]");
         button.onclick=()=>mount(true);
         button.focus({preventScroll:true});
@@ -311,7 +315,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         restore(origin);
     }
   });
-  return {entry,tools,action,reset,back,get grade(){return grade();}, get label(){return audiences[audience]?.label??"中一至中六";},
+  return {entry,tools,action,reset,back,get grade(){return grade();}, get isTeacher(){return audience==="teacher";}, get label(){return audiences[audience]?.label??"中一至中六";},
     get progress(){return state.progress??=newProgress();},
     clear(){
       // Only the explicit device-wide reset can remove a private copy in manual shared mode.

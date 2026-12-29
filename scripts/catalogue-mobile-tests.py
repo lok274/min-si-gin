@@ -99,6 +99,8 @@ def exercise(browser, address, width):
         expect(count).to_contain_text('共 1 個')
 
         # Exercise every focus stop in both directions, including links and all 15 summaries.
+        tab_to('#catalog-results .tile-more summary')
+        key('Enter')
         tab_to('#catalog-results [data-library]')
         key('Enter')
         close = loc('dialog [data-action=close]')
@@ -144,6 +146,8 @@ def exercise(browser, address, width):
 
         search.fill('HDNMF1')
         expect(card).to_contain_text('無面試')
+        if not card.locator('.tile-more[open]').count():
+            card.locator('.tile-more summary').click()
         card.locator('[data-library]').click()
         expect(loc('dialog .admission-card')).to_contain_text('毋須面試')
         loc('dialog [data-admissions]').click()
@@ -157,6 +161,7 @@ def exercise(browser, address, width):
             expect(other).to_contain_text('面試安排待核實')
         verified = related.filter(has_text='港專學院')
         expect(verified).to_contain_text('須面試')
+        verified.locator('.tile-more summary').click()
         verified.locator('[data-library]').click()
         expect(loc('dialog .admission-review')).to_contain_text('2026-12-26')
         loc('dialog [data-admissions]').click()
@@ -164,6 +169,8 @@ def exercise(browser, address, width):
         expect(loc('dialog .admission-sources')).to_contain_text('港專入學資格')
         key('Escape')
         search.fill('網絡安全高級文憑 2026/27')
+        if not card.locator('.tile-more[open]').count():
+            card.locator('.tile-more summary').click()
         card.locator('[data-library]').click()
         expect(loc('dialog .course-cohort')).to_contain_text('2026/27')
         expect(loc('dialog .admission-review')).to_have_count(0)
@@ -173,9 +180,10 @@ def exercise(browser, address, width):
 
         # A return must keep the exact page and card, without another tour of the list.
         loc('[data-action=reset-catalogue]').click()
+        toggle.click()
         loc('#catalog-funding').select_option('sssdp')
         loc('[data-catalog-page="2"]').click()
-        last = loc('#catalog-results .course').last
+        last = loc('#catalog-results [data-start-course]').last
         last.focus()
         before = page.evaluate('scrollY')
         key('Enter')
@@ -188,6 +196,8 @@ def exercise(browser, address, width):
         # Text-only stress test. Scale each original computed size once, without changing the viewport.
         page.reload()
         search.fill('JS3648')
+        if not card.locator('.tile-more[open]').count():
+            card.locator('.tile-more summary').click()
         card.locator('[data-library]').click()
         loc('dialog .library-set').nth(10).locator('summary').first.click()
         expect(loc('dialog .reading-material').first).to_be_visible()

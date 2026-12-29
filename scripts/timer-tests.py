@@ -232,6 +232,8 @@ def exercise(pw, site, signal):
             page, loc, timer, status, clip, badge, recording = new_page()
             page.goto(site + "?shared=1")
             loc("#catalog-search").fill("JS8507")
+            if not loc("#catalog-results .tile-more").first.evaluate("e=>e.open"):
+                loc("#catalog-results .tile-more summary").first.click()
             loc("#catalog-results [data-teacher]").first.click()
             loc("#lesson-form [name=topic]").select_option("practical")
             loc("#lesson-form [name=lang]").select_option(language)

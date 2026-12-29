@@ -92,6 +92,8 @@ def run(pw, site):
         assert not any("classroom-qr-" in x for x in requests)
         links = {}
         for topic in ("evidence","collaboration"):
+            if not t("#catalog-results .tile-more").first.evaluate("e=>e.open"):
+                t("#catalog-results .tile-more summary").first.click()
             t("#catalog-results [data-teacher]").first.click()
             t("select[name=topic]").select_option(topic)
             t("select[name=lang]").select_option("yue")
@@ -227,6 +229,8 @@ def run(pw, site):
             print("PASS short practice",topic)
         for code,topic in [("JS3648","collaboration"),("IT114105","evidence"),("JS8507","intro")]:
             t("#catalog-search").fill(code)
+            if not t("#catalog-results .tile-more").first.evaluate("e=>e.open"):
+                t("#catalog-results .tile-more summary").first.click()
             t("#catalog-results [data-library]").first.click()
             bank = t("dialog .library-set").filter(has=t(f'button[data-topic="{topic}"]')).first
             bank.locator("summary").first.click()

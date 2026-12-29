@@ -127,7 +127,7 @@ export function renderDse(root,ctx) {
       ${related.length?`<details><summary>看看其他相關課程</summary><p>同一學科範疇，符合已核對的科目要求。</p>${related.map(({row:r})=>open(r,[r.institution,r.code,r.title].filter(Boolean).join(" · "))).join("")}</details>`:""}
     </article>`;
   }
-  function display() {
+  function display(appendFrom=0) {
     const {status,level,limit,history}=s;
     ctx.visit.filters={status,level,limit,history,query:s.query};
     const query=parseCatalogueQuery(s.query);
@@ -141,7 +141,8 @@ export function renderDse(root,ctx) {
     const rank=exactFirst(query);
     if(rank)rows.sort((a,b)=>rank(a.row,b.row));
     loc("count").textContent=["篩選結果共 "+rows.length+" 個課程",queryIssue(query),groupQueryNote(query)].filter(Boolean).join(" · ");
-    loc("cards").innerHTML=rows.length?rows.slice(0,s.limit).map(card).join(""):
+    if(appendFrom)loc("cards").insertAdjacentHTML("beforeend",rows.slice(appendFrom,s.limit).map(card).join(""));
+    else loc("cards").innerHTML=rows.length?rows.slice(0,s.limit).map(card).join(""):
       `<p class="plan-note">沒有符合目前篩選的課程。${queryIssue(query)?"":esc(filterHint(all.filter(keyword),filters))}</p>`;
     loc("more").hidden=rows.length<=s.limit;
   }
@@ -190,7 +191,7 @@ export function renderDse(root,ctx) {
     loc("more").onclick=()=>{
       const previous=s.limit;
       s.limit+=8;
-      display();
+      display(previous);
       const next=loc("cards").children[previous];
       next?.querySelector("button")?.focus({preventScroll:true});
       next?.scrollIntoView({block:"start",behavior:"instant"});
@@ -206,7 +207,6 @@ export function renderDse(root,ctx) {
     event.preventDefault();
     remember();
     // A grade edit changes the matches, not the student’s search criteria.
-    s.limit=8;
     results.replaceChildren();
     calculate(true);
   };

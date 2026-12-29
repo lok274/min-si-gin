@@ -10,9 +10,11 @@ const letter = index => "ABCDE"[index];
 const timeLabel = seconds => seconds ? "每題 "+seconds+" 秒" : "自行計時";
 const observation = ["一個具體例子","下一次可改善的一點"];
 const roles = ["同儕互評","教師觀察"];
-export function practiceButtons(index) {
-  return `<button class="back small" type="button" data-quick="${index}">5 分鐘短練</button>
-    <button class="back small" type="button" data-teacher="${index}">教師同題</button>`;
+export function quickButton(index) {
+  return `<button class="back small" type="button" data-quick="${index}">5 分鐘短練</button>`;
+}
+export function teacherButton(index) {
+  return `<button class="back small" type="button" data-teacher="${index}">教師同題</button>`;
 }
 
 function picker(key,label,choices,initial) {

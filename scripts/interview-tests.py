@@ -38,6 +38,7 @@ def verify(browser, site, width):
     def library(code):
         search.fill(code)
         expect(card).to_have_count(1)
+        card.locator(".tile-more summary").click()
         card.locator("[data-library]").click()
         expect(notice).to_be_visible()
         fits()
@@ -61,6 +62,7 @@ def verify(browser, site, width):
         expect(notice).to_contain_text("不收新生")
         expect(loc('dialog [data-start-course]')).to_have_count(0)
         close.click()
+        loc("[data-action=toggle-filters]").click()
         loc("[data-catalog-query=收生異動]").click()
         expect(loc("#catalog-count")).to_contain_text("27 個")
         expect(card.locator("[data-start-course]")).to_have_count(0)
@@ -112,6 +114,7 @@ def verify(browser, site, width):
         assert "交表" in data.decode().replace("\r\n ","")
         close.click()
 
+        loc("[data-action=toggle-filters]").click()
         loc("[data-interview-calendar]").click()
         loc("[data-calendar-school]").select_option("職業訓練局（VTC）")
         expect(loc("dialog article:visible")).to_have_count(2)

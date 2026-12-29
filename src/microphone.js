@@ -131,7 +131,7 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
       refresh('[data-action="stop-record"]');
     } catch (err) {
       fail(op, ["NotAllowedError","SecurityError"].includes(err.name)
-        ? "未能取得咪高峰權限。請允許後重試，或切換打字。"
+        ? "未能取得咪高峰權限。可先切換打字，或允許使用咪高峰後再試。"
         : "暫時無法使用咪高峰。請檢查裝置，或切換打字。");
     }
   }
