@@ -20,15 +20,34 @@ export function toolOrder(keys,audience){
   return [...new Set([...first,...keys])];
 }
 
+const fairArt=new URL("./fair-campus.svg",import.meta.url).href;
+const themes=["","發現自己","體驗不同工作","選擇自己的路"];
+function fairEntry({grade,label},actions,game){
+  return `<section class="fair-entry" aria-label="校園嘉年華">
+    <div class="fair-welcome">
+      <img src="${fairArt}" width="840" height="310" alt="">
+      <div><span>${label} · ${themes[grade]}</span>
+        <h2>校園嘉年華</h2><p>3 關 · 約 3–5 分鐘</p>
+      </div>
+    </div>
+    <div class="fair-invites">
+      <button type="button" data-fair-open="play" aria-haspopup="dialog"><span aria-hidden="true">▶</span> <span data-fair-label>${fairLabel(game)}</span></button>
+      <button type="button" data-fair-open="book" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="3"/><circle cx="12" cy="10" r="4"/><path d="M8 17h8"/></svg>探索護照</button>
+    </div>
+    <div data-suggestion><span>直接選科</span>${actions}</div>
+  </section>`;
+}
+export const fairLabel=game=>!game?"開始冒險":game.phase==="done"?"重溫冒險":"繼續冒險";
+
 // A recommended tool has one button, whether it is featured or in the grid.
-export function homeTools(audience,keys,chip){
+export function homeTools(audience,keys,chip,game){
   const selection=audiences[audience];
   const actions=selection?.actions??[];
   const remaining=toolOrder(keys,audience).filter(key=>!actions.some(([,tab])=>tab===key));
-  const feature=selection?`<div data-suggestion>
-    <div><h2>${selection.title}</h2><p>${selection.detail}</p></div>
-    <div class="entry-actions">${actions.map(([label,tab])=>
-      `<button type="button" data-entry-action="${tab}" ${keys.includes(tab)?`data-planner="${tab}"`:""}>${label} <span aria-hidden="true">→</span></button>`).join("")}</div></div>`:"";
+  const buttons=`<div class="entry-actions">${actions.map(([label,tab])=>
+    `<button type="button" data-entry-action="${tab}" ${keys.includes(tab)?`data-planner="${tab}"`:""}>${label} <span aria-hidden="true">→</span></button>`).join("")}</div>`;
+  const feature=selection?.grade<=3?fairEntry(selection,buttons,game):selection?`<div data-suggestion>
+    <div><h2>${selection.title}</h2><p>${selection.detail}</p></div>${buttons}</div>`:"";
   return feature+`<button type="button" data-task-menu aria-haspopup="dialog">今日你想做咩？<span>按任務開始 →</span></button>
   <details class="other-tools">
     <summary>${selection?"其他升學工具":"直接選擇升學工具"}</summary>

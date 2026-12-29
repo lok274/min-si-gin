@@ -145,3 +145,60 @@ dialog.admission-dialog:has(.planner) {width:min(960px,calc(100% - 24px));max-he
 .planner-head button {min-height:44px}
 .planner-head .tool-switch[open] .planner-nav {max-height:45dvh;overflow:auto}
 .planner-head .tool-switch summary:focus-visible {outline:3px solid var(--strong);outline-offset:-3px}
+/* The invitation is the only part of the fair on the ordinary home screen. */
+#screen .fair-entry {
+  container-type:inline-size;background:#fffdf4;border:1px solid #92baab;
+  border-radius:18px;overflow:hidden;margin:0 0 10px;box-shadow:0 3px 0 #18483912;
+}
+#screen .fair-welcome {
+  position:relative;isolation:isolate;display:flex;align-items:center;min-height:35cqw;
+  padding:12px 0 12px 4.5%;background:#afdfd5
+}
+#screen .fair-welcome img {
+  position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:69% 45%
+}
+#screen .fair-welcome::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(94deg,#e3f8e5 0%,#e3f8e5ed 20%,#dff5dcdb 36%,#dff5dc00 58%)
+}
+#screen .fair-welcome>div {max-width:50%;color:#123d3b}
+#screen .fair-welcome span {font-size:clamp(.83rem,3.55cqw,1rem);font-weight:700;color:#24574e}
+#screen .fair-welcome h2 {font-size:clamp(1.23rem,7.4cqw,2.55rem);color:#113e3e;line-height:1.28;letter-spacing:-.035em;margin:.1em 0}
+#screen .fair-welcome p {font-size:.9rem;line-height:1.45;font-weight:600;color:#154541}
+#screen .fair-invites {display:flex;gap:8px;padding:12px}
+#screen .fair-invites button {
+  flex:1 1 auto;border:1px solid #185950;border-radius:12px;min-height:48px;background:#fffdf4;
+  color:#134f47;font-weight:750;padding:5px 6px;display:flex;align-items:center;justify-content:center;gap:5px
+}
+#screen .fair-invites [data-fair-open=play] {flex-grow:2;background:#09635b;color:white;box-shadow:0 3px #06453e}
+#screen .fair-invites [data-fair-open=play] span:first-child {color:#ffda73;font-size:.9em}
+#screen .fair-invites svg {width:1.2em;flex:none}
+#screen .fair-invites button:hover {filter:brightness(.92)}
+#screen .fair-entry [data-suggestion] {
+  display:flex;flex-wrap:wrap;gap:0 6px;border-top:1px dashed #aec2b2;background:#f4f6e9;
+  padding:2px 12px;color:#435d52;border-radius:0;font-size:.95rem;font-weight:600
+}
+#screen .fair-entry .entry-actions {width:auto}
+#screen .fair-entry .entry-actions button {color:#124c41;background:none;padding:4px 0;text-decoration:underline;text-underline-offset:.2em}
+#screen .fair-entry button:focus-visible {outline:3px solid #9d3f23;outline-offset:2px}
+@container (max-width:330px) {
+  #screen .fair-invites {padding:9px 7px 11px;gap:6px}
+  #screen .fair-invites button {padding-inline:3px;gap:3px}
+  #screen .fair-invites svg,#screen .fair-invites [data-fair-open=play] span:first-child {display:none}
+  #screen .fair-welcome {min-height:116px}
+  #screen .fair-welcome>div {max-width:54%}
+  #screen .fair-welcome::before {background:linear-gradient(94deg,#e3f8e5 8%,#e3f8e5f5 40%,#e3f8e500 62%)}
+}
+@container (max-width:245px) {
+  #screen .fair-invites {flex-wrap:wrap}
+  #screen .fair-invites button {width:100%}
+  #screen .fair-welcome {padding-right:4%;padding-top:30cqw}
+  #screen .fair-welcome>div {max-width:100%;background:#f3ffe8ed;padding:6px 8px;border-radius:10px}
+  #screen .fair-welcome img {object-fit:contain;object-position:top}
+}
+@container (max-width:360px) {
+  html.reading-large #screen .fair-welcome img {position:static;aspect-ratio:84/31;height:auto}
+  html.reading-large #screen .fair-welcome {display:block;padding:0}
+  html.reading-large #screen .fair-welcome>div {max-width:100%;text-align:center;padding:5px 6px}
+  html.reading-large #screen .fair-welcome::before {display:none}
+}

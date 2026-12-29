@@ -6,7 +6,7 @@ import {printWorksheet} from "./classroom.js";
 import {fields} from "./subject-guide.js";
 import {escapeHTML as esc} from "./interview-view.js";
 import {parseCatalogueQuery,matchesQuery,groupQueryNote,queryIssue} from "./catalogue-search.js";
-import {juniorSubjects,subjectGroups} from "./junior-subjects.js";
+import {juniorSubjects,subjectGroups,alternatives,juniorOptions as subjects} from "./junior-subjects.js";
 import {autoAssign,schoolFromHash,feasibility} from "./school-grid.js";
 import {schoolPanel,bindSchool,schoolLabels} from "./school-view.js";
 import {contrast} from "./junior-analysis.js";
@@ -18,8 +18,6 @@ import "./junior.css";
 
 const overview="https://lifeplanning.edb.gov.hk/tc/parents/junior-senior-secondary-level.html";
 const maths="https://www.edb.gov.hk/tc/curriculum-development/kla/ma/q-a.html";
-const appl="https://www.edb.gov.hk/tc/curriculum-development/cross-kla-studies/applied-learning/index-1.html";
-const languages="https://www.hkeaa.edu.hk/tc/HKDSE/assessment/subject_information/category_c_subjects/other_resources";
 const link=(url,label)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(label)} ↗</a>`;
 const stages={intro:"選科入門",pick:"探索科目",compare:"比較組合",school:"校本選科"};
 const grades={
@@ -27,13 +25,6 @@ const grades={
   2:["中二","試一試兩種不同的科目","同樣喜歡環保，可以做科學實驗，也可以用地圖研究社區。揀兩科各試一個活動，問老師借閱高中課本或功課，看看哪種練習你願意多做。"],
   3:["中三","先揀喜歡的科目，再排後備","帶上學校的選科表，看看哪些科目能一起讀。試排首選和後備兩個組合，想想如果沒有獲派第一志願，你仍想保留哪一科。"]
 };
-const alternatives={
-  apl:{learn:"在工作情境中學理論、做練習。可探索「創意學習」「媒體及傳意」「商業、管理及法律」「服務」「應用科學」「工程及生產」六大範疇。",
-    interest:"你想邊做邊學，先體驗某個行業的工作。",tryIt:"找一門感興趣的課程，查清上課地點、時間、交通和甄選安排。",url:appl},
-  lang:{learn:"現有法語、德語、日語、韓語、西班牙語和烏爾都語。考評局公布由 2028 年文憑試起另有印地語。",
-    interest:"你喜歡學新語言，願意持續練習聽、講、讀、寫。",tryIt:"查閱指定語言考試，向學校核對報名方法、考試日期及提交成績限期。",url:languages}
-};
-const subjects={...juniorSubjects,...alternatives};
 const areas=Object.entries(fields).filter(([key])=>Object.values(juniorSubjects).some(o=>o.areas.includes(key)));
 const groups=[...subjectGroups,{label:"其他選擇",ids:["apl","lang"]}];
 // Familiar ways students describe subjects and activities, for search only.

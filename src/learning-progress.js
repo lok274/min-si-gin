@@ -3,6 +3,10 @@
 const steps={intro:"選科入門",pick:"探索科目",compare:"比較組合",school:"校本選科"};
 const year=["","中一","中二","中三","中四","中五","中六"];
 export function progressHint({tab,visit},state,saved){
+  if(visit?.fair){
+    const {log,phase}=visit.fair;
+    return phase==="done"?"三關已完成，打開探索護照":log.length===3?"已過三關，回顧今次體驗":`今局完成 ${log.length} / 3 關`;
+  }
   const {junior,match,dse,progress,profile}=state;
   switch(tab){
     case "junior":{
@@ -40,7 +44,7 @@ export function continuation(entries,state,saved,tabs,practice,shared){
   const items=entries.map(entry=>{
     const {tab,visit}=entry;
     const grade=year[visit.grade];
-    const title=tab==="catalogue"?"課程名錄":tabs[tab];
+    const title=visit.fair?"校園嘉年華":tab==="catalogue"?"課程名錄":tabs[tab];
     return {id:tab,title:(grade?grade+" · ":"")+title,hint:progressHint(entry,state,saved)};
   });
   if(practice)items.unshift(practice);
@@ -52,7 +56,7 @@ export function continuation(entries,state,saved,tabs,practice,shared){
     <div class="continue-head"><h2>接住做</h2>${shared?'<button type="button" class="back small" data-finish-shared>清除並交機</button>':""}</div>
     ${row(items[0],true)}
     ${items.length>1?`<details><summary>其他進度（${items.length-1}）</summary>${items.slice(1).map(item=>row(item)).join("")}</details>`:""}
-    <p class="continue-hint">只限本分頁，重新載入或關閉後會失去接續位置。${shared?"用完請按「清除並交機」。":"可在生涯檔案另存規劃。"}${practice?"答案和錄音不會存入檔案。":""}</p>
+    <p class="continue-hint">只限本分頁，重新載入或關閉後會失去接續位置。${shared?"用完請按「清除並交機」。":"可在生涯檔案另存規劃。"}${practice?"答案和錄音不會存入檔案。":""}${entries.some(e=>e.visit.fair)?"遊戲進度和印章只留在本分頁。":""}</p>
     <div class="continue-options">
       ${practice?'<button type="button" class="path-text" data-discard-practice>清除這次練習</button>':""}
       ${entries.length?'<button type="button" class="path-text" data-toggle-visits aria-expanded="true">隱藏工具進度</button>':""}
