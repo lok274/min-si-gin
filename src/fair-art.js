@@ -1,10 +1,28 @@
 // Original vector pieces shared by the interactive boards, map and stamps.
 // Every board also describes its changing values with real HTML.
-import {grid,headlines,places,events,times} from "./fair-game.js";
+import {grid,headlines,places,events,times,directions,stepTo} from "./fair-game.js";
+import {posterSticker,posterParts} from "./fair-poster.js";
 
 export const campusArt=new URL("./fair-campus.svg",import.meta.url).href;
 const ink="#173f46", gold="#ffbe38", coral="#f57a55", mint="#43b79e", blue="#499ec3", paper="#fffbea";
 const glyphs={
+  poster:`<rect x="9" y="8" width="46" height="48" rx="6" fill="#fff6ce"/><path d="M18 19h28M32 19v21m-7 0h14" stroke="#127766" stroke-width="5"/>
+    <path d="M17 49h30" stroke="${coral}" stroke-width="4"/>`,
+  arrow:`<path d="M27 16h9v42h-9Z" fill="#cd894b"/><path d="M5 12h37V6l18 18-18 18v-7H5Z" fill="#ffd155"/><path d="M15 23h27m-6-6 6 6-6 6" stroke-width="4"/>`,
+  stop:`<path fill="${coral}" d="M20 6h24l14 14v24L44 58H20L6 44V20Z"/><path d="M19 32h26" stroke="#fff8dc" stroke-width="8"/>`,
+  pond:`<ellipse cx="31" cy="40" rx="28" ry="15" fill="#7ad5ed"/><path d="M15 36q5-4 10 0m9 10q5-4 10 0" stroke="#fff8e3"/>
+    <path d="M20 24Q8 16 12 11q5-4 16 9 10-16 17-10 4 6-10 14l-7-2Z" fill="#fbe585"/><path d="m33 14-9 16" stroke-width="4"/>`,
+  cash:`<rect x="4" y="11" width="47" height="31" rx="4" fill="#6fc9a1"/><path d="M10 21v11m34-11v11"/><circle cx="27" cy="26" r="9" fill="#fff8cf"/>
+    <circle cx="43" cy="42" r="15" fill="#ffbe38"/><circle cx="43" cy="42" r="8" stroke="#fff5c9"/>`,
+  mic:`<g transform="rotate(34 32 31)"><rect x="26" y="23" width="12" height="35" rx="5" fill="${blue}"/><circle cx="32" cy="20" r="15" fill="#dbefea"/>
+    <path d="M18 21h28M23 13h18M23 28h18M32 39v4"/></g>`,
+  drum:`<path d="M8 24v24q24 16 48 0V24" fill="${coral}"/><path d="M11 30l10 21 11-18 11 18 10-21" stroke="#fff4c2"/>
+    <ellipse cx="32" cy="25" rx="24" ry="8" fill="#fffdec"/><path d="M5 7l20 17m34-17L39 24" stroke-width="4"/>`,
+  guitar:`<path d="M24 24q-8-1-10 8Q1 36 6 49q7 15 21 6 4-3 4-8 12-3 8-13Z" fill="#f9ab3b"/>
+    <path d="M23 38 49 8l7 6-26 30Z" fill="#a36542"/><path d="m45 12 8-7 6 6-7 8Z" fill="${coral}"/>
+    <circle cx="22" cy="41" r="6" fill="${ink}"/><path d="m14 45 5 5"/>`,
+  hoop:`<rect x="5" y="5" width="54" height="33" rx="6" fill="#e1f5ee"/><path d="M21 29V16h22v13"/>
+    <path d="m15 32 8 24h18l8-24-24 22m-8-22 22 22" fill="#fff9e3"/><path d="M11 31h42" stroke="#d45436" stroke-width="6"/>`,
   art:`<path fill="#ffd48b" d="M32 5C13 5 4 18 5 35q2 22 25 24c15 1 2-12 11-16 5-2 17 3 18-10C60 17 46 5 32 5Z"/>
     <circle cx="17" cy="26" r="5" fill="${coral}"/><circle cx="30" cy="17" r="5" fill="${mint}"/><circle cx="18" cy="42" r="5" fill="${blue}"/>
     <path d="M39 39 53 8q5-8 7 0L47 43Z" fill="#ed7748"/><path d="M27 54q8-2 8-11 2-11 12-4 8 13-20 15Z" fill="${mint}"/>`,
@@ -87,18 +105,17 @@ const bunting=`<path d="M-12 7Q210 72 501 4" stroke="${ink}" stroke-width="2"/>$
 
 export function poster(g){
   const bg={rocket:"#a1dedb",ice:"#ffd3c4",flower:"#ffe27b"}[g.motif]||"#eee7ce";
-  const big=g.center;
-  return frame(`${sky}${tree(34,185,1.5)}${tree(416,194,1.4)}${tree(455,202)}${stall(78,204,1.2,"#188c86")}${bunting}
-    <ellipse cx="249" cy="233" rx="129" ry="10" fill="#639557"/>
-    <g transform="rotate(-3 235 120)"><path d="M171 228l25-152M315 232L282 82" stroke="#99633c" stroke-width="12"/>
-    <rect x="138" y="18" width="207" height="195" rx="9" fill="#9d6334"/>
-    <rect x="142" y="14" width="199" height="191" rx="7" fill="${bg}" stroke="#fffbee" stroke-width="8"/>
-    <rect x="146" y="18" width="191" height="183" fill="url(#cf-dots)"/>
-    <path d="M212 6h55v17h-55Z" fill="#e5993d" opacity=".8"/>
-    ${g.motif?use(g.motif,big?177:199,big?24:95,big?128:84):`<circle cx="241" cy="${big?91:142}" r="37" stroke="#82988c" stroke-dasharray="6 7" stroke-width="3"/>${text(242,big?104:154,"?",39,"#617464")}`}
-    ${g.headline===null?`<path d="M175 ${big?172:66}h132" stroke="#819384" stroke-dasharray="10 9" stroke-width="6"/>`:text(242,big?183:80,headlines[g.headline],big?29:39)}
-    <path d="M163 89l15 4M163 105l15-6M308 106l11 7M310 99l10-7" stroke="${coral}" stroke-width="4"/></g>
-    ${use("guide",344,131,119)}`);
+  const size=posterParts(g).art.w;
+  return frame(`<path d="M0 0h480v288H0Z" fill="#afcf77"/>${sky}${tree(26,184,1.4)}${tree(451,193,1.4)}${stall(32,236,.92,"#188c86")}${bunting}
+    <ellipse cx="243" cy="269" rx="171" ry="10" fill="#639557"/>
+    <path d="M116 268l21-164M365 268L342 104" stroke="#99633c" stroke-width="14"/>
+    <rect x="65" y="21" width="350" height="235" rx="12" fill="#9d6334"/>
+    <rect x="69" y="17" width="342" height="230" rx="9" fill="${bg}" stroke="#fffbee" stroke-width="8"/>
+    <rect x="74" y="21" width="332" height="221" fill="url(#cf-dots)"/>
+    <path d="M206 6h68v18h-68Z" fill="#e5993d" opacity=".85"/>
+    ${posterSticker(g,"art",g.motif?use(g.motif,-size/2,-size/2,size):`<circle r="37" stroke="#82988c" stroke-dasharray="6 7" stroke-width="3"/>${text(0,14,"?",40,"#617464")}`)}
+    ${posterSticker(g,"text",g.headline===null?`<path d="M-65 0h130" stroke="#819384" stroke-dasharray="10 9" stroke-width="6"/>`:text(0,g.center?11:15,headlines[g.headline],g.center?32:42))}
+    ${use("guide",404,193,82)}`,288);
 }
 export function mapScene(g){
   const sites={gate:[172,206],trees:[238,116],court:[384,108]};
@@ -139,7 +156,11 @@ export function robotBoard(g){
   const end=g.path.at(-1);
   return frame(`<path d="M0 0h480v257H0Z" fill="#75b592"/><path d="M0 0h480v257H0Z" fill="url(#cf-dots)"/>
     ${tiles}<polyline points="${route}" stroke="#168275" stroke-width="7" stroke-dasharray="3 11"/>
-    <g data-bot-art transform="translate(${px(end)-32} ${py(end)-36})">${use("bot",0,0,64)}</g>`,257);
+    <g data-bot-art transform="translate(${px(end)-32} ${py(end)-36})">${use("bot",0,0,64)}</g>
+    ${Object.keys(directions).map(key=>{
+      const to=stepTo(end,key);
+      return to===null||end===goal||g.moves.length>=12?"":`<rect data-cf-pin="move" data-value="${key}" x="${px(to)-37}" y="${py(to)-37}" width="74" height="74" rx="12" fill="transparent" stroke="#177260" stroke-width="3" stroke-dasharray="6 6"/>`;
+    }).join("")}`,257);
 }
 
 export function shopBoard(g,stats,rush=false){

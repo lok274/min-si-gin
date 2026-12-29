@@ -12,6 +12,12 @@ const optionList=(key,entries,current)=>row(key,Object.entries(entries),current)
 const name=id=>events[id][0];
 
 function design(g){
+  const editor=g.editing?group("逐步移動"+(g.editing==="art"?"圖案":"標題"),Object.entries(directions)
+    .map(([key,[,,name,symbol]])=>button("shift",symbol,key,null,`aria-label="向${name}移"`)).join(""),"cf-controls"):"";
+  const adjust=g.motif||g.headline!==null?`<div class="cf-adjust"><p>拖動海報上嘅圖案或標題，或者揀一件用方向鍵移。</p>
+    <div class="cf-options">${g.motif?button("piece","移圖案","art",g.editing==="art"):""}
+    ${g.headline!==null?button("piece","移標題","text",g.editing==="text"):""}
+    ${button("restore","還原位置","",null,g.positions?"":"disabled")}</div>${editor}</div>`:"";
   const tools=group("揀一個圖案",optionList("motif",Object.fromEntries(Object.entries(motifs)
     .map(([id,label])=>[id,icon(id)+label])),g.motif),"cf-motifs")+
     group("配一句標題",row("headline",headlines.map((t,i)=>[i,t]),g.headline))+
@@ -19,7 +25,7 @@ function design(g){
   const outcome=!g.motif?"先揀圖案，再配標題。可以隨時換。":
     g.headline===null?`揀咗${motifs[g.motif]}，再揀一句標題。`:
     `${motifs[g.motif]}配「${headlines[g.headline]}」。${g.center?"大圖吸引同學行近睇。":"大字方便遠處嘅同學睇清楚。"}`;
-  return {art:poster(g),tools,outcome,cta:"掛起海報"};
+  return {art:poster(g),adjust,tools,outcome,cta:"掛起海報"};
 }
 
 function locate(g){
@@ -38,7 +44,7 @@ function routeBot(g){
   const arrows=Object.entries(directions).map(([key,[,,label,symbol]])=>button("move",symbol,key,null,
     `aria-label="向${label}一步" ${g.moves.length>=12||pos===target?"disabled":""}`)).join("");
   const tools=`<p class="cf-sr">地圖有 ${grid.rows} 行，每行 ${grid.cols} 格。樹喺${grid.blocked.map(spot).join("、")}。</p>`+
-    group("逐步按方向排路線",arrows,"cf-controls")+
+    group("按方向鍵或點相鄰虛線格",arrows,"cf-controls")+
     `<div class="cf-sequence"><span aria-hidden="true">${g.moves.map(d=>directions[d][3]).join(" ")||"…"} </span>
     <span class="cf-sr">${g.moves.map(d=>directions[d][2]).join("、")}</span>${g.moves.length} / 12 步</div>
     <div class="cf-options cf-subtools">

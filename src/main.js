@@ -2048,7 +2048,7 @@ document.addEventListener("click", event => {
       clearPractice();haltTimer(true);planning.refreshProgress();
       focusCatalogueItem(screen.querySelector("[data-task-menu]"));
     });
-    if(data.resume||data.fairOpen||data.finishShared!==undefined||data.toggleVisits!==undefined)return planning.action(data);
+    if(data.resume||data.fairOpen||data.fairMission!==undefined||data.finishShared!==undefined||data.toggleVisits!==undefined)return planning.action(data);
   }
   if (data.helpGuide)return launchGuide(target);
   if (data.taskMenu!==undefined&&state.page===0){

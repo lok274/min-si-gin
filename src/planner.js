@@ -3,7 +3,7 @@ import {continuation} from "./learning-progress.js";
 import "./learning-progress.css";
 import {guideButton} from "./student-tasks.js";
 import {newProgress} from "./progress-data.js";
-import {audiences,entryGuide,fairLabel,homeTools,suggestAreas,toolOrder} from "./study-entry.js";
+import {audiences,entryGuide,fairLabel,homeTools,missionLabel,suggestAreas,toolOrder} from "./study-entry.js";
 import {newJunior} from "./junior-plan.js";
 import {savedAlerts} from "./updates-summary.js";
 import {portfolioKey,newProfile} from "./portfolio-base.js";
@@ -140,6 +140,8 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   function refreshProgress(){
     const label=document.querySelector("[data-fair-label]");
     if(label)label.textContent=fairLabel(!visitsHidden&&games.get(grade()));
+    const mission=document.querySelector("[data-mission-label]");
+    if(mission)mission.textContent=missionLabel(!visitsHidden&&games.get(grade()));
     const panel=document.querySelector("[data-learning-progress]");
     if(!panel)return;
     const open=panel.querySelector("details[open]");
@@ -370,11 +372,12 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   }
   const restore=entry=>show(entry.tab,entry.index,entry.role,entry.visit);
   function action(data){
+    if(data.fairMission!==undefined)return showFair(grade(),"mission");
     if(data.fairOpen)return showFair(grade(),data.fairOpen);
     if(data.resume){
       if(data.resume==="catalogue")return enter("catalogue");
       const entry=visits.get(data.resume);
-      if(entry?.visit.fair)return showFair(entry.visit.grade,"play");
+      if(entry?.visit.fair)return showFair(entry.visit.grade,entry.visit.fair.inMission?"mission":"play");
       if(entry)return restore(entry);
       return;
     }

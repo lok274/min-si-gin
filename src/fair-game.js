@@ -45,21 +45,21 @@ export function newGame(grade,earned=0){
   return {grade,phase:"play",earned,log:[],favorite:null,...local};
 }
 
-export function stepTo(from,key){
+export function stepTo(from,key,board=grid){
   const [dx,dy]=directions[key];
-  const x=from%grid.cols+dx, y=Math.floor(from/grid.cols)+dy;
-  const next=y*grid.cols+x;
-  if(x<0||x>=grid.cols||y<0||y>=grid.rows||grid.blocked.includes(next))return null;
+  const x=from%board.cols+dx, y=Math.floor(from/board.cols)+dy;
+  const next=y*board.cols+x;
+  if(x<0||x>=board.cols||y<0||y>=board.rows||board.blocked.includes(next))return null;
   return next;
 }
 
 // Shortest way from the current square, including after an arbitrary detour.
-export function hintStep(from,goal){
+export function hintStep(from,goal,board=grid){
   const seen=new Set([from]), queue=[[from,null]];
   for(const [here,first] of queue){
-    if(here===goal)return first;
+    if(Array.isArray(goal)?goal.includes(here):here===goal)return first;
     for(const key of Object.keys(directions)){
-      const next=stepTo(here,key);
+      const next=stepTo(here,key,board);
       if(next!==null&&!seen.has(next)){
         queue.push([next,first??key]);
         seen.add(next);
@@ -144,7 +144,7 @@ export function ready(g){
 
 function record(g,n){
   if(g.grade===1){
-    if(!n)return {text:`你用${motifs[g.motif]}配上「${headlines[g.headline]}」，${g.center?"大圖放中間，先吸引視線":"大標題放上面，先帶出訊息"}。`,ids:["art","design"]};
+    if(!n)return {text:`你用${motifs[g.motif]}配上「${headlines[g.headline]}」，${g.positions?"自己排好圖案同標題嘅位置":g.center?"大圖放中間，先吸引視線":"大標題放上面，先帶出訊息"}。`,ids:["art","design"]};
     if(n===1)return {text:`你揀咗${places[g.place].name}。${places[g.place].effect}`,ids:["geog",g.place==="court"?"phy":"design"]};
     return {text:`你用 ${g.moves.length} 步送到海報。將一條路拆成指令，就係寫程式嘅第一步。`,ids:["ict"]};
   }

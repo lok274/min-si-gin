@@ -22,22 +22,30 @@ export function toolOrder(keys,audience){
 
 const fairArt=new URL("./fair-campus.svg",import.meta.url).href;
 const themes=["","發現自己","體驗不同工作","選擇自己的路"];
+export const missionTitles=["","機械人尋寶","開一日小店","職業體驗街"];
+export const missionLabel=game=>game?.mission?(game.mission.end?"重溫結局":"繼續任務"):"隨機任務";
 function fairEntry({grade,label},actions,game){
   return `<section class="fair-entry" aria-label="校園嘉年華">
     <div class="fair-welcome">
       <img src="${fairArt}" width="840" height="310" alt="">
       <div><span>${label} · ${themes[grade]}</span>
-        <h2>校園嘉年華</h2><p>3 關 · 約 3–5 分鐘</p>
+        <h2>校園嘉年華</h2><p>主線 3 關 · 約 3–5 分鐘</p>
       </div>
     </div>
     <div class="fair-invites">
       <button type="button" data-fair-open="play" aria-haspopup="dialog"><span aria-hidden="true">▶</span> <span data-fair-label>${fairLabel(game)}</span></button>
       <button type="button" data-fair-open="book" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="3"/><circle cx="12" cy="10" r="4"/><path d="M8 17h8"/></svg>探索護照</button>
     </div>
+    <button type="button" class="fair-mission" data-fair-mission aria-haspopup="dialog">
+      <svg aria-hidden="true" viewBox="0 0 32 32" fill="#135048">
+        <g transform="rotate(-12 16 16)"><rect x="4" y="4" width="24" height="24" rx="6" fill="#fffcdf" stroke="currentColor" stroke-width="2"/>
+        <circle cx="10" cy="10" r="2.4"/><circle cx="16" cy="16" r="2.4"/><circle cx="22" cy="22" r="2.4"/></g>
+      </svg><span data-mission-label>${missionLabel(game)}</span><strong>${missionTitles[grade]}</strong><span aria-hidden="true">→</span>
+    </button>
     <div data-suggestion><span>直接選科</span>${actions}</div>
   </section>`;
 }
-export const fairLabel=game=>!game?"開始冒險":game.phase==="done"?"重溫冒險":"繼續冒險";
+export const fairLabel=game=>!game||game.onlyMission?"開始冒險":game.phase==="done"?"重溫冒險":"繼續冒險";
 
 // A recommended tool has one button, whether it is featured or in the grid.
 export function homeTools(audience,keys,chip,game){

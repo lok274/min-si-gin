@@ -4,6 +4,7 @@ const steps={intro:"選科入門",pick:"探索科目",compare:"比較組合",sch
 const year=["","中一","中二","中三","中四","中五","中六"];
 export function progressHint({tab,visit},state,saved){
   if(visit?.fair){
+    if(visit.fair.inMission)return visit.fair.mission?.end?"隨機任務已完成，重溫結局":"繼續隨機任務";
     const {log,phase}=visit.fair;
     return phase==="done"?"三關已完成，打開探索護照":log.length===3?"已過三關，回顧今次體驗":`今局完成 ${log.length} / 3 關`;
   }
