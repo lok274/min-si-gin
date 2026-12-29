@@ -137,7 +137,7 @@ export function renderList(root,ctx) {
     const el=event.target.closest("button");
     if(!el)return;
     const d=el.dataset, i=Number(el.closest("[data-application]")?.dataset.application);
-    if(d.handOver!==undefined&&store.shared&&confirm("清除此分頁的升學清單、DSE 成績及選科偏好，然後交機？"))return ctx.handover();
+    if(d.handOver!==undefined&&store.shared)return ctx.handover();
     if(d.addCourse!==undefined)ctx.search();
     if(d.nearest!==undefined)ctx.openPlan(Number(d.nearest));
     if(d.planDetails!==undefined)ctx.openCourse(i);

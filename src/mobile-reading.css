@@ -1,0 +1,116 @@
+/* Sizes follow the browser's default font and its own zoom setting. */
+html.reading-large {font-size:125%}
+html.reading-large body {font-size:1rem}
+body .top-in {height:auto;min-height:76px;flex-wrap:wrap;padding-block:8px}
+body .top-in .brand,body .top-in .header-tools button,body footer .foot-links button.small {min-height:44px}
+.header-tools [data-action=flow] {gap:0}
+.top-in .header-tools {flex-wrap:wrap;min-width:0;max-width:100%}
+.top-in #scene-mode {font-size:1rem;min-width:0;max-width:100%}
+body [data-large-text],body dialog [data-large-text] {
+  display:inline-flex;justify-content:center;align-items:center;
+  cursor:pointer;flex:none;font-weight:700;color:var(--strong);background:var(--light);
+  border:1px solid #8ca697;border-radius:9px;padding:6px 10px;
+  line-height:1.35;font-size:.95rem;min-height:44px;min-width:44px
+}
+body [data-large-text][aria-pressed=true],body dialog [data-large-text][aria-pressed=true] {
+  background:var(--teal);color:white;border-color:var(--teal);
+  text-decoration:underline;text-underline-offset:.22em
+}
+#dialog .dialog-head,.reading-large [data-student-guide] header {column-gap:8px;flex-wrap:wrap}
+#dialog .dialog-head>h2,[data-student-guide] header>h2 {flex:1 1 5em;min-width:0;overflow-wrap:anywhere}
+#dialog .dialog-head [data-action=close] {line-height:1.4;white-space:normal;max-width:100%;font-size:.94rem}
+#screen .reading-choice,#dialog .reading-choice {
+  display:block;grid-column:1/-1;overflow-wrap:anywhere;white-space:normal;max-width:100%;
+  margin-block:2px 4px;font-weight:500;font-size:.95rem;line-height:1.55;
+  color:var(--strong);padding:5px 8px;background:#e9f1e5;border-inline-start:3px solid #74987d
+}
+:is(#dialog,#screen) .reading-return:not([hidden]) {
+  display:block;min-height:46px;max-width:100%;margin:16px auto 4px;white-space:normal;
+  padding:8px 18px;border:1px solid #8ca697;background:var(--light);
+  color:var(--teal);font-size:1rem;font-weight:700;border-radius:24px
+}
+.reading-return[hidden] {display:none!important}
+:is(#dialog,#screen) .reading-return:hover {background:#e1ecdc}
+#dialog,dialog[data-student-guide] {overscroll-behavior:contain;overflow-wrap:anywhere}
+#dialog .planner-nav [data-count-plan],#screen .home-grid [data-count-plan] {
+  flex:none;min-width:1.45em;padding-inline:3px;text-align:center
+}
+#dialog .planner-nav button span,#screen .home-grid button span {min-width:0;white-space:normal;overflow-wrap:anywhere}
+:is(#dialog,#screen) label:has(>select) {min-width:0;max-width:100%}
+:is(#dialog,#screen) label>select {min-width:0;max-width:100%}
+
+@media(max-width:899px),(pointer:coarse) {
+  body .top-in {min-height:62px;gap:5px 8px}
+  .top .header-tools {margin-left:auto;gap:5px}
+  .header-tools [data-action=flow],.foot-links .back {font-size:.95rem}
+  :is(#screen,#dialog) :is(button,summary),.foot-links button {
+    min-height:44px;white-space:normal;overflow-wrap:anywhere;max-width:100%
+  }
+  :is(#screen,#dialog) :is(select,textarea,input:not([type=checkbox],[type=radio])) {
+    font-size:max(16px,1rem);max-width:100%;min-height:44px
+  }
+  :is(#screen,#dialog) :is(.back.small,.outline.small,.quiet.small,.path-text) {font-size:.95rem;line-height:1.5}
+  #dialog,#dialog.admission-dialog,dialog[data-student-guide] {
+    width:min(700px,calc(100% - 18px));max-width:calc(100% - 18px);
+    max-height:calc(var(--available-height,100dvh) - 22px);padding:clamp(12px,3vw,20px)
+  }
+  :is(#screen,#dialog) :is(.plan-note,.hint,.list,.library-question,.lesson-setup p,.report-review p,.review summary) {line-height:1.65}
+  :is(#screen,#dialog) :is(.report-review,.report-card,.interview-email,.lesson-setup) :is(summary,small,.hint) {font-size:.94rem}
+  :is(#screen,#dialog) :is(.report-review,.report-card,.quick-start) summary {padding-block:10px;cursor:pointer}
+  #screen .entry-options button,#screen .response .cta {min-height:50px}
+  #screen .response .choice,#screen .course-directory .tile-actions button,#screen .home-grid button {min-height:48px}
+  #screen .report-intro {flex-wrap:wrap}
+  #dialog .planner-nav button[data-planner=list] svg {display:none}
+  :is(#screen,#dialog) .plan-row {flex-wrap:wrap}
+}
+@media(max-width:415px) {
+  .top .top-in {padding-inline:10px;column-gap:4px}
+  .top .brand-sub {display:none}
+  .top-in #scene-mode {padding-inline:3px}
+  .top [data-large-text],#dialog [data-large-text],dialog[data-student-guide] [data-large-text] {padding-inline:5px}
+  .top .header-tools .back {padding-inline:3px}
+  #dialog .dialog-head {column-gap:6px}
+  #dialog .planner-nav button,#screen .home-grid button {gap:4px}
+  #dialog .planner-nav button svg,#screen .home-grid button svg {display:none}
+  #dialog .planner-nav button span,#screen .home-grid button span {line-height:1.5}
+  #dialog .jr-steps button {padding-inline:2px}
+  #screen .catalog-filter-header {grid-template-columns:minmax(0,1fr)}
+  #screen .catalog-filter-header .cohort-field {min-width:0}
+}
+@media(max-width:350px) {
+  .top .brand .mark {display:none}
+  #dialog .dialog-head [data-action=close] {padding-inline:6px}
+}
+html.short-view #dialog.admission-dialog .dialog-head,html.short-view #dialog .jr-steps {position:static}
+html.short-view #dialog.admission-dialog {scroll-padding-top:8px!important}
+html.short-view #dialog .planner-head .tool-switch[open] .planner-nav {max-height:none}
+html.short-view :is(#dialog,#screen) :is(input,select,textarea) {scroll-margin-block:12px}
+html.reading-large :is(#dialog,#screen) :is(button,input:not([type=checkbox],[type=radio]),select,textarea,summary) {
+  font-size:1rem;line-height:1.55;white-space:normal;overflow-wrap:anywhere;max-width:100%
+}
+html.reading-large :is(#dialog,#screen) :is(p,li,dd,dt,th,td,label,.plan-note,.hint) {font-size:1rem;line-height:1.7}
+html.reading-large :is(#dialog,#screen) :is(small,.tag,.plan-tag,.funding-badge) {font-size:.92rem;line-height:1.55}
+html.reading-large :is(#dialog,#screen) :is(h2,h3,h4) {font-size:1.15rem;line-height:1.5}
+html.reading-large :is(#dialog,#screen) :is(h2,h3,h4,button,small,summary,a) {overflow-wrap:anywhere}
+html.reading-large .top .brand-title {font-size:1.15rem}
+html.reading-large .header-tools .back {font-size:.95rem}
+html.reading-large #dialog .jr-steps {grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5em),1fr))}
+html.reading-large #screen .other-tools button,html.reading-large #dialog .planner-nav button {padding:8px}
+html.reading-large #screen .entry-options button {padding-inline:2px}
+@media(max-width:480px) {
+  html.reading-large .top .brand .mark {display:none}
+  html.reading-large .top .brand-title {font-size:1rem}
+  html.reading-large .top .header-tools {gap:3px}
+  html.reading-large .top .header-tools .back {padding-inline:2px}
+  html.reading-large #dialog .planner-nav,html.reading-large #screen .home-grid,
+  html.reading-large #screen .catalog-filters {grid-template-columns:minmax(0,1fr)}
+  html.reading-large #screen .catalog-filter-header {grid-template-columns:minmax(0,1fr)}
+  html.reading-large #screen [data-task-menu] {flex-direction:column;align-items:flex-start;gap:0}
+  html.reading-large #dialog .planner .jr-steps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.reading-large #screen .entry-options [aria-pressed=true] .grade-tick::before {font-size:.68em}
+}
+@media(max-width:367px) {
+  html.reading-large .top .header-tools .flow-detail {display:none}
+}
+@media(forced-colors:active) { [data-large-text][aria-pressed=true] {outline:3px double Highlight} }
+@media print { [data-large-text],.reading-return,.reading-choice {display:none!important} }

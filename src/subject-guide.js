@@ -1,5 +1,6 @@
 import {applyAreas} from "./study-entry.js";
-import {matchRoles,profileFor} from "./career-directory.js";
+import {readPhrase,negativeHint} from "./interest-words.js";
+import {roleSearch,profileFor} from "./career-directory.js";
 // Activity examples guide exploration, never admission decisions or psychological assessment.
 export const strengths=["同理及溝通","分析數據","動手製作","表達創作","語言閱讀","安排流程"];
 export const preferences=["與人合作","仔細查證","獨立鑽研","應變探索","有序規劃"];
@@ -20,11 +21,12 @@ export function suggest(rows,{areas=[],skills=[],styles=[],job="",year="",level=
   const target=job.trim();
   if(!areas.length&&!skills.length&&!styles.length&&!target)return [];
   const results=[];
+  const match=target?roleSearch(target):null;
   for(const row of rows){
     if(row.intake||row.archived||year&&year!==(row.year||"unknown")||level&&level!==row.level)continue;
     const field=fields[row.area];
     if(!field)continue;
-    const roles=target?matchRoles(row.index,target):[];
+    const roles=match?match(row.index):[];
     if(target&&!roles.length)continue;
     const reasons=[];
     let weight=0;
@@ -64,7 +66,7 @@ export function renderMatch(root,ctx){
     <fieldset><legend>我擅長</legend>${chips("skills",strengths.map((v,i)=>[i,v]))}</fieldset>
     <fieldset><legend>我喜歡的工作方式</legend>${chips("styles",preferences.map((v,i)=>[i,v]))}</fieldset>
     <div class="plan-dates">
-      <label class="plan-field">職業目標（選填）<input type="search" name="job" maxlength="70" id="guide-job" placeholder="例如 護士、設計師" value="${esc(choices.job)}"></label>
+      <label class="plan-field">職業目標（選填）<input type="search" name="job" maxlength="70" id="guide-job" placeholder="例如 我想做護士、寫 code" value="${esc(choices.job)}"></label>
       <label class="plan-field">課程程度<select name="level"><option value="">全部程度</option>${options("level",["學士","副學士","高級文憑"])}</select></label>
       <label class="plan-field">名錄學年<select name="year"><option value="">跨學年</option>${options("year",["2027/28","2026/27","unknown"])}</select></label>
     </div>
@@ -74,8 +76,10 @@ export function renderMatch(root,ctx){
   const results=root.querySelector("[data-guide-results]");
   function show(focus){
     const hits=suggest(ctx.rows,choices);
+    const {activity,negative}=readPhrase(choices.job);
     results.innerHTML=`<h3>${hits.length?"值得探索的課程 · "+hits.length:"暫未有配對"}</h3>
-    <p>${hits.length?"入學資格須另用 DSE 配對及院校資料核對。":"請先選擇興趣、強項或工作方式。已填職業目標可試縮短關鍵字或放寬學年及程度。"}</p>
+    ${activity?`<p>按「${esc(activity.label)}」尋找職業例子。</p>`:""}
+    <p>${negative?negativeHint:hits.length?"入學資格須另用 DSE 配對及院校資料核對。":"請先選擇興趣、強項或工作方式。已填職業目標可試縮短關鍵字或放寬學年及程度。"}</p>
     <div class="plan-grid">${hits.slice(0,choices.limit).map(({row,role,reasons})=>`<article class="plan-card" data-guide-result="${row.index}">
       <small>${esc([row.institution,row.year||"學年待核實",row.code].filter(Boolean).join(" · "))}</small>
       <h3>${esc(row.title)}</h3>

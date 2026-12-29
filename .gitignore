@@ -1,3 +1,4 @@
 node_modules/
 dist/
 interview-updates/
+__pycache__/

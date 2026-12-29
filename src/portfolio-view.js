@@ -7,7 +7,7 @@ import {blockNames,planNames,subjectNames,schoolWarnings} from "./junior-plan.js
 import {progressSummary} from "./progress-data.js";
 import {maxTargets,newProfile} from "./portfolio-base.js";
 import {snapshot,readPortfolio,applyPortfolio,portfolioDevice,listedMarks,markNames,maxBytes} from "./portfolio.js";
-import {parseCatalogueQuery,matchesQuery} from "./catalogue-search.js";
+import {parseCatalogueQuery,matchesQuery,groupQueryNote,queryIssue} from "./catalogue-search.js";
 import "./portfolio.css";
 
 const label=r=>[r.code,r.title,r.institution,r.year||"學年待核實"].filter(Boolean).join(" · ");
@@ -180,7 +180,7 @@ const say=text=>{
     filter.query=$("[data-folio-query]").value;
     const query=parseCatalogueQuery(filter.query);
     const shown=rows.filter(r=>matchesQuery(r,query));
-    $("[data-folio-options]").textContent=`選擇目標課程 · ${shown.length} 項`;
+    $("[data-folio-options]").textContent=`選擇目標課程 · ${shown.length} 項 ${queryIssue(query)||groupQueryNote(query)}`.trim();
     $("[data-folio-course]").innerHTML=shown.map(r=>`<option value="${r.index}">${esc(label(r))}</option>`).join("")||"<option>沒有結果</option>";
     if(shown.some(row=>String(row.index)===filter.selected))$("[data-folio-course]").value=filter.selected;
     filter.selected=$("[data-folio-course]").value;
@@ -204,7 +204,7 @@ const say=text=>{
     const outcome=file.grades?.forecast?"包括目標和預計成績。":file.grades?"包含目標成績，保留分頁的預計成績。":"不含成績，保留分頁的成績。";
     if(!confirm(`載入 ${file.day} 的檔案？有 ${file.profile.targets.length} 個目標及 ${file.progress.history.length} 次練習。將取代分頁內的生涯規劃、興趣、選科和訓練，保留申請清單。${outcome}`))return;
     applyPortfolio(state,file);
-    ctx.forgetTrail();
+    ctx.forgetTrail(true);
     renderPortfolio(root,ctx);
     $("[data-copy-status]").textContent="已載入 "+file.day+" 的資料，"+outcome+"本機副本未更改。";
   }
@@ -242,7 +242,7 @@ const say=text=>{
     if(button("Dse"))return ctx.openDse(null);
     if(button("Progress"))return ctx.openProgress();
     if(button("Use")){profile.job=suggested;$('[data-folio-field="job"]').value=profile.job;roleLabel();return;}
-    if(button("Hand")&&store.shared&&confirm("清除本分頁的選科、練習紀錄及規劃並交機？"))return ctx.handover();
+    if(button("Hand")&&store.shared)return ctx.handover();
     if(d.viewGoal!==undefined)return ctx.openCourse(Number(d.viewGoal));
     if(d.dropGoal!==undefined){
       profile.targets=profile.targets.filter(id=>byId.get(id).index!==Number(d.dropGoal));

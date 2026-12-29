@@ -2,6 +2,7 @@ import {taskRoute,taskMenu,guideButton} from "./student-tasks.js";
 import {openStudentGuide} from "./student-guide.js";
 import "./student-guide.css";
 import "./student-tasks.css";
+import {readPhrase,negativeHint} from "./interest-words.js";
 import {guideFocus,shorterSearch} from "./student-help.js";
 import "./progress.css";
 import {progressReport,onProgressReport} from "./progress-data.js";
@@ -19,6 +20,8 @@ import './competency-review.css';
 import './voice-coach.css';
 import './training.css';
 import './reading.css';
+import {readingControl,returnControl,layoutChoices,setupReading} from "./reading-tools.js";
+import "./mobile-reading.css";
 import { competencyReview, updateCompetencyReview } from './competency-review.js';
 import { voiceMeter, updateVoiceMeter, voiceFeedback } from './voice-coach.js';
 import { interviewerStyles, stylePicker, autoInterviewer, styleDescription } from './interviewer-style.js';
@@ -58,6 +61,8 @@ const modes = {choice:"選擇題", type:"打字", mic:"錄音"};
 const pad = n => String(n).padStart(2,"0");
 const screen = document.querySelector("#screen");
 const dialog = document.querySelector("#dialog");
+document.querySelector("#scene-mode").insertAdjacentHTML("afterend",readingControl());
+const refreshReading=setupReading(screen,dialog);
 const sceneView = createSceneView();
 let screenMotion;
 let response;
@@ -71,11 +76,11 @@ const entryParams = new URLSearchParams(location.search);
 const invitation = readLesson(entryParams);
 const schoolEntry=location.hash.startsWith("#school=");
 const sharedEntrance = schoolEntry || entryParams.get("shared")==="1" || entryParams.has("lesson");
-let notes;
+let notes,paused;
 let sharedDevice = sharedEntrance;
-const planning=planner({dialog,shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
+const planning=planner({dialog,pausedPractice,shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
   handover:()=>{
-    if(!sharedDevice)return;
+    if(!sharedDevice||!confirm("清除本分頁的選科、成績、清單、面試答案、錄音及暫存資料，然後交機？"))return;
     recentDraws.clear();
     nextTicketByBlock.clear();
     recentCourseIds=[];
@@ -101,6 +106,7 @@ const competencyChecks = new Map();
 const comparisons = new Map();
 let viewedComparison;
 function resetTraining() {
+  paused=undefined;
   competencyChecks.clear();
   comparisons.clear();
   viewedComparison=undefined;
@@ -360,7 +366,7 @@ function clearPractice() {
   Object.assign(state,{draw:null,groupTask:null,answers:new Map(),index:0,queue:null,selfReview:[false,false]});
 }
 function hasAnswerRecords() {
-  return notes?.values.some(pair=>pair.some(text=>text.trim())) || comparisons.size>0 || !!state.retry || [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
+  return Boolean(paused) || notes?.values.some(pair=>pair.some(text=>text.trim())) || comparisons.size>0 || !!state.retry || [...state.answers.values()].some(entry => !["skip","pending"].includes(entry.mode))
     || [...drafts.values()].some(hasDraft) || (state.page === 5 && (hasDraft(response) || microphone.busy));
 }
 function exitWithConfirmation(next) {
@@ -498,7 +504,8 @@ function filteredCourses(query,undo) {
   }
   const job=catalogue.job.trim();
   const rank=exactFirst(query)??(()=>0);
-  const matches = catalogueScope().filter(row => matchesQuery(row,query) && (!job || careerTools.matchRoles(row.index,job).length))
+  const match=job?careerTools.roleSearch(job):null;
+  const matches = catalogueScope().filter(row => matchesQuery(row,query) && (!match || match(row.index).length))
     .sort((left,right) => rank(left,right) || left.title.localeCompare(right.title,"zh-HK")
     || left.institution.localeCompare(right.institution,"zh-HK"));
   const changed = !catalogue.year && !job && query.terms.length && !hasCatalogueFilter()
@@ -624,6 +631,11 @@ function catalogueNote(query) {
       <button data-catalog-query="keep-year">移除搜尋中嘅學年</button>`;
   }
   const notes = [groupQueryNote(query)].filter(Boolean);
+  if(catalogue.job.trim()){
+    const job=readPhrase(catalogue.job);
+    if(job.negative)notes.push(negativeHint);
+    if(job.activity)notes.push("按「"+escapeHTML(job.activity.label)+"」尋找相關職業。");
+  }
   if (catalogue.autoYear && query.year!=="changes") notes.push(`已按搜尋切換至 ${label(query.year)}，移除學年字眼可返回最新記錄。`);
   for (const term of query.terms) {
     if (term.alias) notes.push(`「${term.alias}」按學銜「${term.title}」搜尋。`);
@@ -647,7 +659,7 @@ function catalogueContents(undo) {
         ${catalogue.byJob?"移除職業條件":"按職業搵課程"} <span aria-hidden="true">${catalogue.byJob?"−":"＋"}</span></button>
     </div>
     <div class="catalog-field catalog-search">
-      <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="例如 護理、VTC、JS3648" aria-describedby="catalog-query-note catalog-count" enterkeyhint="search">
+      <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="例如 我想做護士、VTC、JS3648" aria-describedby="catalog-query-note catalog-count" enterkeyhint="search">
     </div>
     <p role="status" class="hint" id="career-status"></p>
     ${catalogue.byJob?careerTools.jobSearch(catalogue.job):""}
@@ -664,7 +676,7 @@ function catalogueContents(undo) {
     <div id="catalog-query-note" class="hint" role="status">${catalogueNote(query)}</div>
     </div>
     <div id="career-tray">${careerTools?.comparisonTray(selectedPaths)??""}</div>
-    <div id="catalog-results">${filteredCourses(query,undo)}</div>`;
+    <div id="catalog-results">${filteredCourses(query,undo)}</div>${returnControl("catalogue")}`;
 }
 function choicesOfProgramme() {
   return `<div class="course-directory" data-course-directory>
@@ -682,7 +694,13 @@ function syncQueryYear(query) {
   setCatalogueYear(year,Boolean(year));
   return true;
 }
+function trackCatalogue(){
+  if(state.page!==0)return;
+  const used=Boolean(catalogue.search.trim()||hasCatalogueFilter()||catalogue.byJob||catalogue.browse);
+  planning.catalogue(used);
+}
 function refreshCatalogue(field) {
+  trackCatalogue();
   const directory = screen.querySelector("[data-course-directory]");
   directory.innerHTML = catalogueContents();
   const fieldTarget = field && directory.querySelector(`[data-catalog-filter="${field}"]`);
@@ -727,6 +745,8 @@ function restoreCatalogueFocus() {
     if(more)more.open=expanded.includes(card.querySelector("[data-start-course]").dataset.startCourse);
   }
   const target=tile.querySelector(`button[${action}]`);
+  // Include the end-of-list return button before restoring the bottom offset.
+  refreshReading();
   window.scrollTo(0,scroll);
   focusCatalogueItem(target);
 }
@@ -770,6 +790,7 @@ function updateCourseResults() {
   // Keep the original search input and its IME composition/cursor while typing.
   const query = parseCatalogueQuery(catalogue.search);
   if (syncQueryYear(query)) screen.querySelector("#catalog-controls").innerHTML = catalogueControls();
+  trackCatalogue();
   syncFilterDisclosure();
   screen.querySelector("#catalog-query-note").innerHTML = catalogueNote(query);
   screen.querySelector('[data-action="reset-catalogue"]').disabled = !hasCatalogueFilter() && !catalogue.search && !catalogue.byJob && !catalogue.browse;
@@ -995,6 +1016,11 @@ function privacyHint() {
     : "預設只記住最近課程和題號。清單和檔案由你選擇是否儲存。";
 }
 function clearDevice() {
+  clearPractice();
+  haltTimer(true);
+  catalogueOrigin=null;
+  Object.assign(catalogue,initialCatalogue);
+  expandedFilters=false;
   resetPaths();
   refreshCatalogue();
   cancelRecentUndo();
@@ -1015,6 +1041,7 @@ function home() {
   ${planning.entry()}
   <div class="privacy-controls">
     <label><input type="checkbox" id="shared-device" ${sharedDevice ? "checked" : ""} ${sharedEntrance ? "disabled" : ""}> 共用電腦模式</label>
+    <button type="button" class="back small" data-finish-shared ${sharedDevice?"":"hidden"}>清除並交機</button>
     ${sharedEntrance ? "" : `<button class="back small" data-action="clear-device">清除此裝置的紀錄</button>`}
   </div>
   <p class="hint" id="privacy-hint">${privacyHint()}</p>
@@ -1409,7 +1436,8 @@ function interview() {
   </div>
   ${details.activity && details.activity.kind !== "group" ? renderActivity(details.activity,language) : ""}
   ${details.material ? renderMaterial(details.material,language) : ""}
-  <section class="panel response" aria-label="回答問題" id="response-panel">${answerPanel()}</section>`;
+  <section class="panel response" aria-label="回答問題" id="response-panel">${answerPanel()}</section>
+  ${pauseControl()}`;
 }
 function reportAnswer(entry) {
   if (entry.clip) return audioPlayer(entry.clip)+voiceFeedback(entry.voice);
@@ -1597,6 +1625,7 @@ function shortReport() {
     ${progressReport(state,entries,planning.progress)}
     ${observationForm(notes)}
     ${compact?"</details>":""}
+    ${pauseControl()}
     <div class="actions"><button class="back" data-step="0">清除本局，返回選課</button>
     ${classroom?'<button class="cta" data-step="9">下一位同學 →</button>':`<button class="cta" data-quick="${state.course}">揀另一項短練</button>`}</div>`;
 }
@@ -1623,7 +1652,8 @@ function showReport() {
   ${sample ? "" : progressReport(state,entries,planning.progress)}
   ${motive ? motivationSelfReview(motive,sample) : ""}
   <div class="report-actions" id="report-actions">${reportActions()}</div>
-  ${reportReview(entries,sample)}`;
+  ${reportReview(entries,sample)}
+  ${sample?"":pauseControl()}`;
 }
 function showDeparture() {
   const language = questionLanguage("final-remarks");
@@ -1665,7 +1695,7 @@ function presentScreenScene() {
 function render() {
   clearPlayback();
   document.body.dataset.page = state.page;
-  document.body.toggleAttribute("data-lesson",Boolean(state.short) || state.page===9);
+  document.body.toggleAttribute("data-lesson",Boolean(state.short && state.page!==0) || state.page===9);
   screen.innerHTML = renderPage[state.page]();
   presentScreenScene();
 }
@@ -1689,18 +1719,55 @@ function playScreenMotion(effect, complete, destination) {
   }
 }
 
-function go(page) {
+function pauseControl(){
+  // Classroom links have their own next-pupil flow, with no return shortcut.
+  if(invitation&&invitation.short===state.short)return "";
+  return `<div class="pause-practice">
+    <button type="button" class="outline" data-pause-practice>${state.page===5?"暫停，稍後再答":"暫離，保留回顧"}</button>
+    <p>返回首頁後可在本分頁繼續。${sharedDevice?"交給下一位前，請先清除並交機。":"重新載入會清除答案和錄音。"}</p>
+  </div>`;
+}
+function pausedPractice(){
+  if(!paused)return null;
+  const name=state.retry?"重答":state.short?"短練":"面試";
+  const hint=paused.page===6?"重看回饋和自評":`第 ${state.index+1} / ${route().length} 題 · ${answerTimer.remaining!==undefined?"計時已暫停":"返回原題"}`;
+  return {id:"practice",title:name+(paused.page===6?"回顧":"已暫停"),hint};
+}
+function pausePractice(){
+  if(![5,6].includes(state.page)||invitation&&state.short===invitation.short)return;
+  if(microphone.busy)return stopBeforeAction(pausePractice);
+  if(state.page===5)drafts.set(question(),{...response,status:""});
+  const sections=Array.from(screen.querySelectorAll("details"),item=>item.open);
+  paused={page:state.page,sections,retry:screen.querySelector("#retry-select")?.value};
+  go(0,"pause");
+  focusCatalogueItem(screen.querySelector('[data-resume="practice"]'));
+}
+function resumePractice(){
+  if(!paused||state.page!==0)return;
+  const {page,sections,retry}=paused;
+  paused=undefined;
+  go(page,"resume");
+  screen.querySelectorAll("details").forEach((el,i)=>el.open=Boolean(sections[i]));
+  const picker=screen.querySelector("#retry-select");
+  if(picker&&retry){
+    picker.value=retry;
+    screen.querySelector("#retry-buttons").innerHTML=retryButtons(retry);
+  }
+  if(page===5)updateTimer();
+}
+function go(page,transition) {
+  const preserve=transition==="pause"||transition==="resume";
   const from=state.page;
   clearTimeout(queueTimer);
   sceneView.cancel();
   microphone.cancel();
-  haltTimer(true);
+  haltTimer(!preserve);
   silenceSpeech();
   cancelRecentUndo();
   const startedPractice = page === 5 && state.page !== 5;
   state.page = page;
-  if (sharedDevice && (page===0 || page===9)) planning.reset();
-  if (sharedDevice && (page===0 || page===9) && from>=5) {
+  if (!preserve && sharedDevice && (page===0 || page===9)) planning.reset();
+  if (!preserve && sharedDevice && (page===0 || page===9) && from>=5) {
     catalogueOrigin=null;
     resetPaths();
     Object.assign(catalogue,initialCatalogue);
@@ -1713,16 +1780,16 @@ function go(page) {
   }
   render();
   if (page === 4 && state.queue) updateWaitingCall();
-  if (startedPractice && !state.retry) {
+  if (!preserve && startedPractice && !state.retry) {
     rememberCourse(state.course);
     guardPractice();
   }
-  if (page===5 && state.style==="timed") toggleTimer();
+  if (!preserve && page===5 && state.style==="timed") toggleTimer();
   if (dialog.open) dialog.close();
   dialog.replaceChildren();
   screen.focus({preventScroll:true});
   window.scrollTo(0,0);
-  if(page===0 && (from===2 || from>=5)) restoreCatalogueFocus();
+  if(!preserve && page===0 && (from===2 || from>=5)) restoreCatalogueFocus();
 }
 function updateResponse(focusSelector) {
   clearPlayback();
@@ -1877,7 +1944,7 @@ function openDialog(heading, body, wide = false, closeLabel = "關閉") {
   if (!dialog.open) pageBeforeDialog = document.activeElement;
   const restoreFocus = pageBeforeDialog;
   dialog.classList.toggle("admission-dialog",wide);
-  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${heading}</h2><button class="quiet small" data-action="close" autofocus>${escapeHTML(closeLabel)}</button></div>${body}`;
+  dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${heading}</h2>${readingControl()}<button class="quiet small" data-action="close" autofocus>${escapeHTML(closeLabel)}</button></div>${body}${wide?returnControl("dialog"):""}`;
   const discard=dialog.querySelector('[data-action="confirm-exit"],[data-action="confirm-clear-device"]');
   const keep=discard?.closest(".actions")?.querySelector('[data-action="close"]');
   if(keep){
@@ -1888,6 +1955,7 @@ function openDialog(heading, body, wide = false, closeLabel = "關閉") {
   }
   if (!dialog.open) dialog.showModal();
   else (keep || dialog.querySelector('[data-action="close"]')).focus();
+  if(wide)layoutChoices(dialog);
   dialog.scrollTop = 0;
   if (wide) dialog.style.scrollPaddingTop = Math.ceil(dialog.querySelector(".dialog-head").getBoundingClientRect().height + 8) + "px";
   else dialog.style.removeProperty("scroll-padding-top");
@@ -1912,6 +1980,10 @@ dialog.addEventListener("close",() => {
   // A navigation may already have moved focus to a new page or restored a card.
   if (pageBeforeDialog?.isConnected && !dialog.contains(pageBeforeDialog)
       && [document.body,pageBeforeDialog].includes(document.activeElement)) focusCatalogueItem(pageBeforeDialog);
+  if(pageBeforeDialog?.dataset?.resume && !pageBeforeDialog.isConnected && document.activeElement===document.body){
+    const trigger=screen.querySelector(`[data-resume="${pageBeforeDialog.dataset.resume}"]`);
+    focusCatalogueItem(trigger??screen.querySelector("[data-task-menu]"));
+  }
   if(pageBeforeDialog?.dataset?.planner && !pageBeforeDialog.isConnected && document.activeElement===document.body){
     const trigger=screen.querySelector(`.planner-home [data-planner="${pageBeforeDialog.dataset.planner}"]`);
     if(trigger)focusCatalogueItem(trigger);
@@ -1969,6 +2041,15 @@ document.addEventListener("click", event => {
   if (screenMotion) return;
   // A double click can land on a restored draft when motion is disabled.
   if (state.page===5 && event.detail>1 && ["submit","skip","confirm-exit"].includes(data.action)) return;
+  if (data.pausePractice!==undefined)return pausePractice();
+  if (state.page===0){
+    if(data.resume==="practice")return resumePractice();
+    if(data.discardPractice!==undefined&&paused)return exitWithConfirmation(()=>{
+      clearPractice();haltTimer(true);planning.refreshProgress();
+      focusCatalogueItem(screen.querySelector("[data-task-menu]"));
+    });
+    if(data.resume||data.finishShared!==undefined||data.toggleVisits!==undefined)return planning.action(data);
+  }
   if (data.helpGuide)return launchGuide(target);
   if (data.taskMenu!==undefined&&state.page===0){
     target.focus({preventScroll:true});
@@ -2046,6 +2127,7 @@ document.addEventListener("click", event => {
   if (data.admissions !== undefined) return openAdmissions(Number(data.admissions));
   if (data.library !== undefined) return openLibrary(Number(data.library));
   if (data.step !== undefined) {
+    if (data.step==="0"&&paused&&state.page===0)return focusCatalogueItem(screen.querySelector('[data-resume="practice"]'));
     if ((Number(data.step) < 5 || data.step==="9") && state.page >= 5) {
       return exitWithConfirmation(() => { clearPractice(); go(Number(data.step)); });
     }
@@ -2091,12 +2173,12 @@ document.addEventListener("click", event => {
   }
   switch(data.action) {
     case "flow":
-      if (state.short || state.page===9) return openDialog("同題與短練流程",
+      if ((state.short&&!paused) || state.page===9) return openDialog("同題與短練流程",
         "<ol><li>先閱讀題目或材料。</li><li>回答主題和追問。</li><li>回顧首答，按「重答主題」再練一次。</li><li>填寫觀察表後清除本局，再交給下一位同學。</li></ol>");
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "clear-device":
-      return openDialog("清除本機練習及升學紀錄？", `<p>清除後不能還原。</p><ul class="list"><li>最近課程和抽題紀錄</li><li>升學清單、申請進度和已存生涯檔案</li><li>本分頁的成績配對和訓練紀錄</li></ul><p>只影響這個瀏覽器內的「面試見」資料。</p>
+      return openDialog("清除本機練習及升學紀錄？", `<p>清除後不能還原。</p><ul class="list"><li>最近課程和抽題紀錄</li><li>升學清單、申請進度和已存生涯檔案</li><li>本分頁的成績配對、訓練紀錄和暫停中的練習（包括答案及錄音）</li></ul><p>只影響這個瀏覽器內的「面試見」資料。</p>
         <div class="actions"><button data-action="close" class="quiet">保留紀錄</button>
         <button class="cta" data-action="confirm-clear-device">清除這些紀錄</button></div>`);
     case "confirm-clear-device":
@@ -2314,8 +2396,14 @@ document.addEventListener("change",event => {
     return;
   }
   if (event.target.id === "shared-device") {
+    if(paused&&!confirm("轉換模式會清除本分頁的練習、錄音和未另存的規劃。確定轉換？")){
+      event.target.checked=sharedDevice;
+      return;
+    }
+    clearPractice();haltTimer(true);catalogueOrigin=null;
     sharedDevice = sharedEntrance || event.target.checked;
     planning.reset();
+    screen.querySelector(".privacy-controls [data-finish-shared]").hidden=!sharedDevice;
     resetPaths();
     Object.assign(catalogue,initialCatalogue);
     expandedFilters=false;
@@ -2431,7 +2519,7 @@ function guardPractice() {
   try {history.pushState({practice:true},"");} catch { /* beforeunload remains available */ }
 }
 window.addEventListener("popstate",()=>{
-  if (![5,6,7,8].includes(state.page)) return;
+  if (!paused && ![5,6,7,8].includes(state.page)) return;
   if (screenMotion) sceneView.skip();
   const guide=document.querySelector("dialog[data-student-guide][open]");
   if(guide){

@@ -1,3 +1,4 @@
+import {parseCatalogueQuery,matchesQuery,groupQueryNote,queryIssue,exactFirst} from "./catalogue-search.js";
 import {catalogueRows} from "./course-library.js";
 import {careerLesson} from "./career-directory.js";
 import {languages} from "./practice-plan.js";
@@ -147,10 +148,7 @@ export function renderProgress(root,ctx){
       $(".pg-tabs").scrollIntoView({block:"nearest"});return;
     }
     if(d.pgPortfolio!==undefined)return ctx.openPortfolio();
-    if(d.pgHandover!==undefined){
-      if(confirm("清除此分頁的練習、規劃和暫存資料並交機？"))ctx.handover();
-      return;
-    }
+    if(d.pgHandover!==undefined&&ctx.store.shared)return ctx.handover();
     if(d.pgTrain)return start(prepareLesson({course:target.index,topic:d.pgTrain,lang,round:0,set:"base-0",seconds:0}));
     if(d.pgRepeat!==undefined)return start(restore(p.stars[Number(d.pgRepeat)]));
     if(d.pgAgain!==undefined)return start(restore(p.history[Number(d.pgAgain)].ref));
@@ -171,9 +169,13 @@ export function renderProgress(root,ctx){
   function filterCourses(value){
     view.query=value;
     const q=value.trim().normalize("NFKC").toLowerCase();
-    const rows=ctx.rows.filter(row=>courseLabel(row).normalize("NFKC").toLowerCase().includes(q));
+    const query=parseCatalogueQuery(value);
+    const rows=ctx.rows.filter(row=>matchesQuery(row,query) ||
+      (!queryIssue(query)&&!query.terms.some(term=>term.negative)&&courseLabel(row).normalize("NFKC").toLowerCase().includes(q)));
+    const rank=exactFirst(query);
+    if(rank)rows.sort(rank);
     $("[data-pg-course]").innerHTML=(rows.includes(target)?"":'<option value="" disabled selected>請選擇課程</option>')+options(rows);
-    $("[data-pg-results]").textContent=rows.length+" 個結果，選擇後才更新。使用中 · "+courseLabel(target);
+    $("[data-pg-results]").textContent=(queryIssue(query)||groupQueryNote(query))+rows.length+" 個結果，選擇後才更新。使用中 · "+courseLabel(target);
   }
   root.oninput=e=>{
     if(e.target.hasAttribute("data-pg-filter"))filterCourses(e.target.value);

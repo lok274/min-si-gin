@@ -1,5 +1,5 @@
 import "./next-steps.css";
-import {interestFor} from "./interest-words.js";
+import {readPhrase,negativeHint} from "./interest-words.js";
 import {guideFocus,helpButton,shorterSearch} from "./student-help.js";
 import {occupationField} from "./occupation-fields.js";
 import {hoursFor,timeQuestion} from "./occupation-hours.js";
@@ -155,7 +155,7 @@ export function renderOccupation(root,ctx){
       ${ctx.grade?`<p class="plan-note">${["","先看看每天做甚麼，試做一個小任務。哪一步令你最投入？","試做小任務，看看你最喜歡哪部分。","先看看相關選修科，回到校本表檢查首選和後備能否排在不同欄。","先看日常工作。想了解讀甚麼科，就按「看看入行準備」。","比較入行資格和相關課程，留意是否需要進修或專業認可。","找一項工作挑戰，練習用自己的經歷解釋報讀動機。"][ctx.grade]}</p>`:""}
       <div class="plan-grid">
         <label class="plan-field">搜職業名稱
-          <input type="search" id="occupation-query" autocomplete="off" placeholder="例如 護士、社工、Programmer">
+          <input type="search" id="occupation-query" autocomplete="off" placeholder="例如 我鍾意煮嘢食、護士">
         </label>
         <label class="plan-field">選擇職業<select id="occupation-role"></select></label>
       </div>
@@ -250,7 +250,9 @@ export function renderOccupation(root,ctx){
     roles.innerHTML=names.map(t=>option(t,t,t===title)).join("");
     roles.disabled=!names.length;
     count.textContent=names.length?"找到 "+names.length+" 個職業，正在查看「"+title+"」。":"找不到職業。可試較短的名稱或看看其他工作。";
-    const interest=interestFor(search.value);
+    const {activity:interest,negative,role,spoken}=readPhrase(search.value);
+    if(negative)count.textContent=negativeHint;
+    else if(!interest&&spoken&&names.length)count.textContent="按「"+role+"」搜尋。"+count.textContent;
     if(showNext&&names.length&&search.value.trim()){
       helpButton(help,"看日常工作及入行準備",()=>{
         const heading=find("[data-occ-detail] h3");
@@ -265,7 +267,9 @@ export function renderOccupation(root,ctx){
     }
     if(!names.length){
       const before={query:search.value,paid:paid.checked};
-      if(paid.checked&&findOccupations(directory,search.value).length){
+      if(negative){
+        helpButton(help,"只清除關鍵字",()=>change("",paid.checked,before));
+      }else if(paid.checked&&findOccupations(directory,search.value).length){
         count.textContent="有相關職業，但未有薪酬例子。可以保留職業名稱再試。";
         helpButton(help,"取消薪酬篩選",()=>change(search.value,false,before));
       }else{
@@ -300,6 +304,7 @@ export function renderOccupation(root,ctx){
       helpButton(help,"返回修改職業名稱",()=>guideFocus(search));
     }
     draw();
+    if(negative)body.textContent="";
   };
   search.oninput=e=>{if(!e.isComposing)filter();};
   search.oncompositionend=()=>filter();

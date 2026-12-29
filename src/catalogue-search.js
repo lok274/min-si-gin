@@ -1,4 +1,4 @@
-import {interestFor} from "./interest-words.js";
+import {readPhrase,negativeHint} from "./interest-words.js";
 import { kinds, formats } from "./interview-review.js";
 import { catalogueRows, catalogueSearch } from "./course-library.js";
 import { inYear } from "./programmes.js";
@@ -140,6 +140,37 @@ function parseTerms(text) {
     .map(term=>["hd","高級文憑課程"].includes(term.text)?{level:"高級文憑"}:term.text==="副學士課程"?{level:"副學士"}:term);
 }
 
+// Split a spoken school/subject boundary only when the provider is known.
+// Retain ordinary structures (including codes and multi-word college names).
+const providers=[...schools.keys()].sort((a,b)=>b.length-a.length);
+function courseTerms(value) {
+  const phrase=readPhrase(value);
+  if(phrase.negative)return [{negative:true}];
+  let text=phrase.text;
+  const at=text.replace(/^(?:喺|去|入|在)\s*/u,"");
+  const school=providers.find(name=>at.startsWith(name)&&!/[a-z]/u.test(at[name.length]??""));
+  let subject=text;
+  if(school){
+    const rest=at.slice(school.length).trim();
+    subject=rest.replace(/^(?:有冇|有無|有咩|有乜|嘅|既|的|報讀|想讀|讀|學(?!士))\s*/u,"");
+    if(/^有[冇無]/u.test(rest))subject=subject.replace(/(?:可以|可以畀我)?讀$/u,"").trim();
+    text=school+" "+subject;
+  }
+  // Preserve all explicit constraints when pairing an activity with a school.
+  const content=subject.replace(/(?:嘅|的)?(?:相關)?課程$/u,"").trim();
+  const parsed=readPhrase(content);
+  // Keep the existing title alias and message for a plain 社工 search.
+  const plainSocialWork=!phrase.spoken&&!parsed.spoken&&content==="社工";
+  const direction=parsed.activity??(plainSocialWork?null:parsed.job);
+  if(direction){
+    const filter={interest:direction.label,career:!!parsed.job,coursePattern:direction.courses};
+    return school?[...parseTerms(school),filter]:[filter];
+  }
+  text=text.replace(/(?:唔使|唔駛|唔洗|毋須|不用)面試(?:嘅|的)?(?:課程)?/gu," 免面試 ");
+  if(phrase.spoken||school)text=text.replace(/(?:嘅|的)課程$/u,"");
+  return parseTerms(catalogueSearch(text));
+}
+
 export function parseCatalogueQuery(value) {
   const years = new Set();
   const normalized = normalizeCodes(value.normalize("NFKC"))
@@ -159,16 +190,15 @@ export function parseCatalogueQuery(value) {
     }).trim().replace(/\s+/g," ");
   const [year = ""] = years;
   const unsupported = [...years].some(y => y !== "unknown" && y !== "changes" && !searchYears.includes(y));
-  const interest=interestFor(withoutYear);
-  const simple=withoutYear.replace(/^(?:我)?(?:想讀|想報讀|想學|想做|鍾意|鐘意|喜歡)\s*(?=\S)/u,"");
-  const terms=interest?[{interest:interest.label,coursePattern:interest.courses}]:parseTerms(catalogueSearch(simple));
+  const terms=courseTerms(withoutYear);
   return {year,years:[...years],unsupported,withoutYear,terms};
 }
 
 export function matchesQuery(row, query) {
   if (query.unsupported || query.years.length > 1 || (query.year && !inYear(row,query.year))) return false;
   return query.terms.every(term => {
-    if (term.coursePattern) return term.coursePattern.test(row.title);
+    if (term.negative) return false;
+    if (term.coursePattern) return term.coursePattern.test(row.title.replace(/社會工作[）)]?除外/g,""));
     if (term.label) return row.schedule.label === term.label;
     if (term.change) return row.intake?.label.includes(term.change) ?? false;
     if (term.school) return row.institution === term.school;
@@ -183,9 +213,15 @@ export function matchesQuery(row, query) {
   });
 }
 
-export const groupQueryNote=query=>query.terms[0]?.interest?
-  "按興趣「"+query.terms[0].interest+"」搜尋相關課程名稱，請再核對課程內容。":query.terms.some(term=>term.group)?
-  "現有名錄以 VTC 為開辦機構整理；IVE、HKDI 等成員院校未逐項分拆。本次搜尋以 VTC 為範圍，實際開辦院校及校舍須查官方課程頁。":"";
+export function groupQueryNote(query){
+  if(query.terms.some(term=>term.negative))return negativeHint;
+  const notes=[];
+  const direction=query.terms.find(term=>term.interest);
+  if(direction)notes.push((direction.career?"按職業方向":"按興趣")+"「"+direction.interest+"」搜尋相關課程名稱，請再核對課程內容和入職資格。");
+  if(query.terms.some(term=>term.group))
+    notes.push("現有名錄以 VTC 為開辦機構整理。IVE、HKDI 等成員院校未逐項分拆。實際開辦院校及校舍須查官方課程頁。");
+  return notes.join(" ");
+}
 
 export function queryIssue(query,year=""){
   if(query.unsupported)return "名錄未收錄搜尋中的學年，請核對學年或移除學年字眼。";

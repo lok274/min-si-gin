@@ -1,3 +1,6 @@
+import {layoutChoices} from "./reading-tools.js";
+import {continuation} from "./learning-progress.js";
+import "./learning-progress.css";
 import {guideButton} from "./student-tasks.js";
 import {newProgress} from "./progress-data.js";
 import {audiences,entryGuide,homeTools,suggestAreas,toolOrder} from "./study-entry.js";
@@ -69,6 +72,12 @@ function trackCard(root,visit,tab){
       visit.y=button.getBoundingClientRect().top-dialog.getBoundingClientRect().top;
     }
   },true);
+  // Escape and the native close button do not go through a card's click handler.
+  return ()=>{
+    rememberSections();
+    delete visit.focus;
+    if(dialog.open)visit.scroll=dialog.scrollTop;
+  };
 }
 function restoreLocation(root,visit){
   const dialog=root.closest("dialog");
@@ -112,9 +121,27 @@ function restoreLocation(root,visit){
   if(box.top<top||box.bottom>bounds.bottom)target.scrollIntoView({block:"center",behavior:"instant"});
 }
 
-export function planner({dialog,shared,openDialog,openCourse,search,start,handover}){
+export function planner({dialog,shared,openDialog,openCourse,search,start,handover,pausedPractice}){
   let state={},store=createPlan(rows,{shared:shared()}),origin=null;
-  let audience="",trail=[];
+  let audience="",trail=[],captureVisit,visitsHidden=false;
+  const visits=new Map();
+  function remember(entry){
+    visits.delete(entry.tab);
+    visits.set(entry.tab,entry);
+  }
+  function progressCard(){
+    const items=visitsHidden?[]:[...visits.values()].reverse();
+    const card=continuation(items,state,store.records.size,tabs,pausedPractice(),shared());
+    return visitsHidden&&visits.size?card+'<button type="button" class="path-text" data-toggle-visits aria-expanded="false">顯示工具進度</button>':card;
+  }
+  function refreshProgress(){
+    const panel=document.querySelector("[data-learning-progress]");
+    if(!panel)return;
+    const open=panel.querySelector("details[open]");
+    panel.innerHTML=progressCard();
+    const details=panel.querySelector("details");
+    if(open&&details)details.open=true;
+  }
   const grade=()=>audiences[audience]?.grade;
   const keys=Object.keys(tabs);
   const chip=(key,menu=false)=>`<button type="button" ${menu===true?"data-switch-tool":""} data-planner="${key}">${icon(key)}<span>${tabs[key]}</span>${key==="list"?`<b data-count-plan>${store.records.size}</b>`:""}</button>`;
@@ -123,7 +150,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     const n=savedAlerts(rows,store);
     return n?"收藏待看 "+n+" 項，前往院校更新 →":"";
   };
-  const entry=()=>`<div class="entry-guide" data-planner-home>${entryGuide(audience)}
+  const entry=()=>`<div class="entry-guide" data-planner-home><div data-learning-progress>${progressCard()}</div>${entryGuide(audience)}
     <nav class="planner-home" aria-label="升學規劃" aria-live="polite">${homeTools(audience,keys,chip)}</nav>
     <button class="path-text saved-alert" type="button" data-saved-alert>${alertText()}</button></div>`;
   function selectAudience(id){
@@ -193,16 +220,18 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(status)status.textContent=store.warning||"已加入清單 · "+catalogueRows[i].title+(store.remember?"（已記於本機）":"（只限本分頁）");
     return true;
   }
-  function reset(){
-    state={};origin=null;trail=[];selectAudience("");store=createPlan(rows,{shared:shared()});refresh();
+  function reset(storage){
+    state={};origin=null;trail=[];captureVisit=null;visitsHidden=false;visits.clear();
+    selectAudience("");store=createPlan(rows,{shared:shared(),storage});refresh();refreshProgress();
   }
   async function show(tab,index=null,role="",previousVisit=null,task=null){
     if(!Object.hasOwn(tabs,tab))return;
     const resume=previousVisit!==null;
-    const visit=previousVisit??(task?{fromTask:true,taskMode:task.mode}:{});
+    const visit=previousVisit??{grade:grade(),...(task?{fromTask:true,taskMode:task.mode}:{})};
+    captureVisit=null;
     if(!dialog.open)trail=[];
     if(!resume&&dialog.open&&origin&&origin.tab!==tab)trail=[...trail.slice(-8),origin];
-    origin={tab,index,role,visit};
+    const entry=origin={tab,index,role,visit};
     openDialog(tabs[tab],`<div class="planner">
       <div class="tool-bar">
         ${trail.length?`<button type="button" class="path-text previous-tool" data-prev-tool>← 返回${tabs[trail.at(-1).tab]}</button>`:""}
@@ -234,10 +263,20 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     layout.observe(root);
     layout.observe(dialog);
     dialog.style.scrollPaddingTop=(header.offsetHeight+8)+"px";
-    const ctx={handover,rows,state,visit,get grade(){return grade();},
-      changeJuniorGrade(n){delete visit.taskMode;changeJuniorGrade(n);},escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
-      openProgress:()=>show("progress"),forgetTrail(){trail=[];dialog.querySelector("[data-prev-tool]")?.remove();},
-      resume,replaceOrigin(i,title=""){if(root.isConnected)origin={tab,index:i,role:title,visit};},startLesson:start,openPortfolio:()=>show("portfolio"),openUpdates:i=>show("updates",i),
+    const ctx={handover,rows,state,visit,get grade(){return visit.grade;},
+      changeJuniorGrade(n){delete visit.taskMode;changeJuniorGrade(n);visit.grade=grade();},escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
+      openProgress:()=>show("progress"),
+      forgetTrail(restored=false){
+        trail=[];visitsHidden=false;visits.clear();dialog.querySelector("[data-prev-tool]")?.remove();
+        if(!restored)return;
+        // Imported plans can be continued, but old filters and comparison pairs
+        // must not be applied to a replacement portfolio.
+        for(const key of ["junior","match","dse","progress"]){
+          if(state[key])remember({tab:key,index:null,role:"",visit:{grade:key==="junior"?state.junior.grade:grade()}});
+        }
+        remember(entry);
+      },
+      resume,replaceOrigin(i,title=""){if(root.isConnected)Object.assign(entry,{index:i,role:title});},startLesson:start,openPortfolio:()=>show("portfolio"),openUpdates:i=>show("updates",i),
       setJob(title){
         const profile=state.profile??=newProfile();
         if(profile.job&&profile.job!==title&&!confirm("以「"+title+"」取代生涯檔案的現有職業目標？"))return;
@@ -272,8 +311,12 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         const render=await load[tab]();
         if(!active())return;
         render(root,ctx);
-        trackCard(root,visit,tab);
-        if(resume)restoreLocation(root,visit);
+        remember(entry);
+        captureVisit=trackCard(root,visit,tab);
+        if(resume){
+          layoutChoices(root);
+          restoreLocation(root,visit);
+        }
         else if(retrying)root.focus({preventScroll:true});
       }catch(err){
         if(!active())return;
@@ -290,6 +333,22 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   }
   const restore=entry=>show(entry.tab,entry.index,entry.role,entry.visit);
   function action(data){
+    if(data.resume){
+      if(data.resume==="catalogue")return enter("catalogue");
+      const entry=visits.get(data.resume);
+      if(entry)return restore(entry);
+      return;
+    }
+    if(data.toggleVisits!==undefined){
+      // Hiding shortcuts must never discard a pair of subjects or courses.
+      visitsHidden=!visitsHidden;
+      refreshProgress();
+      const target=document.querySelector(visitsHidden?"[data-toggle-visits]":"[data-learning-progress] [data-resume]");
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({block:"nearest",behavior:"instant"});
+      return;
+    }
+    if(data.finishShared!==undefined&&shared())return handover();
     if(data.planBack!==undefined&&origin)return restore(origin);
     if(data.prevTool!==undefined&&trail.length)return restore(trail.pop());
     if(data.audience)return selectAudience(data.audience);
@@ -309,16 +368,42 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   function back(){
     return dialog.open&&origin?`<button class="path-text" data-plan-back>← 返回${tabs[origin.tab]}</button>`:"";
   }
-  dialog.addEventListener("close",()=>{if(!dialog.open){origin=null;trail=[];}});
+  function capture(){
+    if(dialog.querySelector("[data-planning]"))captureVisit?.();
+  }
+  dialog.addEventListener("cancel",capture);
+  dialog.addEventListener("click",e=>{
+    if(e.target.closest('[data-action="close"]'))capture();
+  },true);
+  dialog.addEventListener("close",()=>{
+    if(dialog.open)return;
+    if(origin)refreshProgress();
+    origin=null;trail=[];captureVisit=null;
+  });
   window.addEventListener("storage",event=>{
     if(shared()||event.key!==null&&event.key!==planKey)return;
     if(store.remember){
-      store.reload();refresh();
+      store.reload();refresh();refreshProgress();
       if(dialog.open&&dialog.querySelector('[data-planning="list"],[data-planning="updates"]')&&origin)
         restore(origin);
     }
   });
-  return {entry,tools,action,reset,back,
+  return {entry,tools,action,reset,back,refreshProgress,
+    catalogue(used){
+      if(!used&&!visits.has("catalogue"))return;
+      if(used&&[...visits.keys()].at(-1)==="catalogue"&&visits.get("catalogue").visit.grade===grade())return;
+      const directory=document.querySelector(".course-section");
+      const top=directory?.getBoundingClientRect().top;
+      if(used)remember({tab:"catalogue",visit:{grade:grade()}});
+      else visits.delete("catalogue");
+      refreshProgress();
+      // Adding the card above the current field must not move the search under
+      // the virtual keyboard or push the first result off screen.
+      if(directory&&directory.open){
+        const delta=directory.getBoundingClientRect().top-top;
+        if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:"instant"});
+      }
+    },
     task(route){
       if(route.tab==="catalogue")return enter(route.tab);
       // The activity or selection view is local to this visit. Keep the home audience.
@@ -334,7 +419,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         window.localStorage.removeItem(portfolioKey);
         reset();return true;
       }
-      catch {state={};origin=null;selectAudience("");store=createPlan(rows,{shared:shared(),storage:()=>{throw Error("unavailable");}});refresh();return false;}
+      catch {reset(()=>{throw Error("unavailable");});return false;}
     }
   };
 }

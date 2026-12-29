@@ -1,4 +1,5 @@
 // This chunk is only requested when the learner opens career tools.
+import { readPhrase } from "./interest-words.js";
 import { healthProfile } from "./careers-health.js";
 import { technicalProfile } from "./careers-technical.js";
 import { societyProfile } from "./careers-society.js";
@@ -34,17 +35,19 @@ export function profileFor(index) {
 
 // A multiword search must match one occupation. Never combine unrelated roles
 // or return a course just because an employer was mentioned in a project task.
-export function matchRoles(index,query) {
-  const p=profileFor(index);
-  if (!p) return [];
-  const phrase=normal(query);
-  if (!phrase) return query.trim() ? [] : p.roles;
+export function roleSearch(query) {
+  const parsed=readPhrase(query);
+  if(parsed.negative)return ()=>[];
+  if(parsed.activity)return index=>profileFor(index)?.roles.filter(role=>parsed.activity.roles.test(role.title))??[];
+  const phrase=normal(parsed.role??parsed.text);
+  if (!phrase) return index=>query.trim()?[]:profileFor(index)?.roles??[];
   const tokens=phrase.split(" ");
   const exact=form(phrase);
   // Match an actual title before considering fragments, e.g. 獸醫 vs 獸醫助理.
   titles ??= new Set(catalogueRows.flatMap(r=>profileFor(r.index)?.roles.map(role=>form(role.title)) ?? []));
-  if (titles.has(exact)) return p.roles.filter(role=>form(role.title)===exact);
-  return p.roles.filter(role=>{
+  const fullTitle=titles.has(exact);
+  const matches=role=>{
+    if(fullTitle)return form(role.title)===exact;
     if (!roleKeys.has(role)) {
       const names=[role.title,...role.aliases].map(normal);
       roleKeys.set(role,{names,forms:names.map(form),words:names.flatMap(n=>n.split(" "))});
@@ -57,7 +60,11 @@ export function matchRoles(index,query) {
     }
     return forms.includes(exact) || tokens.every(t=>
       /^[a-z0-9]{1,3}$/.test(t) ? words.includes(t) : names.some(n=>n.includes(t)));
-  });
+  };
+  return index=>profileFor(index)?.roles.filter(matches)??[];
+}
+export function matchRoles(index,query) {
+  return roleSearch(query)(index);
 }
 
 export function occupationIndex(rows) {

@@ -1,3 +1,5 @@
+import {readingControl} from "./reading-tools.js";
+
 // Each example is a self-contained sequence. It never uses the live form,
 // clicks a control, or copies a student's subjects, grades or answers.
 const activity={
@@ -193,6 +195,7 @@ export function openStudentGuide(kind,{grade,trigger,root}){
   dialog.innerHTML=`
     <header>
       <h2 id="student-guide-title" data-guide-title></h2>
+      ${readingControl()}
       <button type="button" data-guide-close aria-label="關閉操作指引">關閉</button>
     </header>
     <div class="sg-modes" role="group" aria-label="選擇指引方式">
@@ -289,6 +292,7 @@ export function openStudentGuide(kind,{grade,trigger,root}){
     const button=event.target.closest("button");
     if(!button)return;
     const d=button.dataset;
+    if(d.largeText!==undefined)return;
     if(d.guideClose!==undefined||d.guideTry!==undefined)return finish();
     if(d.guideFocus!==undefined)return finish(target());
     if(d.guideMode){mode=d.guideMode;page=0;}
@@ -302,7 +306,7 @@ export function openStudentGuide(kind,{grade,trigger,root}){
   dialog.onkeydown=event=>{
     event.stopPropagation();
     if(event.key!=="Tab")return;
-    const first=find("[data-guide-close]"),last=find("[data-guide-try]");
+    const first=find("[data-large-text]"),last=find("[data-guide-try]");
     if(event.target===(event.shiftKey?first:last)){
       event.preventDefault();
       (event.shiftKey?last:first).focus();

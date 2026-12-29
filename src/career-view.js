@@ -1,9 +1,9 @@
 import { scheduleCaption } from "./interview-review.js";
 import { catalogueRows } from "./course-library.js";
 import { cohortLabel } from "./programmes.js";
-import { profileFor, occupationIndex, matchRoles, careerLesson, englishTitle } from "./career-directory.js";
+import { profileFor, occupationIndex, matchRoles, roleSearch, careerLesson, englishTitle } from "./career-directory.js";
 
-export { matchRoles, careerLesson };
+export { matchRoles, roleSearch, careerLesson };
 const esc=value=>String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const caption=row=>[row.institution,row.code,cohortLabel(row),row.level].filter(Boolean).map(esc).join(" · ");
 const badge=role=>role.gated?'<span class="regulated">另需核對資格</span>':"";
@@ -20,7 +20,7 @@ export function jobSearch(keyword) {
     <div class="path-line"><label for="occupation">想做甚麼工作？</label>
       <button class="path-text" data-career-list>瀏覽職業一覽</button></div>
     <div class="path-line"><input id="occupation" type="search" autocomplete="off" enterkeyhint="search"
-      placeholder="例如 護士、程式員、設計師" value="${esc(keyword)}" aria-describedby="catalog-count">
+      placeholder="例如 護士、我鍾意寫 code" value="${esc(keyword)}" aria-describedby="catalog-count">
       <button class="path-text" data-job="">清空職業</button></div>
     <div class="job-hints" ${keyword?"hidden":""}>
       ${["護士","程式員","社工","設計師"].map(job=>`<button data-job="${job}">${job}</button>`).join("")}
