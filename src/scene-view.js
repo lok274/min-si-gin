@@ -33,6 +33,7 @@ export function createSceneView({ view = window, loadWorld = () => import('./sce
   let staticOnly = reducedMotion.matches || reducedData.matches || navigator.connection?.saveData === true
   let autoMode = !staticOnly && selector.querySelector?.('option[value=auto]') != null
   let onComplete
+  let stillName
 
   selector.value = staticOnly ? 'static' : autoMode ? 'auto' : 'live'
   selector.addEventListener('change', () => {
@@ -50,6 +51,8 @@ export function createSceneView({ view = window, loadWorld = () => import('./sce
 
   function setStill(name, ready) {
     const image = name === 'waiting' && ready ? 'waiting-ready' : name
+    if(stillName===image)return
+    stillName=image
     mobileStill.srcset = still(image, true)
     desktopStill.src = still(image)
   }
@@ -104,7 +107,7 @@ export function createSceneView({ view = window, loadWorld = () => import('./sce
     } else if (!loading) {
       // A user can switch back to static mode while the 3D module is in flight.
       loading = loadWorld().then(({ createSceneWorld }) => {
-        if (staticOnly || (autoMode && current?.name==='campus')) return
+        if (staticOnly || !current?.stage.isConnected || (autoMode && current.name==='campus')) return
         world = createSceneWorld(onFailure)
         present()
       }).catch(onFailure).finally(() => { loading = undefined })

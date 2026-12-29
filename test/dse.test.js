@@ -62,6 +62,15 @@ test("weighted PolyU top five and HKCC language-inclusive sum are incomparable s
   assert.equal(match("JS5240").score,null);
 });
 
+test("DSE invalid controls are identifiable and HKCC's language-plus-three estimate need not use maths",()=>{
+  const invalid=profile({electives:[["bio","4"],["bio","3"],["","4"]],ext:"M2",extGrade:""});
+  assert.deepEqual(invalid.invalidFields,["subject-2","subject-3","ext-grade"]);
+  const result=match("8C108-BM",{math:"",electives:[["bio","4"],["chem","3"],["phy","2"]]});
+  assert.equal(result.score.total,16);
+  assert.equal(result.score.historyYear,"2026/27");
+  assert.equal(match("JS3648",{math:"",electives:[["bio","4"],["chem","3"],["phy","2"]]}).score.total,null);
+});
+
 test("whole catalogue, old intakes, scoped rules and related alternatives",()=>{
   const data=profile();
   const results=rows.map(r=>evaluateDse(r,data));

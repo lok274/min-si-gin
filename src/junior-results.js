@@ -75,14 +75,14 @@ export function renderAnalysis(out,courses,s,select){
     ${data.active.every(Boolean)?`<div class="jr-delta"><b>由首選轉到後備</b>
       <button class="outline small" data-j-shift="loss">${loss} 個不再涵蓋</button>
       <button class="outline small" data-j-shift="gain">${gain} 個新增涵蓋</button></div>`:""}
-    <p class="hint">「不指定科目」仍有選修科數目要求。另有條件或需依賴應用學習、其他語言認可的例子列入「需核對」。轉科統計只比較明確的指定科變化，沒有把不指定或需核對計入。</p>
+    <p class="hint">先核對「校內」欄次及科數，再看課程涵蓋情況；涵蓋指定科不代表校內一定可安排或符合所有入學要求。「不指定科目」仍有選修科數目要求。另有條件或需依賴應用學習、其他語言認可的例子列入「需核對」。轉科統計只比較明確的指定科變化，沒有把不指定或需核對計入。</p>
     ${areaChart(data)}
     <details data-j-list><summary>查看轉科影響及課程明細</summary>
       <div class="plan-dates">
         <label class="plan-field">學科範疇<select data-j-region><option value="">全部範疇</option>
           ${data.fields.map(f=>`<option>${esc(f.area)}</option>`).join("")}</select></label>
         <label class="plan-field">篩選結果<select data-j-scope>${listOptions(data)}</select></label>
-      </div><p data-j-tally role="status"></p><div class="jr-list"></div>
+      </div><p data-j-tally role="status" tabindex="-1"></p><div class="jr-list"></div>
       <div class="plan-row"><button class="outline small" data-j-prev>上一頁</button>
       <button class="outline small" data-j-next>下一頁</button></div>
     </details>`;
@@ -96,7 +96,7 @@ export function renderAnalysis(out,courses,s,select){
     $("[data-j-tally]").textContent=count?`共 ${count} 個 · 第 ${page+1} / ${Math.ceil(count/8)} 頁`:"沒有符合這組篩選的課程。";
     $(".jr-list").innerHTML=items.slice(page*8,page*8+8).map(item=>resultItem(item,data.active)).join("");
     prev.disabled=!page;next.disabled=(page+1)*8>=count;
-    if(scroll)list.querySelector("summary").focus();
+    if(scroll)$("[data-j-tally]").focus({preventScroll:true});
   }
   area.onchange=scope.onchange=()=>{page=0;results();};
   out.onclick=e=>{

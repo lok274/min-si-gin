@@ -14,9 +14,9 @@ import './voice-coach.css';
 import './training.css';
 import { competencyReview, updateCompetencyReview } from './competency-review.js';
 import { voiceMeter, updateVoiceMeter, voiceFeedback } from './voice-coach.js';
-import { interviewerStyles, styleCue, stylePicker } from './interviewer-style.js';
+import { interviewerStyles, styleCue, stylePicker, autoInterviewer, styleDescription } from './interviewer-style.js';
 import { beginRetry, endRetry, baseTopic, nextRound, canChangeContext, twoChecks } from './retry-session.js';
-import { parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears, groupSearch } from './catalogue-search.js';
+import { parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears, groupSearch, groupQueryNote } from './catalogue-search.js';
 import { groupPractice } from "./group-practice.js";
 import { createInterviewSession } from "./interview-session.js";
 import { reportHighlights, motivationSummary } from './report-feedback.js';
@@ -90,7 +90,7 @@ function resetTraining() {
   comparisons.clear();
   viewedComparison=undefined;
   notes=undefined;
-  Object.assign(state,{style:"standard",timeLimit:undefined,retry:null,round:0,short:null});
+  Object.assign(state,{style:"standard",styleChoice:undefined,timeLimit:undefined,retry:null,round:0,short:null});
 }
 const playbackURLs = [];
 const answerTimer = createAnswerTimer({onChange:updateTimer, onExpire:expireTimer});
@@ -293,7 +293,8 @@ function startCourse(chosenCourse) {
     resetTraining();
     response = undefined;
     Object.assign(state, {
-      course:chosenCourse, draw:null, groupTask:null,
+      course:chosenCourse, draw:null, groupTask:null, styleChoice:"auto",
+      style:autoInterviewer(catalogueRows[chosenCourse]).style,
       lang:practiceLanguage(admissionExamples[chosenCourse]),
       venue:"", answers:new Map(), index:0, queue:null, selfReview:[false,false]
     });
@@ -448,9 +449,11 @@ function filteredCourses(query) {
   catalogue.page = Math.min(catalogue.page, Math.max(1,pages));
   const first = (catalogue.page - 1) * cataloguePageSize;
   const visible = matches.slice(first,first + cataloguePageSize);
+  const hiddenByFilters=!matches.length&&!changed.length&&!job&&hasCatalogueFilter()&&query.terms.length&&!yearConflict(query)?
+    catalogueRows.filter(row=>inYear(row,query.year)&&matchesQuery(row,query)).length:0;
   return `<p class="hint catalog-count" id="catalog-count" tabindex="-1" role="status">${matches.length
     ? `共 ${matches.length} 個課程${pages > 1 ? ` · 顯示 ${first + 1}–${first + visible.length}` : ""}`
-    : changed.length ? "符合的舊課程已有收生異動。" : "搵唔到符合嘅課程，試吓改關鍵字。"}</p>
+    : changed.length ? "符合的舊課程已有收生異動。" : hiddenByFilters ? `搵唔到符合目前篩選嘅課程。名錄另有 ${hiddenByFilters} 個符合關鍵字的選項，可只按關鍵字重新搜尋。` : "搵唔到符合嘅課程，試吓改關鍵字。"}</p>
   ${changed.length ? `<div class="review-matches"><span>另有 ${changed.length} 個舊條目</span>
     ${changed.slice(0,3).map(r=>`<button class="path-text" data-change-info="${r.index}">${escapeHTML(r.code || r.title)} · ${escapeHTML(r.intake.label)} ↗</button>`).join("")}
     ${changed.length>3 ? '<button class="back small" data-catalog-query="year:changes">查看全部異動</button>' : ""}</div>` : ""}
@@ -543,7 +546,7 @@ function catalogueNote(query) {
       `<button data-catalog-query="year:${escapeHTML(year)}" data-year-switch="${escapeHTML(year)}">切換至 ${label(year)}</button>`).join("")}
       <button data-catalog-query="keep-year">移除搜尋中嘅學年</button>`;
   }
-  const notes = [];
+  const notes = [groupQueryNote(query)].filter(Boolean);
   if (catalogue.autoYear && query.year!=="changes") notes.push(`已按搜尋切換至 ${label(query.year)}，移除學年字眼可返回最新記錄。`);
   for (const term of query.terms) {
     if (term.alias) notes.push(`「${term.alias}」按學銜「${term.title}」搜尋。`);
@@ -981,7 +984,7 @@ function notice() {
   <div class="panel">
     <p class="simulation-info">${escapeHTML(cohortLabel(officialCourse()))} · ${escapeHTML(scheduleCaption(catalogueRows[state.course].schedule))}<br>以下為模擬邀請。日期、地點和語言供練習，實際安排以院校通知為準。</p>
     ${catalogueRows[state.course].schedule.kind==="conflict" ? interviewPanel(catalogueRows[state.course],catalogueRows) : ""}
-    ${stylePicker(state.style)}
+    ${stylePicker(state.styleChoice??state.style,catalogueRows[state.course])}
     ${noticeBody()}<p class="note prep-note">報到時可以直接出示模擬文件。</p></div>
   <div class="actions">${stepButton(0,"← 返回","back")}${stepButton(4,"前往報到 →")}</div>`;
 }
@@ -1244,7 +1247,7 @@ function interview() {
     ${index > 0 ? '<button class="back small previous-question" data-action="previous">← 上一題</button>' : ""}
   </div>${progress()}
   ${state.retry ? `<div class="retry-back"><span>不影響原報告</span><button class="back small" data-action="cancel-retry">取消練習，返回報告</button></div>` : ""}
-  ${state.style && state.style!=="standard" ? `<div class="active-style"><span>${interviewerStyles[state.style][0]}</span>
+  ${state.style && (state.style!=="standard"||state.styleChoice==="auto") ? `<div class="active-style"><span>${state.styleChoice==="auto"?"自動 · ":""}${interviewerStyles[state.style][0]}</span>
     ${state.style==="timed" ? `<span id="timer-mic-state" role="status"></span><button class="timer" data-action="timer">開始 ${answerLimit(state)} 秒計時</button>` : ""}
     </div>` : ""}
   ${sceneStage("interview",{className:"campus-interview",note:`${escapeHTML(officialCourse().title)} · 模擬練習`})}
@@ -1466,7 +1469,7 @@ function showReport() {
   const {target, good, next, heading} = reportHighlights(entries,questionLabel);
   const count = sample ? route().length : answeredCount();
   const skipped = entries.filter(entry => entry.mode === "skip").map(entry => questionLabel(entry.key));
-  const subtitle = `${escapeHTML(officialCourse().title)} · ${interviewerStyles[state.style || "standard"][0]}`;
+  const subtitle = `${escapeHTML(officialCourse().title)} · ${state.styleChoice==="auto"?"自動 · ":""}${interviewerStyles[state.style || "standard"][0]}`;
   return `<header class="report-intro">
     <div><h1>面試報告</h1><p class="sub">${subtitle}</p></div>
     <span class="tag">${sample ? "示例報告" : `已回答 ${count} / ${route().length}`}</span>
@@ -2055,9 +2058,10 @@ document.addEventListener("change",event => {
   const {field,catalogFilter} = event.target.dataset;
   if (event.target.id === "interviewer-style" && state.page===2) {
     const id=event.target.value;
-    if (Object.hasOwn(interviewerStyles,id)) {
-      state.style=id;
-      document.getElementById("style-description").textContent=interviewerStyles[id][1];
+    if (id==="auto"||Object.hasOwn(interviewerStyles,id)) {
+      state.styleChoice=id;
+      state.style=id==="auto"?autoInterviewer(catalogueRows[state.course]).style:id;
+      document.getElementById("style-description").textContent=styleDescription(id,catalogueRows[state.course]);
     }
     return;
   }

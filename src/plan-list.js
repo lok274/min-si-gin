@@ -16,7 +16,7 @@ function card(row,item,today,open){
       <label class="plan-field">個人申請限期<input type="date" min="2000-01-01" max="2099-12-31" data-edit="deadline" value="${item.deadline}">${remaining(item.deadline,today)}</label>
       <label class="plan-field">獲邀面試日期<input type="date" min="2000-01-01" max="2099-12-31" data-edit="date" value="${item.date}">${remaining(item.date,today)}</label>
     </div>
-    <details class="plan-check" ${open?"open":""}><summary>準備清單 · ${item.done.length} / ${tasks.length} <progress max="${tasks.length}" value="${item.done.length}"></progress></summary>
+    <details class="plan-check" ${open?"open":""}><summary>準備清單 · ${item.done.length} / ${tasks.length} <progress aria-label="準備清單完成度" max="${tasks.length}" value="${item.done.length}"></progress></summary>
       ${tasks.map((task,j)=>`<label><input type="checkbox" data-task="${j}" ${item.done.includes(j)?"checked":""}>${task}</label>`).join("")}
     </details>
     <div class="plan-row">
@@ -85,14 +85,19 @@ export function renderList(root,ctx) {
       // Clearing the list replaces the input. Closing the dialog may leave it connected.
       const current=()=>el.isConnected&&root.closest("dialog")?.open&&el.files[0]===file;
       try{
-        if(file.size>160000)throw Error();
+        if(file.size>160000){
+          draw("無法匯入：備份檔案過大（上限 160 KB）。原有清單未更改。","[data-import-plan]");
+          return;
+        }
         const text=await file.text();
         if(!current())return;
         const {added,missing,duplicates}=store.merge(text);
         ctx.refresh();
         setFilter("");
         draw(`已加入 ${added} 項，略過 ${duplicates} 項重複及 ${missing} 項無法對應的課程。`,"[data-import-plan]");
-      }catch{if(current())draw("無法匯入。請使用本網站的 JSON 備份，合併後上限為 "+maxPlans+" 項。","[data-import-plan]");}
+      }catch(err){if(current())draw(err?.message==="合併後超出上限"?
+        "無法匯入：合併後超出 "+maxPlans+" 項上限。請先核對清單，原有資料未更改。":
+        "無法匯入。請使用本網站的有效 JSON 備份，原有清單未更改。","[data-import-plan]");}
       return;
     }
     if(el.hasAttribute("data-filter-stage")){setFilter(el.value);draw("","[data-filter-stage]");return;}

@@ -60,7 +60,7 @@ def search_tests(page):
         page.set_viewport_size({"width": width, "height": 844})
         settle(page)
     page.set_viewport_size({"width": 390, "height": 844})
-    for text, total in [("港大", 60), ("中文大學", 73), ("IVE", 0),
+    for text, total in [("港大", 60), ("中文大學", 73), ("VTC課程", 112), ("IVE", 112),
                         ("理大護理", 2), ("PolyU nursing", 2),
                         ("SSSDP2026/27", 32), ("SSSDP 2026/27", 32)]:
         query(text, total)

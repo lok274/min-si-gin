@@ -124,7 +124,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       <nav class="planner-nav" aria-label="升學規劃工具">${chips(tab)}</nav>
       ${trail.length?`<button type="button" class="path-text previous-tool" data-prev-tool>← 返回${tabs[trail.at(-1).tab]}</button>`:""}
       <p class="plan-feedback" role="status" data-plan-feedback></p>
-      <section aria-label="${tabs[tab]}" data-planning="${tab}"><p role="status">正在載入${tabs[tab]}…</p></section></div>`,true);
+      <section aria-label="${tabs[tab]}" data-planning="${tab}" tabindex="-1" aria-busy="true"><p role="status">正在載入${tabs[tab]}…</p></section></div>`,true);
     const root=dialog.querySelector("[data-planning]");
     const ctx={handover,rows,state,visit,escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
       openProgress:()=>show("progress"),forgetTrail(){trail=[];dialog.querySelector("[data-prev-tool]")?.remove();},
@@ -154,23 +154,38 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
           if(lesson)start(lesson);
         }catch{if(root.isConnected)root.querySelector("[role=status]")?.replaceChildren("練習未能載入，請重試。");}
       }};
-    try {
-      const render=await load[tab]();
-      if(!root.isConnected||!dialog.open)return;
-      render(root,ctx);
-      trackCard(root,visit,tab);
-      if(resume&&visit.focus){
-        const target=root.querySelector(visit.focus);
-        const details=target?.closest("details");
-        if(details)details.open=true;
-        target?.focus({preventScroll:true});
-        target?.scrollIntoView({block:"center",behavior:"instant"});
-        delete visit.focus;
+    const active=()=>root.isConnected&&dialog.open;
+    async function mount(retrying=false){
+      if(!active())return;
+      root.setAttribute("aria-busy","true");
+      if(retrying)root.innerHTML=`<p role="status">正在重新載入${tabs[tab]}…</p>`;
+      try {
+        const render=await load[tab]();
+        if(!active())return;
+        render(root,ctx);
+        trackCard(root,visit,tab);
+        if(resume&&visit.focus){
+          const target=root.querySelector(visit.focus);
+          const details=target?.closest("details");
+          if(details)details.open=true;
+          if(target){
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:"center",behavior:"instant"});
+          }else root.focus({preventScroll:true});
+          delete visit.focus;
+        }else if(retrying)root.focus({preventScroll:true});
+      }catch(err){
+        if(!active())return;
+        root.innerHTML=`<p role="alert">未能載入「${tabs[tab]}」。請檢查連線後重試；如仍然失敗，可先返回其他工具，保留目前分頁內的資料。</p><button type="button" class="outline small" data-retry-tool>重新載入</button>`;
+        const button=root.querySelector("[data-retry-tool]");
+        button.onclick=()=>mount(true);
+        button.focus({preventScroll:true});
+        console.error(err);
+      }finally{
+        if(active())root.removeAttribute("aria-busy");
       }
-    }catch(err){
-      if(root.isConnected)root.innerHTML=`<p role="alert">未能載入本頁。請檢查連線，再選一次「${tabs[tab]}」。</p>`;
-      console.error(err);
     }
+    await mount();
   }
   const restore=entry=>show(entry.tab,entry.index,entry.role,entry.visit);
   function action(data){

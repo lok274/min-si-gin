@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { catalogueRows } from "../src/course-library.js";
 import { inYear } from "../src/programmes.js";
 import {
-  parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears
+  parseCatalogueQuery, matchesQuery, matchesInterview, interviewFilters, compatibleFilters, searchYears, groupQueryNote, queryIssue
 } from "../src/catalogue-search.js";
 
 function results(text) {
@@ -45,6 +45,23 @@ test("short abbreviations avoid unrelated substrings and complete catalogue term
       if (text) assert.ok(matchesQuery(row,parseCatalogueQuery(text)),text);
     }
   }
+});
+
+test("VTC provider searches retain its 112 existing programmes without inventing campus assignments",()=>{
+  const expected=catalogueRows.filter(r=>inYear(r,"")&&r.institution==="職業訓練局（VTC）");
+  assert.equal(expected.length,112);
+  for(const q of ["VTC 課程","VTC課程","職訓局課程","VTC courses","VTC HD","VTC高級文憑課程","職業訓練局（VTC） 課程","VTC 2027/28"])
+    assert.deepEqual(results(q),expected,q);
+  for(const q of ["IVE","香港專業教育學院","HKDI","香港知專設計學院"]){
+    assert.deepEqual(results(q),expected,q);
+    assert.match(groupQueryNote(parseCatalogueQuery(q)),/VTC.*未逐項分拆/);
+  }
+  assert.ok(results("HKDI 設計").length>0);
+  assert.ok(results("THEi").every(r=>r.institution==="香港高等教育科技學院"));
+  assert.ok(!groupQueryNote(parseCatalogueQuery("VTC")));
+  assert.equal(results("VTC 2026/27").length,0);
+  assert.match(queryIssue(parseCatalogueQuery("VTC 2027/28 2026/27")),/一個學年/);
+  assert.match(queryIssue(parseCatalogueQuery("VTC 2027/28"),"2026/27"),/不一致/);
 });
 
 test("year text includes archived records and respects funding and unknown years", () => {

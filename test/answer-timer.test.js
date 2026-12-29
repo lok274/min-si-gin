@@ -146,3 +146,53 @@ test("cancelling during permission or while saving keeps old answers and prevent
   assert.equal(draft.mic,"review");
   assert.equal(mic.busy,false);
 });
+
+test("recording finalisation timeout restores the previous answer and ignores late stop events",async()=>{
+  const scheduled=new Map(),recorders=[],tracks=[];
+  let seq=0,leaves=0;
+  const clock={setTimeout(fn,delay){scheduled.set(++seq,{fn,delay});return seq;},clearTimeout(id){scheduled.delete(id);}};
+  class Recorder extends EventTarget{
+    constructor(){super();this.state="inactive";recorders.push(this);}
+    start(){this.state="recording";}
+    stop(){this.state="inactive";}
+    finish(text){
+      this.dispatchEvent(Object.assign(new Event("dataavailable"),{data:new Blob([text])}));
+      this.dispatchEvent(new Event("stop"));
+    }
+  }
+  const mic=createMicrophone({
+    clock,device:{MediaRecorder:Recorder,navigator:{mediaDevices:{async getUserMedia(){
+      const track=new EventTarget();track.stop=()=>{track.released=true;};tracks.push(track);
+      return {getTracks:()=>[track]};
+    }}}},refresh(){},halt(){},running:()=>true,resume:()=>true,analyze:()=>({finish:()=>({durationMs:3000}),cancel(){}})
+  });
+  const old=new Blob(["previous"]);
+  const draft={clip:old,typed:"kept",voice:{durationMs:5000}};
+  await mic.start(draft);
+  mic.stop(()=>leaves++);
+  assert.equal(draft.mic,"stopping");
+  assert.ok(tracks[0].released);
+  assert.equal(scheduled.size,1);
+  const {fn,delay}=[...scheduled.values()][0];
+  assert.equal(delay,5000);
+  fn();
+  assert.equal(mic.busy,false);
+  assert.equal(draft.mic,"review");
+  assert.equal(draft.clip,old);
+  assert.equal(draft.typed,"kept");
+  assert.equal(draft.voice.durationMs,5000);
+  assert.match(draft.micError,/原有錄音/);
+  assert.equal(leaves,0);
+  assert.equal(scheduled.size,0);
+  // A device unplug ends the new recording. The stale attempt cannot mutate it.
+  await mic.start(draft);
+  recorders[0].finish("late");
+  assert.equal(draft.clip,old);
+  tracks[1].dispatchEvent(new Event("ended"));
+  assert.equal(draft.mic,"stopping");
+  recorders[1].finish("replacement");
+  assert.equal(await draft.clip.text(),"replacement");
+  assert.equal(mic.busy,false);
+  assert.equal(scheduled.size,0);
+  assert.equal(leaves,0);
+});

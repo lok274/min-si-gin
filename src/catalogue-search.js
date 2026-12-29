@@ -40,6 +40,12 @@ const schools = new Map(catalogueRows.map(({institution}) => [catalogueSearch(in
 for (const [name, ...aliases] of schoolNames) {
   for (const alias of aliases) schools.set(alias, name);
 }
+// VTC's existing records are grouped at provider level, not by member campus.
+// A member-name search can find that group, but must not imply that every
+// matching programme is delivered by the named member.
+const vtcMembers=new Set(["ive","香港專業教育學院","專業教育學院","hong kong institute of vocational education",
+  "hkdi","香港知專設計學院","知專設計學院","hong kong design institute"]);
+for(const member of vtcMembers)schools.set(member,"職業訓練局（VTC）");
 const maxWords = Math.max(...Array.from(schools.keys(), name => name.split(" ").length));
 const chineseNames = [...schools.keys()].filter(name => /^[\p{Script=Han}]+$/u.test(name)).sort((a,b) => b.length - a.length);
 const funding = new Map([
@@ -80,7 +86,7 @@ function parseTerms(text) {
     }
     const school = schools.has(word) ? word : chineseNames.find(name => word.startsWith(name));
     if (school) {
-      terms.push({school:schools.get(school)});
+      terms.push({school:schools.get(school),...(vtcMembers.has(school)?{group:true}:{})});
       word = word.slice(school.length);
     }
     if (!word) continue;
@@ -94,10 +100,14 @@ function parseTerms(text) {
     // Short codes may precede digits (IT114105). Avoid hits inside unrelated
     // English words such as "creative" for IVE or "training" for AI.
     else if (word === "ai") terms.push({pattern:/\bai\b|人工智能|artificial intelligence/});
-    else if (/^[a-z]{2,3}$/.test(word)) terms.push({pattern:new RegExp("\\b" + word + "(?=\\b|\\d)")});
+    else if (/^[a-z]{2,3}$/.test(word)&&word!=="hd") terms.push({pattern:new RegExp("\\b" + word + "(?=\\b|\\d)")});
     else terms.push({text:word});
   }
-  return terms;
+  if(!terms.some(term=>term.school))return terms.map(term=>term.text==="hd"?{pattern:/\bhd(?=\b|\d)/}:term);
+  // "VTC 課程", "職訓局課程" and "VTC courses" mean the provider's
+  // catalogue, not only titles that literally contain the redundant suffix.
+  return terms.filter(term=>!["課程","programme","programmes","course","courses"].includes(term.text))
+    .map(term=>["hd","高級文憑課程"].includes(term.text)?{level:"高級文憑"}:term.text==="副學士課程"?{level:"副學士"}:term);
 }
 
 export function parseCatalogueQuery(value) {
@@ -128,6 +138,7 @@ export function matchesQuery(row, query) {
     if (term.label) return row.schedule.label === term.label;
     if (term.change) return row.intake?.label.includes(term.change) ?? false;
     if (term.school) return row.institution === term.school;
+    if (term.level) return row.level === term.level;
     if (term.funding) return row.fundingInfo.type === term.funding;
     if (term.interview) return matchesInterview(row,term.interview);
     if (term.practice === "group") return true;
@@ -136,6 +147,16 @@ export function matchesQuery(row, query) {
     if (term.pattern) return term.pattern.test(row.searchText);
     return row.searchText.includes(term.text);
   });
+}
+
+export const groupQueryNote=query=>query.terms.some(term=>term.group)?
+  "現有名錄以 VTC 為開辦機構整理；IVE、HKDI 等成員院校未逐項分拆。本次搜尋以 VTC 為範圍，實際開辦院校及校舍須查官方課程頁。":"";
+
+export function queryIssue(query,year=""){
+  if(query.unsupported)return "名錄未收錄搜尋中的學年，請核對學年或移除學年字眼。";
+  if(query.years.length>1)return "每次只可搜尋一個學年，請保留一個學年。";
+  if(year&&query.year&&query.year!==year)return "搜尋中的學年與已選學年不一致，請調整搜尋或學年篩選。";
+  return "";
 }
 
 export function groupSearch(text,practice) {

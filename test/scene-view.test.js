@@ -7,7 +7,9 @@ function fixture({ media = '', saveData = false, loadWorld, home = false } = {})
   const selector = new EventTarget()
   selector.querySelector = () => ({})
   const feedback = {}
-  const still = {}
+  let stillWrites=0
+  let src
+  const still = {get src(){return src},set src(value){stillWrites++;src=value}}
   const host = { dataset: {} }
   const backdrop = {
     dataset: {},
@@ -26,7 +28,7 @@ function fixture({ media = '', saveData = false, loadWorld, home = false } = {})
     selector.value = mode
     selector.dispatchEvent(new Event('change'))
   }
-  return { scenes, selector, feedback, backdrop, still, choose }
+  return { scenes, selector, feedback, backdrop, still, choose, stage,get stillWrites(){return stillWrites} }
 }
 
 test('data saving and reduced motion use the stills without loading the 3D module', () => {
@@ -38,6 +40,24 @@ test('data saving and reduced motion use the stills without loading the 3D modul
     assert.match(still.src, /waiting-ready\.webp$/)
     assert.equal(scenes.play('door', () => {}), false)
   }
+})
+
+test('identical static scenes reuse the image and a detached view cannot allocate a late 3D world',async()=>{
+  const stills=fixture({saveData:true,loadWorld:()=>assert.fail('unexpected 3D import')})
+  assert.equal(stills.stillWrites,1)
+  stills.scenes.setReady(false)
+  stills.scenes.setReady(false)
+  assert.equal(stills.stillWrites,1)
+  stills.scenes.setReady(true)
+  stills.scenes.setReady(true)
+  assert.equal(stills.stillWrites,2)
+  let creates=0
+  const pending=Promise.withResolvers()
+  const view=fixture({loadWorld:()=>pending.promise})
+  view.stage.isConnected=false
+  pending.resolve({createSceneWorld(){creates++;return {present(){}}}})
+  await flush()
+  assert.equal(creates,0)
 })
 
 test('auto mode loads the waiting room and switching modes during a transition completes it once', async () => {

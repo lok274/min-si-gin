@@ -4,7 +4,7 @@ import { catalogueRows, interviewVariants } from "../src/course-library.js";
 import { createInterviewSession } from "../src/interview-session.js";
 import { practiceSlots, drawPractice } from "../src/practice-plan.js";
 import { beginRetry, endRetry, nextRound } from "../src/retry-session.js";
-import { interviewerStyles, stylePicker, styleCue } from "../src/interviewer-style.js";
+import { interviewerStyles, stylePicker, styleCue, autoInterviewer, styleDescription } from "../src/interviewer-style.js";
 import { groupPractice } from "../src/group-practice.js";
 
 function fixture(lang="mixed",style="standard") {
@@ -91,6 +91,24 @@ test("the style selector reflects the current interview when returning to the no
     assert.equal(html.match(/ selected/g).length,1);
   }
   assert.equal(stylePicker("unsupported"),stylePicker("standard"));
+});
+
+test("automatic interviewer uses existing course context, never guesses a real professor or imposes a timer",()=>{
+  const row=code=>catalogueRows.find(r=>r.code===code);
+  assert.equal(autoInterviewer(row("IT114105")).style,"rigorous");
+  assert.equal(autoInterviewer(row("JS3648")).style,"challenge");
+  assert.equal(autoInterviewer(row("JS3569")).style,"probing");
+  assert.equal(autoInterviewer({area:"教育及社會服務"}).style,"friendly");
+  assert.equal(autoInterviewer({}).style,"standard");
+  assert.equal(autoInterviewer({area:"醫療及健康",schedule:{kind:"conflict",tags:["group"]}}).style,"rigorous");
+  for(const r of catalogueRows){
+    const pick=autoInterviewer(r);
+    assert.ok(Object.hasOwn(interviewerStyles,pick.style));
+    assert.notEqual(pick.style,"timed");
+    assert.deepEqual(autoInterviewer(r),pick);
+  }
+  assert.match(stylePicker("auto",row("IT114105")),/value="auto" selected/);
+  assert.match(styleDescription("auto",row("IT114105")),/嚴謹型.*模擬練習.*真實教授/);
 });
 
 test("the selected interviewer changes the live prompt and its report without altering source questions",()=>{

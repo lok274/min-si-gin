@@ -20,24 +20,28 @@ export function readGrades(input) {
   const marks = {zh:grade(input.zh), en:grade(input.en), math:grade(input.math),
     csd:input.csd==="pass" ? 2 : input.csd==="fail" ? 0 : null};
   const errors=[];
+  const invalidFields=[];
   const options=[];
-  for (const [key,value] of (input.electives ?? [])) {
+  const invalid=(message,...fields)=>{errors.push(message);invalidFields.push(...fields);};
+  for (const key of ["zh","en","math"])if(input[key]&&!grades.includes(input[key]))invalid("請使用有效的 DSE 等級。",key);
+  if(input.csd&&!["pass","fail"].includes(input.csd))invalid("請核對公民科等級。","csd");
+  for (const [i,[key,value]] of (input.electives ?? []).entries()) {
     if (!key && !value) continue;
     if (!validSubject(key) || grade(value)===null) {
-      errors.push("每個選修欄都要同時揀科目及等級，未有預計成績可留空整欄。");
+      invalid("每個選修欄都要同時揀科目及等級，未有預計成績可留空整欄。",...(!validSubject(key)?["subject-"+(i+1)]:[]),...(grade(value)===null?["grade-"+(i+1)]:[]));
       continue;
     }
-    if (options.includes(key) || (["food","living"].includes(key) && options.some(k=>["food","living"].includes(k)))) { errors.push("同一選修科只可填一次。"); continue; }
+    if (options.includes(key) || (["food","living"].includes(key) && options.some(k=>["food","living"].includes(k)))) { invalid("同一選修科只可填一次。","subject-"+(i+1)); continue; }
     options.push(key);
     marks[key]=grade(value);
   }
   if (input.ext || input.extGrade) {
     if (!["M1","M2"].includes(input.ext) || grade(input.extGrade)===null)
-      errors.push("數學延伸請同時揀單元及等級，未有預計成績可留空兩欄。");
+      invalid("數學延伸請同時揀單元及等級，未有預計成績可留空兩欄。",...(!["M1","M2"].includes(input.ext)?["ext"]:[]),...(grade(input.extGrade)===null?["ext-grade"]:[]));
     else { options.push(input.ext); marks[input.ext]=grade(input.extGrade); }
   }
-  if (!errors.length && Object.values(marks).every(n=>n===null)) errors.push("請先輸入至少一科預計成績。");
-  return {marks,options,complete:input.complete===true,errors:[...new Set(errors)]};
+  if (!errors.length && Object.values(marks).every(n=>n===null)) invalid("請先輸入至少一科預計成績。","zh");
+  return {marks,options,complete:input.complete===true,errors:[...new Set(errors)],invalidFields:[...new Set(invalidFields)]};
 }
 
 // One sitting, Category A only. Partial evidence can rule out one route,
@@ -194,14 +198,14 @@ export function estimateScore(row,{marks,options}) {
   });
   const best=(a,b)=>b.score-a.score;
   const five=weighted?items.sort(best).slice(0,5):
-    items.slice(0,2).concat(items.slice(2).sort(best).slice(0,3));
-  const insufficient=five.length<5 || marks.zh===null || marks.en===null || marks.math===null;
+    items.filter(i=>["zh","en"].includes(i.key)).concat(items.filter(i=>!["zh","en"].includes(i.key)).sort(best).slice(0,3));
+  const insufficient=five.length<5 || marks.zh==null || marks.en==null || (weighted&&marks.math==null);
   const total=insufficient?null:five.reduce((s,p)=>s+p.score,0);
   const sources=weighted ? [
     ["理大計分換算","https://www.polyu.edu.hk/study/ug/admissions/jupas/jupas-admission-selection"],
     ...["2027","2026"].map(y=>[y+" 年權重","https://www.polyu.edu.hk/saso/docdrive/jupas/"+y+"_"+row.code+"_SW.pdf"])
   ] : [];
-  return {average,total,method,items:insufficient?[]:five,sources};
+  return {average,total,method,items:insufficient?[]:five,sources,historyYear:weighted?"2026/27":row.history.year,weighted};
 }
 
 export function alternatives(row,results,limit=3) {

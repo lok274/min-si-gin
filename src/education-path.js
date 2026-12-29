@@ -1,6 +1,6 @@
 import {courseLibrary} from "./course-library.js";
 import {profileFor} from "./career-directory.js";
-import {parseCatalogueQuery,matchesQuery} from "./catalogue-search.js";
+import {parseCatalogueQuery,matchesQuery,groupQueryNote,queryIssue} from "./catalogue-search.js";
 import {escapeHTML as esc} from "./interview-view.js";
 
 const ugc=["政府學費公告","https://www.info.gov.hk/gia/general/202406/20/P2024062000254.htm"];
@@ -93,11 +93,11 @@ export function renderPath(root,ctx){
        <button class="outline small" data-route-dse>核對 DSE 成績</button>${action()}</div></article>
      <article class="plan-card"><h4>學費與資助 · ${esc(active.fundingInfo.label)}</h4>
        <p>${fee.amount?`<strong>${money(fee.amount)}</strong>　`:""}${esc(fee.note)}</p>
-       <p class="hint">2026-12-26 核對　${link(fee.source)}</p>
+       <p class="hint">本版學費及資助資料核對日 2026-12-26　${link(fee.source)}。不是即時報價。</p>
        <details><summary>試算全期學費</summary>
-       <div class="plan-grid"><label class="plan-field">計劃年期<input type="number" min="0.5" max="12" step="0.5" id="route-years" value="${years}"></label>
-         <label class="plan-field">每年實付學費（港元）<input type="number" min="0" max="9999999" id="route-annual" value="${fee.amount??""}"></label></div>
-         <p role="status" data-total></p><p class="hint">按每年相同金額粗略估算，不計日後調整、額外費用或銜接課程。</p></details>
+       <div class="plan-grid"><label class="plan-field">計劃年期<input type="number" min="0.5" max="12" step="0.5" id="route-years" value="${years}" aria-describedby="route-total"></label>
+         <label class="plan-field">每年實付學費（港元）<input type="number" min="0" max="9999999" step="1" id="route-annual" value="${fee.amount??""}" aria-describedby="route-total"></label></div>
+         <p id="route-total" role="status" data-total></p><p class="hint">按每年相同金額粗略估算，不計日後調整、額外費用或銜接課程。</p></details>
      </article>
      <article class="plan-card"><h4>畢業後，你想怎樣走？</h4><div class="plan-row">${segments.map(([name],i)=>`<button class="outline small" data-branch="${i}" aria-pressed="false">${name}</button>`).join("")}</div><div data-branch-info></div></article>
     </section>
@@ -121,7 +121,7 @@ export function renderPath(root,ctx){
     select.value=matches.includes(active)?String(active.index):"";
     select.disabled=!matches.length;
     root.querySelector("[data-route-count]").textContent="共 "+matches.length+" 項。"+
-      (matches.length?"選擇後更新路線。":"下方仍顯示原有路線。");
+      (matches.length?"選擇後更新路線。":(queryIssue(query)||"未找到符合搜尋的課程。")+"下方仍顯示原有路線。")+" "+groupQueryNote(query);
   };
   search.value=draft.query??"";
   search.oninput=filter;
@@ -142,7 +142,11 @@ export function renderPath(root,ctx){
     draft.years=yearInput.value;
     draft.annual=annualInput.value;
     const total=estimateCost(draft.years,draft.annual);
-    root.querySelector("[data-total]").textContent=total===null?"請輸入年期（0.5 至 12 年）及每年實付學費。":"預計全期學費約 "+money(total);
+    for(const input of [yearInput,annualInput]){
+      if(input.value&&!input.validity.valid)input.setAttribute("aria-invalid","true");
+      else input.removeAttribute("aria-invalid");
+    }
+    root.querySelector("[data-total]").textContent=total===null?"請輸入年期（0.5 至 12 年，每 0.5 年一級）及每年實付學費（0 至 9,999,999 港元整數）。":"預計全期學費約 "+money(total);
   };
   calculator.oninput=budget;
   budget();

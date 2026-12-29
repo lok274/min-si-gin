@@ -9,6 +9,29 @@ export const interviewerStyles = {
   quiet: ["沉默型","老師直接提問，收起額外提示，提交後不點頭。仍可隨時要求澄清或看資料。"]
 };
 
+// This selects a simulated teaching/assessment approach, not the personality
+// of a real lecturer. Keep the resolved style stable for the whole interview,
+// so reports, retries and previously saved training references stay compatible.
+export function autoInterviewer(row) {
+  const tags=["unknown","conflict","none"].includes(row?.schedule?.kind)?[]:row?.schedule?.tags??[];
+  if(tags.includes("group"))return {style:"challenge",reason:"名錄列有小組評核形式，練習回應不同意見及調整方案。"};
+  if(tags.includes("portfolio")||tags.includes("audition"))return {style:"probing",reason:"名錄列有作品或試演形式，練習解釋選擇及具體做法。"};
+  if(tags.some(tag=>["test","written","physical"].includes(tag)))return {style:"rigorous",reason:"名錄列有測試或實作形式，練習講清楚根據及核對方法。"};
+  const field=row?.area;
+  if(["教育及社會服務","人文、語言及社會科學"].includes(field))return {style:"friendly",reason:"按學科範疇練習以經歷和反思展開討論。"};
+  if(["醫療及健康","資訊科技","工程","理學及環境","商業及金融","建築及物業"].includes(field))return {style:"rigorous",reason:"按學科範疇練習證據、準確性及具體判斷。"};
+  if(["設計、媒體及表演","航空、物流及旅遊","跨學科及通識"].includes(field))return {style:"probing",reason:"按學科範疇練習說明過程、決定及下一步。"};
+  return {style:"standard",reason:"未有足夠學科或評核形式可選擇其他模擬風格。"};
+}
+
+export function styleDescription(choice,row) {
+  if(choice==="auto"){
+    const {style,reason}=autoInterviewer(row);
+    return "自動 · "+interviewerStyles[style][0]+"。"+reason+" 只屬模擬練習，不代表真實教授的個人風格或院校面試安排。";
+  }
+  return interviewerStyles[choice]?.[1]??interviewerStyles.standard[1];
+}
+
 const prompts = {
   friendly:{
     intro:["慢慢講，可以從一件日常小事開始。","Take your time. You can start with an everyday experience."],
@@ -45,10 +68,11 @@ export function styleCue(style,key,lang) {
   return line?.[lang==="en"?1:0] || "";
 }
 
-export function stylePicker(style="standard") {
-  const current=Object.hasOwn(interviewerStyles,style) ? style : "standard";
+export function stylePicker(style="auto",row) {
+  const current=style==="auto"||Object.hasOwn(interviewerStyles,style) ? style : "standard";
   return `<section class="style-picker"><label for="interviewer-style">面試官風格 <span>練習設定</span></label>
     <select class="select" id="interviewer-style" aria-describedby="style-description">
+    <option value="auto"${current==="auto"?" selected":""}>自動（按課程情境）</option>
     ${Object.entries(interviewerStyles).map(([id,[name]])=>`<option value="${id}"${id===current ? " selected" : ""}>${name}</option>`).join("")}
-    </select><p class="hint" id="style-description" role="status">${interviewerStyles[current][1]}</p></section>`;
+    </select><p class="hint" id="style-description" role="status">${styleDescription(current,row)}</p></section>`;
 }

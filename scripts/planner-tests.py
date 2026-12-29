@@ -74,7 +74,7 @@ def verify(browser, site, width):
         expect(selected).to_contain_text("JS3648")
         expect(selected).to_contain_text("193 分")
         expect(selected).to_contain_text("222.8")
-        expect(selected).to_contain_text("並非取錄線")
+        expect(selected).to_contain_text("並非最低要求或取錄線")
         fits()
         selected.locator("[data-dse-save]").click()
         expect(count).to_have_text("1")

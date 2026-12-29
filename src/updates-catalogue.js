@@ -52,25 +52,29 @@ export function buildUpdates(rows,today=hongKongDay()){
   }).sort((a,b)=>b.day.localeCompare(a.day)||a.priority-b.priority||a.row.index-b.row.index);
 }
 
-export function filterUpdates(items,s,records){
-  const q=parseCatalogueQuery(s.query);
-  return items.filter(({row,flags,alert})=>{
+function scopeUpdates(items,s,records,q){
+  return items.filter(({row,alert})=>{
     if(s.index!=null)return row.index===s.index;
     if(s.only==="saved"&&!records.has(row.index))return false;
     if(s.only==="alerts"&&!(records.has(row.index)&&alert))return false;
     if(s.school&&s.school!==row.institution)return false;
     if(s.year&&s.year!==(row.year||"unknown"))return false;
-    if(s.type==="scan"?!s.scan?.marked.has(row.index):!flags[s.type])return false;
     return !s.query.trim()||matchesQuery(row,q);
   });
 }
 
-export function searchUpdates(items,s,records){
-  const results=filterUpdates(items,s,records);
+const inType=(item,s)=>s.index!=null||(s.type==="scan"?s.scan?.marked.has(item.row.index):item.flags[s.type]);
+export function filterUpdates(items,s,records){
+  return scopeUpdates(items,s,records,parseCatalogueQuery(s.query)).filter(item=>inType(item,s));
+}
+
+export function searchUpdates(items,s,records,q=parseCatalogueQuery(s.query)){
+  const scoped=scopeUpdates(items,s,records,q);
+  const results=scoped.filter(item=>inType(item,s));
   // The category alone may hide a course (most codes are not recent updates).
   // Never silently widen the search or drop a student's filters.
   const otherCount=!results.length&&s.query.trim()&&s.type!=="all"&&s.index==null?
-    filterUpdates(items,{...s,type:"all"},records).length:0;
+    scoped.filter(item=>item.flags.all).length:0;
   return {results,otherCount};
 }
 

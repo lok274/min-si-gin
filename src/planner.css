@@ -39,7 +39,9 @@ dialog.admission-dialog:has(.planner) {width:min(960px,calc(100% - 24px));max-he
   text-overflow:ellipsis;border-radius:8px;
 }
 .planner [hidden]{display:none!important}
-.planner input:focus-visible {outline:3px solid #688b56;outline-offset:2px}
+.planner :is(input,select,button,summary,a):focus-visible,.planner-nav button:focus-visible {outline:3px solid #214c40;outline-offset:2px}
+.planner [aria-invalid="true"] {border-color:var(--danger)}
+.planner [data-planning]:focus-visible,.planner [data-j-tally]:focus-visible {outline:2px solid #214c40;outline-offset:2px}
 .planner input[type=checkbox]{accent-color:var(--teal);width:18px;height:18px;flex-shrink:0}
 .planner progress {width:min(110px,40%);height:10px;accent-color:var(--teal);margin-left:10px}
 .planner .plan-note {background:#e9efe0;border-radius:10px;padding:11px 14px;font-size:14px;color:var(--strong)}
@@ -55,7 +57,7 @@ dialog.admission-dialog:has(.planner) {width:min(960px,calc(100% - 24px));max-he
 .planner .plan-remove {color:var(--danger);margin-left:auto}
 .planner summary {font-size:15px;font-weight:750;color:var(--strong);cursor:pointer;padding-block:10px}
 .planner details {border-top:1px solid var(--line);margin-top:10px}
-.planner button:not(.planner-nav button),.plan-commands button {max-width:100%;min-height:42px;white-space:normal;font-size:14px;line-height:1.4}
+.planner button:not(.planner-nav button),.plan-commands button {max-width:100%;min-height:44px;white-space:normal;font-size:14px;line-height:1.4}
 .planner button.outline[aria-pressed=true] {color:white;background:var(--teal)}
 .planner .guide fieldset {padding:0;border:0;margin:10px 0}
 .planner .guide legend {font-weight:750;margin-bottom:4px;color:var(--ink)}
@@ -121,7 +123,7 @@ dialog.admission-dialog:has(.planner) {width:min(960px,calc(100% - 24px));max-he
   .planner-nav:not(.planner-home) b{position:absolute;right:3px;top:3px;font-size:11px}
 }
 @media(max-width:820px){
-  .planner-nav button{min-height:42px;padding:6px 3px;font-size:13px;flex-direction:row}
+  .planner-nav button{min-height:44px;padding:6px 3px;font-size:13px;flex-direction:row}
   .planner-nav b{position:static}
 }
 @media(max-width:530px){

@@ -50,8 +50,8 @@ def run(pw, url):
     def arrival(style):
         loc('[data-catalog-search]').fill('IT114105')
         loc('#catalog-results [data-start-course]').first.click()
-        expect(loc('#interviewer-style')).to_have_value('standard')
-        expect(loc('#interviewer-style option')).to_have_count(7)
+        expect(loc('#interviewer-style')).to_have_value('auto')
+        expect(loc('#interviewer-style option')).to_have_count(8)
         loc('#interviewer-style').select_option(style)
         room, block = re.search(r'outside Room (\w+), Block (\w+)', loc('.interview-email').inner_text()).groups()
         loc('[data-step="4"]').click()

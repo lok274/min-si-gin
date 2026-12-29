@@ -1,5 +1,5 @@
 import { grades, subjects, readGrades, evaluateDse, labels, alternatives } from "./dse.js";
-import { parseCatalogueQuery, matchesQuery } from "./catalogue-search.js";
+import { parseCatalogueQuery, matchesQuery, groupQueryNote, queryIssue } from "./catalogue-search.js";
 
 const initial = () => ({status:"all",level:"",query:"",limit:8,checked:false,
   input:{zh:"",en:"",math:"",csd:"",ext:"",extGrade:"",electives:[["",""],["",""],["",""]]}});
@@ -17,7 +17,7 @@ export function renderDse(root,ctx) {
   if(ctx.resume&&s.checked&&ctx.visit.filters)Object.assign(s,ctx.visit.filters);
   if (target&&!ctx.resume) Object.assign(s,{query:preset,history:false,status:"all",level:"",limit:8});
   const field=(id,title,value,items,placeholder="未填")=>`<label class="plan-field" for="dse-${id}">${title}
-    <select id="dse-${id}" class="select" autocomplete="off">
+    <select id="dse-${id}" class="select" autocomplete="off"${["status","level"].includes(id)?"":' aria-describedby="dse-error"'}>
     ${placeholder?`<option value="">${placeholder}</option>`:""}${items.map(([val,label])=>
       `<option value="${esc(val)}"${val===value?" selected":""}>${esc(label)}</option>`).join("")}</select></label>`;
   const option=(index)=>`<div class="dse-pair">${field("subject-"+index,"選修 "+index,input.electives[index-1][0],Object.entries(subjects),"未選科目")}
@@ -51,6 +51,7 @@ export function renderDse(root,ctx) {
     input.electives=[1,2,3].map(i=>[value("subject-"+i),value("grade-"+i)]);
     input.complete=loc("complete").checked;
     loc("error").textContent="";
+    form.querySelectorAll("[aria-invalid]").forEach(el=>el.removeAttribute("aria-invalid"));
     results.replaceChildren();
     s.checked=false;
   }
@@ -59,9 +60,9 @@ export function renderDse(root,ctx) {
     if (!score) return "";
     const delta=score.total===null?null:formatTotal(score.total-score.average);
     return `<div class="dse-comparison"><strong>${score.total===null?"試算資料未齊":"試算 "+score.total+" 分"}</strong>
-      <p>2026/27 錄取平均 ${score.average} 分${delta===null?"":delta===0?" · 與平均相同":" · 比平均"+(delta>0?"高 ":"低 ")+Math.abs(delta)+" 分"}</p>
-      <p>${score.method}。${score.items.length?score.items.map(i=>i.name+" "+i.points+(i.factor===1?"":" × "+i.factor)).join(" ＋ "):"請填妥中英數及至少兩科有數字等級的選修或延伸。"}</p>
-      <p>只按已填科目估算。歷屆平均分僅供參考，並非取錄線。</p></div>`;
+      <p>${score.historyYear} 錄取平均 ${score.average} 分${delta===null?"":delta===0?" · 與平均相同":" · 比平均"+(delta>0?"高 ":"低 ")+Math.abs(delta)+" 分"}</p>
+      <p>${score.method}。${score.items.length?score.items.map(i=>i.name+" "+i.points+(i.factor===1?"":" × "+i.factor)).join(" ＋ "):score.weighted?"請填妥中英數及至少兩科有數字等級的選修或延伸。":"請填妥中英文及另外三科有數字等級的科目。"}</p>
+      <p>只按已填科目及此課程計分方法估算。歷屆平均分並非最低要求或取錄線，不同課程計分不可直接比較。</p></div>`;
   }
   const open=(row,caption)=>`<button type="button" class="back small" data-dse-open="${row.index}">${esc(caption)}</button>`;
   function card(result) {
@@ -86,6 +87,7 @@ export function renderDse(root,ctx) {
       ${related.length?`<details><summary>同學科範疇內符合已核對科目要求的其他選擇</summary>${related.map(({row:r})=>open(r,[r.institution,r.code,r.title].filter(Boolean).join(" · "))).join("")}</details>`:""}
       <details><summary>核對條件及來源</summary>
         <p>${esc(row.review?.note??"請覆核其他資格、甄選、語言及面試要求。")}</p>
+        <p class="hint">${row.review?.reviewed?"收生資料核對日 "+esc(row.review.reviewed)+"（本站核對，不是院校公布日期）":"本條目未另列收生核對日期，請查閱官方來源。"}</p>
         ${refs.map(([url,title])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>`).join("")}</details>
     </article>`;
   }
@@ -95,15 +97,17 @@ export function renderDse(root,ctx) {
     const query=parseCatalogueQuery(s.query);
     const rows=all.filter(({row,status,score})=>(s.status==="all"||s.status===status)&&
       (!s.level||row.level===s.level)&&(!s.history||score)&&(target && s.query===preset?row.index===target.index:matchesQuery(row,query)));
-    loc("count").textContent="篩選結果共 "+rows.length+" 個課程";
+    loc("count").textContent=["篩選結果共 "+rows.length+" 個課程",queryIssue(query),groupQueryNote(query)].filter(Boolean).join(" · ");
     loc("cards").innerHTML=rows.length?rows.slice(0,s.limit).map(card).join(""):
-      '<p class="plan-note">沒有符合目前篩選的課程。試試移除科目配對狀態或改用課程編號。</p>';
+      '<p class="plan-note">沒有符合目前篩選的課程。請檢查學年、程度及配對狀態，或改用課程編號。</p>';
     loc("more").hidden=rows.length<=s.limit;
   }
   function calculate(goToResults) {
     const profile=readGrades(input);
     if (profile.errors.length) {
       loc("error").textContent=profile.errors.join(" ");
+      for(const id of profile.invalidFields)loc(id)?.setAttribute("aria-invalid","true");
+      if(goToResults)loc(profile.invalidFields[0])?.focus();
       return;
     }
     const order={pass:0,fail:1,review:2};
@@ -112,7 +116,7 @@ export function renderDse(root,ctx) {
     s.checked=true;
     const count=key=>all.filter(r=>r.status===key).length;
     results.innerHTML=`<h3 id="dse-heading" tabindex="-1">科目要求初步配對</h3>
-      <p class="plan-note">比較 ${all.length} 個跨學年選項。符合最低要求不代表取錄。未達要求亦可另查其他報讀途徑。資料整理於 2026 年 12 月 26 日。</p>
+      <p class="plan-note">比較 ${all.length} 個跨學年選項。「符合」只表示通過已核對的科目要求；「待核實」不表示不合資格。歷屆平均分及面試要求須另行核對，符合最低要求不代表取錄。</p>
       <div class="plan-grid">
         ${field("status","配對狀態",s.status,[["all","全部 "+all.length],["pass","符合 "+count("pass")],["fail","未達 "+count("fail")],["review","待核實 "+count("review")]],"")}
         ${field("level","課程程度",s.level,["學士","副學士","高級文憑"].map(x=>[x,x]),"所有程度")}

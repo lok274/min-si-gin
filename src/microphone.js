@@ -2,10 +2,11 @@ import { createVoiceCoach } from "./voice-coach.js";
 
 // A permission request, recorder and its pending final chunk belong to the
 // same attempt. Never mutate the answer or open the microphone after leaving.
-export function createMicrophone({refresh, halt, running, resume, onLevel, device=globalThis, analyze=createVoiceCoach}) {
+export function createMicrophone({refresh, halt, running, resume, onLevel, device=globalThis, analyze=createVoiceCoach, clock=globalThis}) {
   let active;
   function release(op) {
-    clearTimeout(op.timeout);
+    clock.clearTimeout(op.timeout);
+    clock.clearTimeout(op.finalizeTimeout);
     if (op.coach) {
       try {
         if (active===op) op.stats=op.coach.finish();
@@ -13,7 +14,9 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
       } catch { /* A failed measurement must not lose a recording. */ }
       op.coach=undefined;
     }
-    for (const track of op.stream?.getTracks() ?? []) track.stop();
+    for (const track of op.stream?.getTracks() ?? []) {
+      try{track.stop();}catch{/* A disconnected track must not block other releases. */}
+    }
     op.stream=undefined;
   }
   function cancel() {
@@ -22,7 +25,7 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
     active = undefined;
     halt();
     try {
-      if (op.recorder?.state === "recording") op.recorder.stop();
+      if (op.recorder&&op.recorder.state !== "inactive") op.recorder.stop();
     } catch { /* The input device may already have disconnected. */ }
     finally {
       release(op);
@@ -47,16 +50,24 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
     // Wait for dataavailable and stop before leaving this draft. The user can
     // request navigation while a manual stop is still being finalised.
     if (afterSave) op.afterSave ??= afterSave;
-    if (op.draft.mic === "stopping" || op.recorder.state !== "recording") return;
+    if (op.draft.mic === "stopping") return;
     op.draft.mic = "stopping";
     halt();
     try {
-      op.recorder.stop();
+      if(op.recorder.state!=="inactive")op.recorder.stop();
     } catch {
       return fail(op, "未能完成錄音，請重試或切換打字。");
     }
     release(op);
-    if (active === op) refresh();
+    if (active === op) {
+      // Some devices become inactive without dispatching the final stop event.
+      // Do not remain stuck in "stopping" or replace a good earlier recording
+      // with an incomplete clip. A late event from this attempt is ignored.
+      op.finalizeTimeout=clock.setTimeout(()=>{
+        fail(op,"未能完成錄音回放。原有錄音及打字答案仍保留，可重試或切換打字。");
+      },5000);
+      refresh();
+    }
   }
   async function start(draft) {
     if (active) return;
@@ -94,10 +105,13 @@ export function createMicrophone({refresh, halt, running, resume, onLevel, devic
       });
       recorder.start();
       draft.mic = "recording";
+      for(const track of op.stream?.getTracks()??[])track.addEventListener?.("ended",()=>{
+        if(active===op&&draft.mic==="recording")stop();
+      },{once:true});
       // In timed interviews the countdown owns the deadline, including the
       // 90-second teacher setting. There must not be two competing stop calls.
       const timed = resume({wasRunning,retake:Boolean(draft.clip)});
-      if (!timed) op.timeout = setTimeout(() => {
+      if (!timed) op.timeout = clock.setTimeout(() => {
         if (active === op) stop();
       },90000);
       try { op.coach = analyze(op.stream,onLevel); }

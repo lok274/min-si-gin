@@ -2,6 +2,7 @@ import {catalogueRows} from "./course-library.js";
 import {escapeHTML as esc} from "./interview-view.js";
 import {hongKongDay} from "./interview-calendar.js";
 import {buildUpdates,searchUpdates,readScan,scanSize,updateTypes,updateFilters,resetFilters} from "./updates-catalogue.js";
+import {parseCatalogueQuery,queryIssue,groupQueryNote} from "./catalogue-search.js";
 import "./updates.css";
 
 const option=(v,label,selected)=>`<option value="${esc(v)}" ${selected===v?"selected":""}>${esc(label)}</option>`;
@@ -137,7 +138,8 @@ export function renderUpdates(root,ctx){
   function display(focus=false){
     if(s.index==null)ctx.state.updates=s;
     const view={...s,scan:ctx.state.updateScan};
-    const {results,otherCount}=searchUpdates(items,view,ctx.store.records);
+    const query=parseCatalogueQuery(s.query);
+    const {results,otherCount}=searchUpdates(items,view,ctx.store.records,query);
     s.page=Math.max(0,Math.min(s.page,Math.ceil(results.length/batch)-1));
     const start=s.page*batch;
     for(const b of root.querySelectorAll(".updates-counts button")){
@@ -148,7 +150,8 @@ export function renderUpdates(root,ctx){
     info.textContent=heading+" · "+(results.length?
       `共 ${results.length} 項，顯示第 ${start+1} 至 ${Math.min(start+batch,results.length)} 項`:
       otherCount?`這個類別沒有相符項目。其他類別有 ${otherCount} 項符合目前的搜尋及篩選條件。`:
-      s.only!=="all"&&!ctx.store.records.size?"尚未收藏課程，請先將課程加入清單。":"未有相符項目，請檢查搜尋字詞或篩選條件。");
+      s.only!=="all"&&!ctx.store.records.size?"尚未收藏課程，請先將課程加入清單。":queryIssue(query,s.year)||"未有相符項目，請檢查搜尋字詞或篩選條件。")+
+      (groupQueryNote(query)?" "+groupQueryNote(query):"");
     $("[data-update-help]").textContent=s.only==="alerts"?
       "收藏待看包括本版修訂、收生核對、舊名稱、資料差異及到期提示。數量按課程計算，查看後仍會保留。":
       s.type==="years"?"只比較名錄明確對應且兩年均有年份的項目，篩選按較新一年的資料。":
