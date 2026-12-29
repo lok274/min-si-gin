@@ -1,3 +1,5 @@
+import {guideFocus,helpButton,shorterSearch} from "./student-help.js";
+import {occupationField} from "./occupation-fields.js";
 import {hoursFor,timeQuestion} from "./occupation-hours.js";
 import {careerRoute} from "./route-guide.js";
 import "./route-steps.css";
@@ -153,7 +155,7 @@ export function renderOccupation(root,ctx){
         <label><input type="checkbox" id="occupation-with-pay"> 只顯示有薪酬例子的職業</label>
         <button type="button" class="back small" data-occ-reset>清除篩選</button>
       </div>
-      <p class="plan-note" role="status" data-occ-count></p>
+      <p class="plan-note" role="status" tabindex="-1" data-occ-count></p><div class="student-help" data-occ-help></div>
     </div>
     <div data-occ-body></div>
   </div>`;
@@ -217,17 +219,60 @@ export function renderOccupation(root,ctx){
     };
     if(focus)find(focus).focus({preventScroll:true});
   };
-  const filter=()=>{
+  const filter=(previous=null)=>{
+    const help=find("[data-occ-help]"),count=find("[data-occ-count]");
+    help.replaceChildren();
+    function change(query,withPay,undo){
+      search.value=query;
+      paid.checked=withPay;
+      filter(undo);
+      guideFocus(count);
+    }
     const names=findOccupations(directory,search.value,paid.checked);
     if(!names.includes(title))title=names[0];
     roles.innerHTML=names.map(t=>option(t,t,t===title)).join("");
     roles.disabled=!names.length;
-    find("[data-occ-count]").textContent=names.length?"找到 "+names.length+" 個職業，正在查看「"+title+"」。":"找不到職業。試試輸入「護士」，或按「清除篩選」。";
+    count.textContent=names.length?"找到 "+names.length+" 個職業，正在查看「"+title+"」。":"找不到職業。可試較短的名稱或看看其他工作。";
+    if(previous){
+      count.textContent+=paid.checked!==previous.paid?"已取消薪酬篩選。":"已改用「"+search.value+"」。";
+      helpButton(help,"復原搜尋",()=>change(previous.query,previous.paid));
+    }
+    if(!names.length){
+      const before={query:search.value,paid:paid.checked};
+      if(paid.checked&&findOccupations(directory,search.value).length){
+        count.textContent="有相關職業，但未有薪酬例子。可以保留職業名稱再試。";
+        helpButton(help,"取消薪酬篩選",()=>change(search.value,false,before));
+      }else{
+        const short=shorterSearch(search.value,q=>findOccupations(directory,q,paid.checked).length);
+        if(short)helpButton(help,"試搜「"+short+"」",()=>change(short,paid.checked,before));
+        const available=findOccupations(directory,"",paid.checked);
+        const fields=new Map();
+        for(const name of available){
+          const field=occupationField(name)?.name;
+          if(field&&!fields.has(field))fields.set(field,name);
+        }
+        const terms=search.value.trim().split(/\s+/).filter(Boolean);
+        const options=[...fields].sort(([a,x],[b,y])=>{
+          const score=(field,name)=>terms.some(t=>field.includes(t)||t.includes(field)||name.includes(t));
+          return Number(score(b,y))-Number(score(a,x));
+        });
+        const label=document.createElement("strong");
+        label.textContent="按工作範疇試看一個例子";
+        help.append(label);
+        const select=document.createElement("select");
+        select.className="select";
+        select.setAttribute("aria-label","工作範疇及職業例子");
+        for(const [field,name] of options)select.add(new Option(field+" · "+name,name));
+        help.append(select);
+        helpButton(help,"查看職業例子",()=>change(select.value,paid.checked,before));
+      }
+      helpButton(help,"返回修改職業名稱",()=>guideFocus(search));
+    }
     draw();
   };
   search.oninput=e=>{if(!e.isComposing)filter();};
-  search.oncompositionend=filter;
-  paid.onchange=filter;
+  search.oncompositionend=()=>filter();
+  paid.onchange=()=>filter();
   roles.onchange=()=>{title=roles.value;filter();};
   find("[data-occ-reset]").onclick=()=>{search.value="";paid.checked=false;filter();search.focus();};
   if(ctx.role&&!requested&&!directory.roles.has(ctx.role)){

@@ -1,3 +1,4 @@
+import {guideFocus,shorterSearch} from "./student-help.js";
 import { grades, subjects, readGrades, evaluateDse, labels, alternatives } from "./dse.js";
 import {exactFirst,parseCatalogueQuery, matchesQuery, groupQueryNote, queryIssue } from "./catalogue-search.js";
 
@@ -142,23 +143,36 @@ export function renderDse(root,ctx) {
     const rank=exactFirst(query);
     if(rank)rows.sort((a,b)=>rank(a.row,b.row));
     const plan=!rows.length&&!queryIssue(query)?filterRecovery(all.filter(keyword),filters):null;
+    const shorter=!rows.length&&!plan?.count&&!query.years.length&&!queryIssue(query)?shorterSearch(s.query,word=>{
+      const next=parseCatalogueQuery(word);
+      return !next.year&&all.some(item=>filters.every(([,test])=>test(item))&&
+        (target&&word===preset?item.row.index===target.index:matchesQuery(item.row,next)));
+    }):"";
     loc("count").textContent=["篩選結果共 "+rows.length+" 個課程",queryIssue(query),groupQueryNote(query),
-      undo?"已放寬"+undo.label+"，成績不變。":""].filter(Boolean).join(" · ");
+      undo?undo.message+"，成績不變。":""].filter(Boolean).join(" · ");
     if(appendFrom)loc("cards").insertAdjacentHTML("beforeend",rows.slice(appendFrom,s.limit).map(card).join(""));
     else loc("cards").innerHTML=rows.length?rows.slice(0,s.limit).map(card).join(""):
       `<p class="plan-note">沒有符合目前篩選的課程。這不代表沒有升學選擇。${esc(plan?.hint||"")}</p>
+      ${shorter?`<button class="outline recovery" type="button" id="dse-shorter">試搜「${esc(shorter)}」</button>`:""}
+      ${s.query?'<button class="outline recovery" type="button" id="dse-edit">返回修改關鍵字</button>':""}
       ${plan?.count?`<button type="button" class="outline recovery" id="dse-relax">放寬${esc(plan.label)}，查看 ${plan.count} 個課程</button>`:""}`;
     function apply(values){
       Object.assign(s,values);
+      loc("query").value=s.query;
       loc("level").value=s.level;
       loc("status").value=s.status;
       loc("history").checked=!!s.history;
       display();
-      loc("count").focus({preventScroll:true});
-      loc("count").scrollIntoView({block:"center",behavior:"instant"});
+      guideFocus(loc("count"));
     }
+    if(loc("edit"))loc("edit").onclick=()=>guideFocus(loc("query"));
+    if(shorter)loc("shorter").onclick=()=>{
+      undo={message:"已改用「"+shorter+"」",previous:{query:s.query,limit}};
+      apply({query:shorter,limit:8});
+    };
+    loc("undo").textContent=undo?.previous.query!==undefined?"復原搜尋":"復原篩選";
     if(plan?.count)loc("relax").onclick=()=>{
-      undo={label:plan.label,previous:{status,level,history,limit}};
+      undo={message:"已放寬"+plan.label,previous:{status,level,history,limit}};
       const defaults=[["status","all"],["level",""],["history",false]];
       apply(Object.fromEntries(plan.indices.map(i=>defaults[i])));
     };

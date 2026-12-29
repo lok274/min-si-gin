@@ -1,3 +1,4 @@
+import {guideFocus,helpButton,shorterSearch} from "./student-help.js";
 import {printWorksheet} from "./classroom.js";
 import {fields} from "./subject-guide.js";
 import {escapeHTML as esc} from "./interview-view.js";
@@ -79,6 +80,10 @@ function intro(s){
 function pick(s){
   const tip=["","先試一個活動。你喜歡哪一步？","試兩個活動。你較喜歡哪個？","先揀首選，再揀後備。按「比較組合」檢查撞堂。"][s.grade];
   return `<p class="jr-task"><b>${grades[s.grade][0]}</b>　${tip}</p>
+    ${s.grade===1?`<details class="jr-example"><summary>唔知點開始？睇個例子</summary>
+      <p>試畫兩張校運會海報。一張把跑手畫在中間，另一張放在左邊。問同學第一眼看到甚麼。</p>
+      <p>試完可以這樣說：「我最鍾意移動跑手的位置，因為同一幅畫會有不同感覺。」</p>
+      <button type="button" class="outline recovery" data-j-start>揀一個活動試試</button></details>`:""}
     <label class="plan-field">搜尋科目或活動<input id="jr-query" type="search" placeholder="例如 畫畫、做實驗、電腦科" maxlength="60" value="${esc(s.search)}"></label>
     <details class="jr-more" ${s.area||s.group?"open":""}>
       <summary>按興趣或學習領域篩選</summary>
@@ -91,7 +96,8 @@ function pick(s){
     </details>
     <div class="plan-row"><button class="back small" data-j-all>清除篩選</button>
       ${s.school?`<label class="plan-chip"><input type="checkbox" data-j-offered ${s.offered?"checked":""}>只看校本開辦科目</label>`:""}
-      <span data-j-count role="status"></span></div>
+      <span data-j-count tabindex="-1" role="status"></span></div>
+    <div class="student-help" data-j-help></div>
     <div class="jr-basket" data-j-basket aria-live="polite"></div>
     <p class="plan-feedback" role="status" data-j-message></p>
     <div class="plan-grid" data-j-cards></div>
@@ -143,9 +149,14 @@ function filtered(s){
 function planCard(plan,i,school){
   const warning=schoolWarnings(plan,school);
   const ids=[...plan.ids,...(plan.ext?[plan.ext]:[])];
+  const clashes=ids.filter(id=>{
+    const slot=plan.blocks[id];
+    return /^[1-6]$/.test(slot)&&ids.some(other=>other!==id&&plan.blocks[other]===slot);
+  });
   return `<article class="plan-card" data-j-combination="${i}">
     <h4>${planNames[i]}組合 · ${plan.ids.length} 科${plan.ext?" ＋ "+plan.ext:""}</h4>
     ${warning.length?`<div role="status" class="jr-warning"><strong>先檢查${planNames[i]}</strong>${warning.map(w=>`<p>${esc(w)}</p>`).join("")}</div>`:""}
+    ${clashes.length?`<div class="student-help">${clashes.map(id=>`<button type="button" class="outline recovery" data-j-locate="${id}">檢查${subjectNames[id]??id}的選科欄</button>`).join("")}</div>`:""}
     <div>${plan.ids.map(id=>`<button class="jr-item" data-j-remove="${id}" aria-label="從${planNames[i]}移除${subjectNames[id]}">${subjectNames[id]} ×</button>`).join("")||
        '<p class="hint">按上方「探索科目」加入選修科。</p>'}</div>
     <label class="plan-field">數學延伸部分<select data-j-ext="${i}">${choices({"":"暫不選讀",...extensionNames},plan.ext)}</select></label>
@@ -231,15 +242,43 @@ export function renderJunior(root,ctx){
       b.textContent=(on?"✓ 已加":"＋ 加入")+planNames[i];
     }
   }
-  function refreshCards(){
+  function refreshCards(previous){
+    const help=$("[data-j-help]");
+    help.replaceChildren();
+    const count=$("[data-j-count]");
+    function change(next,undo){
+      Object.assign(s,next);
+      $("#jr-query").value=s.search;
+      $("#jr-area").value=s.area;
+      $("#jr-group").value=s.group;
+      refreshCards(undo);
+      guideFocus(count);
+    }
     const results=filtered(s);
     $("[data-j-count]").textContent=results.length+" 個選項";
     $("[data-j-all]").hidden=!s.search&&!s.area&&!s.group&&!s.offered;
     $(".jr-more summary").textContent=s.area||s.group?"已篩選 · "+[s.area,s.group].filter(Boolean).join("、"):"按興趣或學習領域篩選";
     $("[data-j-cards]").before($("[data-j-message]"));
     $("[data-j-message]").textContent="";
-    $("[data-j-cards]").innerHTML=results.map(x=>card(s,x.id,x.label)).join("")||
-      '<p>找不到科目。試試輸入「畫畫」，或按「清除篩選」。</p>';
+    $("[data-j-cards]").innerHTML=results.map(x=>card(s,x.id,x.label)).join("");
+    if(previous){
+      count.textContent+=s.search?" · 已改用「"+s.search+"」":" · 已清除關鍵字";
+      helpButton(help,"復原搜尋",()=>change(previous));
+    }
+    if(!results.length){
+      const before={search:s.search,area:s.area,group:s.group};
+      const hits=search=>filtered({...s,search}).length;
+      const short=shorterSearch(s.search,hits);
+      const words=[...new Set([short,"做實驗","畫畫","電腦科","煮嘢食"].filter(word=>word&&hits(word)))].slice(0,3);
+      if(words.length){
+        count.textContent+=" · 試另一個活動，保留篩選";
+        for(const word of words)helpButton(help,"試搜「"+word+"」",()=>change({search:word},before));
+      }else if(s.search&&hits("")){
+        helpButton(help,"只清除關鍵字",()=>change({search:""},before));
+      }
+      helpButton(help,"返回修改關鍵字",()=>guideFocus($("#jr-query")));
+      $("[data-j-cards]").innerHTML="<p>找不到科目。可修改關鍵字，或按「清除篩選」再揀。</p>";
+    }
     markPicks();
   }
   function reference(){
@@ -331,7 +370,19 @@ export function renderJunior(root,ctx){
     if(d.jExt!==undefined)modify(t,()=>{switchExtension(s.plans[d.jExt],t.value);autoAssign(s.plans[d.jExt],s.school);},`[data-j-ext="${d.jExt}"]`);
     if(d.jBlock){
       const i=t.closest("[data-j-combination]").dataset.jCombination;
-      modify(t,()=>setBlock(s.plans[i],d.jBlock,t.value),`[data-j-combination="${i}"] [data-j-block="${d.jBlock}"]`);
+      const plan=s.plans[i],id=d.jBlock,old=plan.blocks[id]||"";
+      const selector=`[data-j-combination="${i}"] [data-j-block="${id}"]`;
+      modify(t,()=>setBlock(plan,id,t.value),selector);
+      const slot=$(selector);
+      const note=document.createElement("div");
+      note.className="student-help";
+      const status=document.createElement("span");
+      status.setAttribute("role","status");
+      note.append(status);
+      slot.closest("label").after(note);
+      status.textContent=(subjectNames[id]??id)+"已改為「"+blockNames[slot.value]+"」。"+
+        (slot.closest("[data-j-combination]").querySelector("[data-j-locate]")?"仍有同欄科目。":"");
+      helpButton(note,"復原欄次",()=>modify(slot,()=>setBlock(plan,id,old),selector));
     }
     if(d.jCheck!==undefined){
       s.checks=[...all("[data-j-check]:checked")].map(x=>Number(x.dataset.jCheck));
@@ -342,6 +393,12 @@ export function renderJunior(root,ctx){
     const button=e.target.closest("button");
     if(!button)return;
     const d=button.dataset;
+    if(d.jStart!==undefined){
+      const activity=$(".jr-try");
+      if(activity)activity.tabIndex=-1;
+      return guideFocus(activity||$("#jr-query"));
+    }
+    if(d.jLocate)return guideFocus(button.closest("[data-j-combination]").querySelector(`[data-j-block="${d.jLocate}"]`));
     if(d.jPrint!==undefined)return printJunior(s);
     if(d.jStep){
       if(d.jStep!==s.step)changeStep(d.jStep);

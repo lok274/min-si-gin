@@ -1,3 +1,4 @@
+import {guideFocus,shorterSearch} from "./student-help.js";
 import "./progress.css";
 import {progressReport,onProgressReport} from "./progress-data.js";
 import { planner } from "./planner.js";
@@ -516,11 +517,18 @@ function filteredCourses(query,undo) {
     if(!plan.count&&candidates.length) adjustment="請核對收生學年或收生異動。";
   }
   const suggestion=catalogueSuggestion;
+  const edit=!matches.length&&!changed.length&&!job&&catalogue.search.trim();
+  const shorter=edit&&!suggestion&&!query.years.length&&!yearConflict(query)?shorterSearch(catalogue.search,word=>{
+    const next=parseCatalogueQuery(word);
+    return !next.year&&catalogueScope().some(row=>matchesQuery(row,next));
+  }):"";
   return `<p class="hint catalog-count" id="catalog-count" tabindex="-1" role="status">${matches.length
     ? `共 ${matches.length} 個課程${pages > 1 ? ` · 顯示 ${first + 1}–${first + visible.length}` : ""}`
-    : changed.length ? "符合的舊課程已有收生異動。" : adjustment ? `搵唔到符合篩選的課程。${escapeHTML(adjustment)}` : yearConflict(query) ? "搵唔到課程。請先核對上面的學年。" : job ? "搵唔到課程。試試較短的職業名稱。" : "搵唔到課程。試試縮短關鍵字。"}${undo?" 已放寬"+escapeHTML(undo.label)+"。":""}</p>
+    : changed.length ? "符合的舊課程已有收生異動。" : adjustment ? `搵唔到符合篩選的課程。${escapeHTML(adjustment)}` : yearConflict(query) ? "搵唔到課程。請先核對上面的學年。" : job ? "搵唔到課程。試試較短的職業名稱。" : "搵唔到課程。試試縮短關鍵字。"}${undo?" "+escapeHTML(undo.message)+"。":""}</p>
   ${suggestion?`<button type="button" class="outline recovery" data-action="relax-catalogue">放寬${escapeHTML(suggestion.label)}，查看 ${suggestion.count} 個課程</button>`:""}
-  ${undo?'<button type="button" class="outline recovery" data-action="undo-catalogue">復原篩選</button>':""}
+  ${shorter?`<button type="button" class="outline recovery" data-action="shorter-catalogue" data-shorter="${escapeHTML(shorter)}">試搜「${escapeHTML(shorter)}」</button>`:""}
+  ${edit?'<button type="button" class="outline recovery" data-action="edit-catalogue">返回修改關鍵字</button>':""}
+  ${undo?`<button type="button" class="outline recovery" data-action="undo-catalogue">${undo.search?"復原搜尋":"復原篩選"}</button>`:""}
   ${changed.length ? `<div class="review-matches"><span>另有 ${changed.length} 個舊條目</span>
     ${changed.slice(0,3).map(r=>`<button class="path-text" data-change-info="${r.index}">${escapeHTML(r.code || r.title)} · ${escapeHTML(r.intake.label)} ↗</button>`).join("")}
     ${changed.length>3 ? '<button class="back small" data-catalog-query="year:changes">查看全部異動</button>' : ""}</div>` : ""}
@@ -2087,16 +2095,25 @@ document.addEventListener("click", event => {
       expandedFilters = !expandedFilters;
       syncFilterDisclosure();
       return;
+    case "edit-catalogue":return guideFocus(screen.querySelector("#catalog-search"));
+    case "shorter-catalogue":
     case "relax-catalogue": {
-      if(!catalogueSuggestion)return;
-      const {keys,label}=catalogueSuggestion;
       const previous={...catalogue};
-      for(const key of keys) catalogue[key]=initialCatalogue[key];
-      if(keys.includes("year")) catalogue.autoYear=false;
+      let message;
+      if(data.shorter){
+        catalogue.search=data.shorter;
+        message="已改用「"+data.shorter+"」";
+      }else{
+        if(!catalogueSuggestion)return;
+        const {keys,label}=catalogueSuggestion;
+        for(const key of keys) catalogue[key]=initialCatalogue[key];
+        if(keys.includes("year")) catalogue.autoYear=false;
+        message="已放寬"+label;
+      }
       catalogue.page=1;
       catalogue.browse=true;
       const directory=screen.querySelector("[data-course-directory]");
-      directory.innerHTML=catalogueContents({label});
+      directory.innerHTML=catalogueContents({message,search:!!data.shorter});
       directory.querySelector('[data-action="undo-catalogue"]').onclick=()=>{
         Object.assign(catalogue,previous);
         directory.innerHTML=catalogueContents();

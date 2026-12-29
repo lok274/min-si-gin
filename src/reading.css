@@ -212,3 +212,9 @@ dialog .dialog-head + :is([data-library],[data-admissions]) {margin:0 0 12px;min
 
 button.recovery {max-width:100%;min-height:48px;white-space:normal;overflow-wrap:anywhere;line-height:1.55;margin-bottom:10px}
 button.recovery[hidden] {display:none}
+.student-help:not(:empty) {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 16px;overflow-wrap:anywhere}
+.student-help > * {max-width:100%;min-width:0}
+.student-help .recovery {margin:0}
+.student-help select {width:100%;min-height:48px}
+.student-help strong {width:100%}
+:is(.student-help, .jr-try, [data-j-count], [data-occ-count], #dse-count, #catalog-count):focus-visible {outline:3px solid #235347;outline-offset:2px}
