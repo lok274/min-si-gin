@@ -104,6 +104,9 @@ def verify(browser, site, width):
     try:
         page.goto(site)
         expect(count).to_have_text("0")
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=match]").click()
         loc('[name=areas][value="醫療及健康"]').check()
         loc('[name=skills][value="0"]').check()
@@ -233,6 +236,9 @@ def verify(browser, site, width):
         loc("dialog [data-action=close]").click()
         page.evaluate("window.finishImport()")
         expect(count).to_have_text("0")
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=list]").click()
         restore_file(payload)
         expect(status).to_contain_text("已加入 1 項")
@@ -257,6 +263,9 @@ def verify(browser, site, width):
         page.evaluate("([key,v]) => localStorage.setItem(key,v)", [PLAN_KEY,private_copy])
         page.reload()
         expect(count).to_have_text("1")
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=list]").click()
         expect(app.locator("[data-edit=stage]")).to_have_value("4")
         expect(app.locator("[data-edit=date]")).to_have_value("2027-01-03")
@@ -270,6 +279,9 @@ def verify(browser, site, width):
         page.goto(site + "?shared=1")
         expect(count).to_have_text("0")
         expect(loc("#shared-device")).to_be_disabled()
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=match]").click()
         loc("#guide-job").fill("護士")
         loc("dialog .tool-switch > summary").click()
@@ -295,6 +307,9 @@ def verify(browser, site, width):
         confirm("[data-hand-over]", "交機")
         expect(loc("dialog")).to_be_hidden()
         expect(count).to_have_text("0")
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=match]").click()
         expect(loc("#guide-job")).to_have_value("")
         loc("dialog .tool-switch > summary").click()

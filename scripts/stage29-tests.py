@@ -58,7 +58,9 @@ def verify(browser, site, width):
                     loc(".jr-steps [data-j-step=pick]").click()
                     expect(loc("[data-j-subject=bio] .jr-try")).to_be_visible()
                     add=loc("[data-j-add=bio][data-j-plan='0']")
-                    if not i:add.click()
+                    if not i:
+                        loc("[data-j-subject=bio] summary").click()
+                        add.click()
                     expect(add).to_have_attribute("aria-pressed","true")
                 else:
                     loc(".jr-steps [data-j-step=compare]").click()
@@ -80,6 +82,9 @@ def verify(browser, site, width):
             else:
                 expect(loc("#catalog-search")).to_be_focused()
                 expect(loc(".planner-home [data-count-plan]")).to_have_text("1")
+                loc(".other-tools > summary").wait_for()
+                if not loc(".other-tools[open]").count():
+                    loc(".other-tools > summary").click()
                 loc(".planner-home [data-planner=portfolio]").click()
                 expect(loc("[data-folio-field=experiences]")).to_have_value("活動示例")
                 tool("dse")
@@ -103,6 +108,8 @@ def verify(browser, site, width):
             checks=set()
             for i in range(6):
                 choose(i)
+                if i<5:
+                    loc(".course-section > summary").click()
                 loc("#catalog-search").fill("VTC-IT114105")
                 loc("#catalog-results [data-start-course]").first.click()
                 expect(loc("[data-practice-focus]")).to_contain_text(labels[i])

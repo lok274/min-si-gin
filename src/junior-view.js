@@ -77,15 +77,18 @@ function intro(s){
       <p>把首選和後備組合拿給老師看，問清校內分配方法。比較頁有四條問題可逐項勾選。</p></details>`;
 }
 function pick(s){
-  const tip=["","試做下面一個活動。你最喜歡哪一步？","揀兩科各試一個活動，看看哪種做法更適合你。","每個組合最多選三科。選好後到「比較組合」核對欄次和加選 M1 或 M2。"][s.grade];
+  const tip=["","先試一個活動。你喜歡哪一步？","試兩個活動。你較喜歡哪個？","先揀首選，最多三科。再按「比較組合」查撞堂。"][s.grade];
   return `<p class="jr-task"><b>${grades[s.grade][0]}</b>　${tip}</p>
-    <div class="plan-dates jr-filters">
-      <label class="plan-field">搜尋科目或活動<input id="jr-query" type="search" placeholder="例如 畫畫、做實驗、電腦科" maxlength="60" value="${esc(s.search)}"></label>
+    <label class="plan-field">搜尋科目或活動<input id="jr-query" type="search" placeholder="例如 畫畫、做實驗、電腦科" maxlength="60" value="${esc(s.search)}"></label>
+    <details class="jr-more" ${s.area||s.group?"open":""}>
+      <summary>按興趣或學習領域篩選</summary>
+      <div class="plan-dates jr-filters">
       <label class="plan-field">感興趣的活動<select id="jr-area"><option value="">不限興趣</option>
         ${areas.map(([k,v])=>option(k,v[0],s.area)).join("")}</select></label>
       <label class="plan-field">學習領域<select id="jr-group"><option value="">全部領域</option>
         ${groups.map(g=>option(g.label,g.label,s.group)).join("")}</select></label>
-    </div>
+      </div>
+    </details>
     <div class="plan-row"><button class="back small" data-j-all>清除篩選</button>
       ${s.school?`<label class="plan-chip"><input type="checkbox" data-j-offered ${s.offered?"checked":""}>只看校本開辦科目</label>`:""}
       <span data-j-count role="status"></span></div>
@@ -105,12 +108,12 @@ function card(s,id,group){
        aria-label="${subjectNames[id]} · ${name}" aria-pressed="${s.plans[i].ids.includes(id)}">${name}</button>`).join("")}</div>`;
   const directions=o.areas?`<p><b>可探索的方向</b>　${o.areas.map(esc).join("、")}</p>`:"";
   return `<article class="plan-card jr-card" data-j-subject="${id}">
-    <small>${label} · ${group}</small>
     <h4>${subjectNames[id]}</h4>
     ${s.school?`<span class="jr-chip">校本表 · ${schoolLabels(s.school,id)}</span>`:""}
     ${s.grade===3?`${actions}<p>${esc(o.learn)}</p>`:`<p class="jr-try"><b>試一試</b>　${esc(o.tryIt)}</p>`}
     ${s.grade===2?`<p>${esc(o.interest)}</p>${directions}`:""}
     <details><summary>${s.grade<3?"我適合讀這科嗎？":"看看科目活動和升學方向"}</summary>
+      <small>${label} · ${group}</small>
       ${s.grade!==3?`<p>${esc(o.learn)}</p>`:`<p class="jr-try">${esc(o.tryIt)}</p>`}
       ${s.grade===2?"":`<p>${esc(o.interest)}</p>`}
       ${o.areas?`${s.grade===2?"":directions}
@@ -118,8 +121,8 @@ function card(s,id,group){
       "<p>這裡只記錄一個方向。實際課程及認可安排要另行核實。</p>"}
       ${id==="chist"||id==="history"?`<p>2027/28 中四起採用優化課程，適用於 2030 年及以後的文憑試。${link("https://www.hkeaa.edu.hk/DocLibrary/Media/2026_03_12_response_Hist_ChiHist.pdf","考評局說明")}</p>`:""}
       <p>${link(o.url,o.areas?"教育局課程資料 PDF":"官方資料")}</p>
+      ${s.grade===3?"":actions}
     </details>
-    ${s.grade===3?"":actions}
     </article>`;
 }
 function filtered(s){
@@ -228,10 +231,12 @@ export function renderJunior(root,ctx){
   function refreshCards(){
     const results=filtered(s);
     $("[data-j-count]").textContent=results.length+" 個選項";
+    $("[data-j-all]").hidden=!s.search&&!s.area&&!s.group&&!s.offered;
+    $(".jr-more summary").textContent=s.area||s.group?"已篩選 · "+[s.area,s.group].filter(Boolean).join("、"):"按興趣或學習領域篩選";
     $("[data-j-cards]").before($("[data-j-message]"));
     $("[data-j-message]").textContent="";
     $("[data-j-cards]").innerHTML=results.map(x=>card(s,x.id,x.label)).join("")||
-      '<p>找不到吻合的科目。請縮短關鍵字，或清除篩選再試。</p>';
+      '<p>找不到科目。試試輸入「畫畫」，或按「清除篩選」。</p>';
     markPicks();
   }
   function reference(){

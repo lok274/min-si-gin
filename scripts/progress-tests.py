@@ -60,6 +60,9 @@ def verify(browser, site, width):
 
     try:
         page.goto(site)
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         click(enter)
         expect(loc(".pg-skill")).to_have_count(4)
         fits()
@@ -186,6 +189,9 @@ def verify(browser, site, width):
         fits()
         print("PASS full interview, 11 favourites offered, optional follow-up omitted", flush=True)
         page.goto(site + "?shared=1")
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         click(enter)
         expect(loc(".pg-body .plan-overview")).to_contain_text("已記錄 0 次")
         expect(loc("[data-pg-portfolio]")).to_have_count(0)
@@ -198,6 +204,9 @@ def verify(browser, site, width):
         page.once("dialog", lambda d: d.accept())
         click("[data-pg-handover]")
         expect(loc("dialog")).to_be_hidden()
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         click(enter)
         tab("count")
         expect(loc("[data-pg-check='1']")).not_to_be_checked()

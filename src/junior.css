@@ -120,7 +120,6 @@
 .junior .jr-filters {gap:8px}
 @media(max-width:730px){
   .planner .jr-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .jr-filters label:first-child {grid-column:1/-1}
 }
 
 .junior .jr-apply {padding:8px 0;background:var(--paper)}

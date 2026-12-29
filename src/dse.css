@@ -17,3 +17,13 @@
 @media (max-width:365px) { .dse-pane .dse-pair {gap:6px} .dse-pane .dse-pair select {padding-inline:2px} }
 .dse-pane .dse-pair>* {min-width:0}
 .dse-pane :is(select,input[type=search],button,summary) {min-height:44px}
+.dse-pane fieldset {margin:0;min-width:0;border:0;padding:0}
+.dse-pane fieldset+fieldset {margin-top:14px;border-top:1px solid #bacdbd;padding-top:8px}
+.dse-pane legend {font-size:1.1rem;font-weight:750;color:var(--strong);padding:0 10px 0 0}
+.dse-pane fieldset .hint {margin:0;font-size:.94rem}
+.dse-pane #dse-error:empty {display:none}
+.dse-pane #dse-error:not(:empty) {grid-column:1/-1;padding:10px;background:#fff0e8;border-left:4px solid var(--danger);border-radius:6px}
+.dse-pane [aria-invalid=true] {border:2px solid var(--danger);background:#fff7f1}
+.dse-pane .dse-pair {align-items:end}
+.dse-pane #dse-form .plan-row {gap:12px}
+.dse-pane [data-dse-check] {flex:1;min-height:48px}

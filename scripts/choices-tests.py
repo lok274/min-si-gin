@@ -63,6 +63,9 @@ def verify(browser, site, width):
 
     try:
         page.goto(site + "?name=PRIVATE&result=PRIVATE#PRIVATE")
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=junior]").click()
         step("compare")
         loc("[data-j-example]").click()

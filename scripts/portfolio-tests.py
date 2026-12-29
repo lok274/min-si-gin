@@ -39,6 +39,8 @@ def verify(browser, url, width):
     def tab(key):
         if loc("dialog").is_visible():
             click("dialog .tool-switch > summary")
+        elif not loc(".other-tools[open]").count():
+            click(".other-tools > summary")
         click(("dialog nav " if loc("dialog").is_visible() else ".planner-home ")+f"[data-planner={key}]")
 
     def fits():

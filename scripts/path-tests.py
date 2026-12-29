@@ -46,6 +46,9 @@ def verify(browser, site, width):
 
     try:
         page.goto(site)
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=path]").click()
         search.fill(query)
         choose("JS3337")
@@ -97,6 +100,9 @@ def verify(browser, site, width):
         annual.fill("32601")
         loc("dialog [data-action=close]").click()
         loc("#shared-device").check()
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=path]").click()
         expect(search).to_have_value("")
         expect(annual).to_be_hidden()

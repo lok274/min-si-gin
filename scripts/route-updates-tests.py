@@ -48,6 +48,9 @@ def verify(browser, site, width):
 
     try:
         page.goto(site)
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         click(".planner-home [data-planner=role]")
         loc("#occupation-query").fill("物理治療師")
         loc("#occupation-role").select_option("物理治療師")
@@ -191,6 +194,9 @@ def verify(browser, site, width):
             expect(loc("[data-update-save]")).to_have_count(0)
             page.clock.set_fixed_time(datetime(2027, 1, 9, 8, 0, tzinfo=timezone.utc))
             page.goto(site+"?shared=1")
+            loc(".other-tools > summary").wait_for()
+            if not loc(".other-tools[open]").count():
+                loc(".other-tools > summary").click()
             click(".planner-home [data-planner=updates]")
             expect(loc("[data-update-alerts]")).to_contain_text("0 項")
             click("[data-update-filter=due]")

@@ -11,7 +11,7 @@ const gradeHints=["",
   "看看不同課程的科目要求，報讀時要再核對。",
   "對照想讀的選修科，實際要求以報讀當年為準。",
   "未有預計成績的科目可先留空。",
-  "想比較預計和目標成績，可到「生涯檔案」。",
+  "先填一科，再按「配對課程」。未知的成績可以留空。",
   "核對申請學年、附加要求和面試通知。"];
 const clearButton='<button type="button" class="back small" data-dse-reset>清除成績</button>';
 
@@ -26,26 +26,31 @@ export function renderDse(root,ctx) {
   if(ctx.resume&&s.checked&&ctx.visit.filters)Object.assign(s,ctx.visit.filters);
   if (target&&!ctx.resume) Object.assign(s,{query:preset,history:false,status:"all",level:"",limit:8});
   const field=(id,title,value,items,placeholder="未填")=>`<label class="plan-field" for="dse-${id}">${title}
-    <select id="dse-${id}" class="select" autocomplete="off"${["status","level"].includes(id)?"":' aria-describedby="dse-error"'}>
+    <select id="dse-${id}" class="select" autocomplete="off">
     ${placeholder?`<option value="">${placeholder}</option>`:""}${items.map(([val,label])=>
       `<option value="${esc(val)}"${val===value?" selected":""}>${esc(label)}</option>`).join("")}</select></label>`;
   const option=(index)=>`<div class="dse-pair">${field("subject-"+index,"選修 "+index,input.electives[index-1][0],Object.entries(subjects),"未選科目")}
     ${field("grade-"+index,"等級 "+index,input.electives[index-1][1],gradeItems)}</div>`;
   root.innerHTML=`<div class="dse-pane">
     ${ctx.grade?`<p class="hint">${gradeHints[ctx.grade]}</p>`:""}
-    <p class="plan-note">按 2027/28 本地 DSE 一般途徑試算，只計單次甲類科目及 M1／M2。應用學習、其他語言、替代資格、特殊及彈性取錄請向院校查詢。</p>
+    <details><summary>2027/28 試算範圍</summary>
+      <p>只計本地 DSE 一般途徑，同一次考試的甲類科目及 M1／M2。應用學習、其他語言、替代資格、特殊及彈性取錄請向院校查詢。</p></details>
     ${target?`<p class="plan-note">正在查核 ${esc(target.institution)} · ${esc(target.title)}。配對後可清除搜尋查看其他課程。</p>`:""}
     <form autocomplete="off" class="plan-card" id="dse-form">
-      <div class="plan-grid">
+      <fieldset><legend>必修科</legend><div class="plan-grid">
         <div class="dse-pair">${field("zh","中國語文",input.zh,gradeItems)}${field("en","英國語文",input.en,gradeItems)}</div>
         <div class="dse-pair">${field("math","數學必修",input.math,gradeItems)}${field("csd","公民科",input.csd,[["pass","達標"],["fail","未達標"]])}</div>
+      </div></fieldset>
+      <fieldset><legend>選修科及數學延伸</legend>
+        <p class="hint">每行揀一科和一個等級。未有成績可留空整行。</p>
+        <div class="plan-grid">
         ${option(1)}${option(2)}${option(3)}
         <div class="dse-pair">${field("ext","數學延伸",input.ext,[["M1","M1"],["M2","M2"]],"未選單元")}
         ${field("ext-grade","延伸等級",input.extGrade,gradeItems)}</div>
-      </div>
+      </div></fieldset>
       <label class="dse-tick"><input type="checkbox" id="dse-complete" ${input.complete?"checked":""}>已填齊所有選修及延伸科目</label>
-      <p class="plan-note">未勾選時，欠缺的選修科會列為待核實。成績只留在目前分頁，重載即清除。共用電腦請在交機前清除成績。</p>
-      <div id="dse-error" role="alert"></div>
+      <p class="plan-note">沒打勾的話，欠缺的選修科會列為「待核實」。成績只留在此分頁，重新載入就會清除。共用電腦請在交機前清除成績。</p>
+      <div id="dse-error" role="alert" aria-atomic="true"></div>
       <div class="plan-row"><button class="cta small" type="submit" data-dse-check>配對課程</button>${clearButton}</div>
     </form>
     <div id="dse-results"></div></div>`;
@@ -60,7 +65,10 @@ export function renderDse(root,ctx) {
     input.electives=[1,2,3].map(i=>[value("subject-"+i),value("grade-"+i)]);
     input.complete=loc("complete").checked;
     loc("error").textContent="";
-    form.querySelectorAll("[aria-invalid]").forEach(el=>el.removeAttribute("aria-invalid"));
+    form.querySelectorAll("[aria-invalid]").forEach(el=>{
+      el.removeAttribute("aria-invalid");
+      el.removeAttribute("aria-describedby");
+    });
     if(s.checked)results.innerHTML='<p class="plan-note" role="status">成績已更改，請重新配對課程。</p>';
     s.checked=false;
   }
@@ -124,9 +132,21 @@ export function renderDse(root,ctx) {
   function calculate(goToResults) {
     const profile=readGrades(input);
     if (profile.errors.length) {
-      loc("error").textContent=profile.errors.join(" ");
-      for(const id of profile.invalidFields)loc(id)?.setAttribute("aria-invalid","true");
-      if(goToResults)loc(profile.invalidFields[0])?.focus();
+      const first=loc(profile.invalidFields[0]);
+      const error=loc("error");
+      first.closest(".dse-pair").append(error);
+      const number=profile.invalidFields[0].match(/-(\d+)$/)?.[1];
+      const message=profile.errors[0];
+      let issue=message;
+      if(number&&!value("grade-"+number))issue="請揀等級，或清除這行的科目。";
+      if(number&&!value("subject-"+number))issue="請揀科目，或清除這行的等級。";
+      error.textContent=number?`選修 ${number} · ${issue}`:issue;
+      first.setAttribute("aria-invalid","true");
+      first.setAttribute("aria-describedby","dse-error");
+      if(goToResults){
+        first.focus({preventScroll:true});
+        first.closest(".dse-pair").scrollIntoView({block:"center",behavior:"instant"});
+      }
       return;
     }
     const order={pass:0,fail:1,review:2};
@@ -135,7 +155,7 @@ export function renderDse(root,ctx) {
     s.checked=true;
     const count=key=>all.filter(r=>r.status===key).length;
     results.innerHTML=`<h3 id="dse-heading" tabindex="-1">科目要求初步配對</h3>
-      <p class="plan-note">比較 ${all.length} 個跨學年選項。「符合」只表示通過已核對的科目要求；「待核實」不表示不合資格。歷屆平均分及面試要求須另行核對，符合最低要求不代表取錄。</p>
+      <p class="plan-note">比較 ${all.length} 個跨學年選項。「符合」只表示達到已核對的科目要求，不保證取錄。「待核實」代表要再查證。請另查歷屆平均分和面試要求。</p>
       <div class="plan-grid">
         ${field("status","配對狀態",s.status,[["all","全部 "+all.length],["pass","符合 "+count("pass")],["fail","未達 "+count("fail")],["review","待核實 "+count("review")]],"")}
         ${field("level","課程程度",s.level,["學士","副學士","高級文憑"].map(x=>[x,x]),"所有程度")}

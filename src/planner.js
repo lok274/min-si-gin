@@ -131,6 +131,11 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     for(const b of document.querySelectorAll("[data-audience]"))b.setAttribute("aria-pressed",String(b.dataset.audience===id));
     const nav=document.querySelector(".planner-home");
     if(nav)nav.innerHTML=homeTools(id,keys,chip);
+    const directory=document.querySelector("details.course-section");
+    if(directory){
+      directory.open=!(grade()<=5);
+      directory.querySelector("summary").hidden=!(grade()<=5);
+    }
     const heading=document.querySelector("[data-study-title]");
     if(heading)heading.textContent=audiences[id]?.label??"中一至中六";
   }
@@ -144,8 +149,10 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(id==="catalogue"||id==="teacher"){
       const search=document.querySelector("#catalog-search");
       if(!search)return;
+      const courses=search.closest("details.course-section");
+      if(courses)courses.open=true;
       search.focus({preventScroll:true});
-      search.closest(".course-section").scrollIntoView({block:"start"});
+      search.closest(".course-section")?.scrollIntoView({block:"start"});
       const text=document.querySelector("[data-teacher-note]");
       if(text)text.hidden=id!=="teacher";
       return;
@@ -204,6 +211,22 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     const header=dialog.querySelector(".dialog-head");
     header.classList.add("planner-head");
     header.append(dialog.querySelector(".tool-bar"));
+    // A large text setting must leave space for the focused control and the question.
+    const layout=new ResizeObserver(()=>{
+      if(!root.isConnected||!dialog.open){layout.disconnect();return;}
+      if(header.querySelector(".tool-switch[open]"))return;
+      const bar=header.offsetHeight;
+      const steps=root.querySelector(".jr-steps")?.offsetHeight??0;
+      const space=dialog.clientHeight;
+      const fixed=bar<=space*0.4;
+      header.classList.toggle("flow-head",!fixed);
+      root.classList.toggle("flow-steps",!fixed||bar+steps>space*0.4);
+      root.style.setProperty("--jr-sticky-top",bar+"px");
+      dialog.style.scrollPaddingTop=((fixed?bar:0)+8)+"px";
+    });
+    layout.observe(header);
+    layout.observe(root);
+    layout.observe(dialog);
     dialog.style.scrollPaddingTop=(header.offsetHeight+8)+"px";
     const ctx={handover,rows,state,visit,get grade(){return grade();},changeJuniorGrade,escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
       openProgress:()=>show("progress"),forgetTrail(){trail=[];dialog.querySelector("[data-prev-tool]")?.remove();},

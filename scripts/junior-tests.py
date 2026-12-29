@@ -88,8 +88,12 @@ def verify(browser, site, width):
 
     try:
         page.goto(site)
-        expect(home).to_be_visible()
+        expect(home).to_be_hidden()
         initial = stored()
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
+        expect(home).to_be_visible()
         home.click()
         if width == 390:
             expect(loc(".jr-guide")).to_have_attribute("href", "./Junior-Subject-Guide.pdf")
@@ -110,6 +114,7 @@ def verify(browser, site, width):
         loc("#jr-query").fill("實驗")
         assert cards.count() >= 3
         loc("#jr-query").fill("")
+        loc(".jr-more summary").click()
         loc("#jr-group").select_option("科學教育")
         expect(cards).to_have_count(3)
         loc("#jr-query").fill("ＢＩＯＬＯＧＹ")
@@ -240,6 +245,9 @@ def verify(browser, site, width):
         expect(loc("[data-j-progress]")).to_have_text("1 / 4")
         assert stored() == initial
         page.reload()
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         home.click()
         empty()
         loc("[data-j-example]").click()
@@ -250,10 +258,14 @@ def verify(browser, site, width):
 
         page.goto(site + "?shared=1")
         expect(loc("#shared-device")).to_be_disabled()
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         home.click()
         loc('[data-j-grade="1"]').click()
         step("pick")
         loc("#jr-query").fill("電腦")
+        loc("[data-j-subject=ict] summary").click()
         choose("ict", 1)
         step("compare")
         reserve.locator("[data-j-ext]").select_option("M2")
@@ -261,6 +273,9 @@ def verify(browser, site, width):
         expect(loc("[data-j-progress]")).to_have_text("1 / 4")
         confirm("[data-j-handover]", "交機")
         expect(loc("dialog")).to_be_hidden()
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         home.click()
         empty()
         assert stored() == initial

@@ -69,7 +69,7 @@ function workingHours(title,field){
   const ref=hoursFor(title);
   const example=ref?[ref.hours?"每週約 "+ref.hours+" 小時":"",ref.pattern].filter(Boolean).join("，"):"";
   return `<div data-occ-hours>
-    <p><strong>工作時間</strong>　${ref?`以「${esc(ref.title)}」為例，${esc(example)}。`:
+    <p><strong>工作時間</strong> ${ref?`以「${esc(ref.title)}」為例，${esc(example)}。`:
       "未有可直接對照的工時資料。請找兩份同類招聘公告，比較每週時數和當值安排。"}</p>
     ${ref?`<p class="hint">${link(["教育局職業例子",ref.source])} · 2026 年 12 月 26 日查閱。不同崗位可有差異，以僱主列明的條件為準。</p>`:""}
     <p class="hint">問問從業員　${esc(timeQuestion(field))}</p>
@@ -78,19 +78,21 @@ function workingHours(title,field){
 
 function details(d,row,courses,saved,route,grade) {
   const {role,english,field,position,profile,pay}=d;
+  const steps=`<button type="button" class="${grade<=4?"cta small":"path-text"}" data-occ-steps>${grade<=2?"先試工作小任務":grade>=4?"看看入行準備":"由職業倒推選科"} ↓</button>`;
   return `<article class="plan-list" data-occ-detail="${row.index}">
     <section class="plan-card">
       <div class="plan-row"><span class="plan-tag">${esc(field.name)}</span>
         ${role.gated?'<span class="plan-tag">另需核對資格</span>':""}</div>
       <h3>${esc(role.title)} <small lang="en">${esc(english)}</small></h3>
-      <p><strong>日常工作例子</strong>　${esc(role.task)}</p>
-      <p><strong>工作環境</strong>　${esc(field.setting)}</p>
-      <p><strong>適合的特質</strong>　${esc(field.traits)}</p>
+      <p><strong>日常工作例子</strong> ${esc(role.task)}</p>
+      <p><strong>工作環境</strong> ${esc(field.setting)}</p>
+      <p><strong>適合的特質</strong> ${esc(field.traits)}</p>
       ${grade<=4?`<details><summary>工時及工作安排</summary>${workingHours(role.title,field.name)}</details>`:workingHours(role.title,field.name)}
       <div class="plan-row">
-        <button type="button" class="cta small" data-occ-goal>設為生涯目標</button>
+        ${grade<=4?steps:""}
+        <button type="button" class="${grade<=4?"path-text":"cta small"}" data-occ-goal>設為生涯目標</button>
         <button type="button" class="outline small" data-occ-match>用這個職業配對課程</button>
-        <button type="button" class="path-text" data-occ-steps>${grade<=2?"先試工作小任務":grade>=4?"看看入行準備":"由職業倒推選科"} ↓</button>
+        ${grade<=4?"":steps}
       </div>
     </section>
     <section class="plan-card">
@@ -99,9 +101,9 @@ function details(d,row,courses,saved,route,grade) {
         <select id="occupation-course">${courses.map(r=>option(r.index,courseName(r),r.index===row.index)).join("")}</select>
       </label>
       <p>${esc(courseName(row))}</p>
-      <p><strong>${esc(row.level)} · ${esc(profile.field)}</strong>　${esc(profile.pathway)}</p>
-      <p><strong>入職前核對</strong>　${esc(field.entry)}</p>
-      <p><strong>發展及晉升</strong>　${esc(field.progress)}</p>
+      <p><strong>${esc(row.level)} · ${esc(profile.field)}</strong> ${esc(profile.pathway)}</p>
+      <p><strong>入職前核對</strong> ${esc(field.entry)}</p>
+      <p><strong>發展及晉升</strong> ${esc(field.progress)}</p>
       <p class="plan-note">相關課程供探索，部分職位須另行進修及累積經驗。學銜本身不表示已獲專業認可。</p>
       <div class="plan-row">
         <button type="button" class="outline small" data-occ-course>課程及面試</button>
@@ -117,9 +119,9 @@ function details(d,row,courses,saved,route,grade) {
     ${payPanel(pay,role.title)}
     <section class="plan-card">
       <h4>試做一次，再練報讀動機</h4>
-      <p><strong>課程探索活動</strong>　${esc(profile.skill)}</p>
-      <p><strong>工作挑戰</strong>　${esc(field.challenge)}</p>
-      <p><strong>未來趨勢思考</strong>　${esc(field.question)}</p>
+      <p><strong>課程探索活動</strong> ${esc(profile.skill)}</p>
+      <p><strong>工作挑戰</strong> ${esc(field.challenge)}</p>
+      <p><strong>未來趨勢思考</strong> ${esc(field.question)}</p>
       <p>選一條問題，說說你在活動中發現了甚麼，以及報讀這個課程能如何幫你成為${esc(role.title)}。</p>
       <button type="button" class="cta small" data-occ-practice="${position}">練習報讀動機 →</button>
     </section>
@@ -138,7 +140,7 @@ export function renderOccupation(root,ctx){
   let index=base.index;
   root.innerHTML=`<div class="plan-list">
     <div class="plan-section">
-      ${ctx.grade?`<p class="plan-note">${["","先看看每天做甚麼，試做一個小任務。哪一步令你最投入？","試做小任務，看看你最喜歡哪部分。","先看看相關選修科，回到校本表檢查首選和後備能否排在不同欄。","找出工作會用到的課堂技巧，再核對入行要求。","比較入行資格和相關課程，留意是否需要進修或專業認可。","找一項工作挑戰，練習用自己的經歷解釋報讀動機。"][ctx.grade]}</p>`:""}
+      ${ctx.grade?`<p class="plan-note">${["","先看看每天做甚麼，試做一個小任務。哪一步令你最投入？","試做小任務，看看你最喜歡哪部分。","先看看相關選修科，回到校本表檢查首選和後備能否排在不同欄。","先看日常工作。想了解讀甚麼科，就按「看看入行準備」。","比較入行資格和相關課程，留意是否需要進修或專業認可。","找一項工作挑戰，練習用自己的經歷解釋報讀動機。"][ctx.grade]}</p>`:""}
       <div class="plan-grid">
         <label class="plan-field">搜職業名稱
           <input type="search" id="occupation-query" autocomplete="off" placeholder="例如 護士、社工、Programmer">
@@ -218,7 +220,7 @@ export function renderOccupation(root,ctx){
     if(!names.includes(title))title=names[0];
     roles.innerHTML=names.map(t=>option(t,t,t===title)).join("");
     roles.disabled=!names.length;
-    find("[data-occ-count]").textContent=names.length?"找到 "+names.length+" 個職業，正在查看「"+title+"」。":"找不到符合條件的職業。";
+    find("[data-occ-count]").textContent=names.length?"找到 "+names.length+" 個職業，正在查看「"+title+"」。":"找不到職業。試試輸入「護士」，或按「清除篩選」。";
     draw();
   };
   search.oninput=e=>{if(!e.isComposing)filter();};

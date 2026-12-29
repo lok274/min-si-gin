@@ -78,6 +78,9 @@ def verify(browser, site, width):
         expect(loc("#interviewer-style")).to_have_value("auto")
         expect(loc("#style-description")).to_contain_text("質疑型")
         loc(".back[data-step='0']").click()
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=path]").click()
         loc("#route-search").fill("VTC課程")
         expect(loc("[data-route-count]")).to_contain_text("共 112 項")
@@ -150,6 +153,9 @@ def failed_load(browser, site):
     loc=page.locator
     try:
         page.goto(site)
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=dse]").click()
         loc("#dse-zh").select_option("4")
         loc("dialog .tool-switch > summary").click()

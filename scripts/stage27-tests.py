@@ -45,6 +45,9 @@ def verify(browser, site, width):
         loc("#interviewer-style").select_option("friendly")
         expect(loc("#style-description")).not_to_contain_text("測試與除錯")
         loc(".back[data-step='0']").click()
+        loc(".other-tools > summary").wait_for()
+        if not loc(".other-tools[open]").count():
+            loc(".other-tools > summary").click()
         loc(".planner-home [data-planner=path]").click()
         loc("#route-search").fill("VTC-IT114105")
         expect(loc("#route-select option").nth(1)).to_have_attribute("value",first)

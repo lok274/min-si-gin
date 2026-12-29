@@ -13,6 +13,7 @@ import './catalogue-search.css';
 import './competency-review.css';
 import './voice-coach.css';
 import './training.css';
+import './reading.css';
 import { competencyReview, updateCompetencyReview } from './competency-review.js';
 import { voiceMeter, updateVoiceMeter, voiceFeedback } from './voice-coach.js';
 import { interviewerStyles, stylePicker, autoInterviewer, styleDescription } from './interviewer-style.js';
@@ -84,6 +85,8 @@ const planning=planner({dialog,shared:()=>sharedDevice,openDialog,openCourse:ope
   },
   search:()=>{
     dialog.close();
+    const courses=screen.querySelector("details.course-section");
+    if(courses)courses.open=true;
     Object.assign(catalogue,initialCatalogue);
     expandedFilters=null;
     refreshCatalogue();
@@ -579,7 +582,7 @@ function catalogueContents() {
   syncQueryYear(query);
   return `<div class="panel catalog-picker">
     <div class="catalog-header">
-      <h2 id="catalog-heading" tabindex="-1">揀課程開始面試</h2>
+      <h2 id="catalog-heading" tabindex="-1">揀課程練習面試</h2>
       <button class="back small" data-action="reset-catalogue" ${hasCatalogueFilter() || catalogue.search || catalogue.byJob || catalogue.browse ? "" : "disabled"}>重設篩選</button>
     </div>
     <div class="path-line search-header">
@@ -588,7 +591,7 @@ function catalogueContents() {
         ${catalogue.byJob?"移除職業條件":"按職業搵課程"} <span aria-hidden="true">${catalogue.byJob?"−":"＋"}</span></button>
     </div>
     <div class="catalog-field catalog-search">
-      <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="例如 PolyU護理、港大社工、JS3648" aria-describedby="catalog-query-note catalog-count" enterkeyhint="search">
+      <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="例如 護理、VTC、JS3648" aria-describedby="catalog-query-note catalog-count" enterkeyhint="search">
     </div>
     <p role="status" class="hint" id="career-status"></p>
     ${catalogue.byJob?careerTools.jobSearch(catalogue.job):""}
@@ -919,9 +922,9 @@ function expireRecentUndo() {
   if (undoWasFocused) screen.focus({preventScroll:true});
 }
 function privacyHint() {
-  if (sharedEntrance) return "學校共用入口已啟用。重新整理後仍不會讀寫私人清單、生涯檔案、最近課程和抽題紀錄。";
-  return sharedDevice ? "本分頁暫停讀寫最近課程、抽題紀錄及私人檔案。重載後模式會重設。"
-    : "預設只記住最近課程及抽題編號。「我的清單」及「生涯檔案」可另選儲存。";
+  if (sharedEntrance) return "共用模式已開啟。網站不會讀取或儲存私人紀錄。";
+  return sharedDevice ? "暫停讀寫私人紀錄。重新載入後要再開啟共用模式。"
+    : "預設只記住最近課程和題號。清單和檔案由你選擇是否儲存。";
 }
 function clearDevice() {
   resetPaths();
@@ -938,23 +941,24 @@ function clearDevice() {
 function home() {
   return `<section class="hero">
   <div class="hero-copy"><p class="eyebrow">香港 · <span data-study-title>${planning.label}</span></p>
-  <h1>選科、升學與面試</h1>
-  <p class="sub">揀年級看建議，或直接選用工具。</p>
+  <h1>你讀中幾？</h1>
+  <p class="sub">揀你的年級，看看可以先做甚麼。</p>
   </div>${sceneStage("campus",{className:"campus-hero"})}</section>
   ${planning.entry()}
   <div class="privacy-controls">
     <label><input type="checkbox" id="shared-device" ${sharedDevice ? "checked" : ""} ${sharedEntrance ? "disabled" : ""}> 共用電腦模式</label>
-    ${sharedEntrance ? "" : `<button class="back small" data-action="clear-device">清除此裝置的練習及升學紀錄</button>`}
+    ${sharedEntrance ? "" : `<button class="back small" data-action="clear-device">清除此裝置的紀錄</button>`}
   </div>
   <p class="hint" id="privacy-hint">${privacyHint()}</p>
   ${sharedEntrance ? "" : '<a class="school-entry" href="?shared=1">學校共用入口 ↗</a>'}
-  <section class="course-section" aria-label="揀課程開始">
+  <details class="course-section" ${planning.grade<=5&&!catalogue.search&&!hasCatalogueFilter()&&!catalogue.browse&&!catalogue.byJob?"":"open"}>
+    <summary ${planning.grade<=5?"":"hidden"}>搜尋課程及練習面試</summary>
     <p class="plan-note" data-teacher-note hidden>先搜尋課程，在課程卡按「教師同題」，設定題目、語言和時間，再產生共用連結或 QR 碼。</p>
     ${choicesOfProgramme()}
     <div class="catalog-extras">
       <button class="back small" data-action="catalog-scope">名錄覆蓋及來源</button>
     </div>
-  </section>
+  </details>
   <div id="recent-practices">${recentPractices()}</div>
   <div class="recent-feedback">
     <p id="recent-status" class="hint" role="status" tabindex="-1"></p>
@@ -964,34 +968,37 @@ function home() {
 function noticeBody() {
   const {slot,schoolDocument} = programme();
   const {englishTitle,code} = officialCourse();
+  const languageLabel={mixed:"廣東話及英文",yue:"廣東話",en:"英文",cmn:"普通話"};
+  const documentLabel={"latest school report":"最近一期成績表","Student Learning Profile":"學生學習概覽"};
   const interviewLanguage = {mixed:"Cantonese and English",yue:"Cantonese",en:"English",cmn:"Putonghua"};
   return `<article class="interview-email" lang="en-HK">
     <header class="email-header">
       <p class="email-simulation">Simulated email</p>
-      <h2>Invitation to an Admissions Interview${code ? " · " + escapeHTML(code) : ""}</h2>
+      <h2>Interview invitation${code ? " · " + escapeHTML(code) : ""}</h2>
     </header>
-    <h3>Interview arrangements</h3>
+
     <dl class="email-details">
-      <dt>Date</dt><dd><time datetime="07-15">15 July</time></dd>
-      <dt>Check-in time</dt><dd><time datetime="${slot.checkIn}">${slot.checkIn}</time> (Hong Kong time)</dd>
-      <dt>Interview time</dt><dd><time datetime="${slot.start}">${slot.start}</time> (Hong Kong time)</dd>
-      <dt>Venue</dt><dd>Reception desk outside Room ${slot.room}, Block ${slot.block}, Teaching Building</dd>
-      <dt>Interview language</dt><dd>${interviewLanguage[state.lang]}</dd>
+      <dt><span lang="zh-HK">日期</span> <span>Date</span></dt><dd><time datetime="07-15">15 July</time></dd>
+      <dt><span lang="zh-HK">報到時間</span> <span>Check-in time</span></dt><dd><time datetime="${slot.checkIn}">${slot.checkIn}</time> (Hong Kong time)</dd>
+      <dt><span lang="zh-HK">面試時間</span> <span>Interview time</span></dt><dd><time datetime="${slot.start}">${slot.start}</time> (Hong Kong time)</dd>
+      <dt><span lang="zh-HK">報到地點</span> <span>Venue</span></dt><dd><strong lang="zh-HK">${interviewRoomLabel(slot)}外的接待處</strong><br>Reception desk outside Room ${slot.room}, Block ${slot.block}, Teaching Building</dd>
+      <dt><span lang="zh-HK">面試語言</span> <span>Interview language</span></dt><dd><strong lang="zh-HK">${languageLabel[state.lang]}</strong><br>${interviewLanguage[state.lang]}</dd>
     </dl>
-    <h3>Documents to bring</h3>
+    <h3><span lang="zh-HK">要帶的文件</span> <span>Documents to bring</span></h3>
     <ul class="list">
-      <li>A copy of this invitation, either printed or on your phone</li>
-      <li>Your student ID card</li>
-      <li>Your ${schoolDocument}</li>
+      <li><span lang="zh-HK">面試通知</span> · A copy of this invitation, either printed or on your phone</li>
+      <li><span lang="zh-HK">學生證</span> · Your student ID card</li>
+      <li><span lang="zh-HK">${documentLabel[schoolDocument]??"學校文件"}</span> · Your ${schoolDocument}</li>
     </ul>
     <p><strong>Programme</strong> · ${escapeHTML(englishTitle)}</p>
     <p>Please report to the reception desk by the check-in time above and wait for your number to be called.</p>
-    <details><summary>Sender and invitation message</summary>
+    <details><summary lang="zh-HK">查看寄件人和邀請信</summary>
       <dl class="email-details email-metadata">
         <dt>From</dt><dd>Admissions Office <span class="email-address">&lt;admissions@campus.example&gt;</span></dd>
         <dt>To</dt><dd>Applicant</dd>
         <dt>Sent</dt><dd><time datetime="07-08">8 July</time></dd>
       </dl>
+    <h3>Invitation to an Admissions Interview</h3>
     <p>Dear Applicant,</p>
     <p>Thank you for your application. We are pleased to invite you to an interview for the programme above.</p>
     <p>If you are unable to attend at the scheduled time, please inform the Admissions Office as soon as possible.</p>
@@ -999,7 +1006,7 @@ function noticeBody() {
   </article>`;
 }
 function notice() {
-  return `${title("面試通知","你收到一封電郵")}
+  return `${title("面試通知","先看報到時間和地點")}
   ${sceneStage("study",{className:"campus-strip"})}
   <div class="panel">
     <p class="simulation-info">${escapeHTML(cohortLabel(officialCourse()))} · ${escapeHTML(scheduleCaption(catalogueRows[state.course].schedule))}<br>模擬邀請只供練習，實際安排以院校通知為準。</p>
@@ -1230,13 +1237,13 @@ function answerPanel() {
   const key = question();
   let fields;
   if (response.mode === "choice") {
-    const followHint = "揀一個答題方向。完整參考答法會喺報告顯示。";
+    const followHint = "揀一個想法。按下就會提交答案。";
     fields = `<p class="hint">${followHint}</p><div class="answers">${content(key).choices.map((item,index) =>
       `<button class="choice" data-answer="${index}" aria-pressed="${response.choice === index}">
         <span class="letter" aria-hidden="true">${"ABC"[index]}</span><span>${escapeHTML(choiceOutline(key,index))}</span>
       </button>`).join("")}</div>`;
   } else if (response.mode === "type") {
-    fields = `<label class="group-label" for="typed">你的回答</label><textarea id="typed" maxlength="1000" data-field="typed" autocomplete="off" placeholder="寫下你的回答，可以先記幾個重點。">${escapeHTML(response.typed)}</textarea>`;
+    fields = `<label class="group-label" for="typed">你的回答</label><textarea id="typed" maxlength="1000" data-field="typed" autocomplete="off" placeholder="先寫一句。可以再補充例子。">${escapeHTML(response.typed)}</textarea>`;
   } else {
     fields = micPanel();
   }
@@ -1312,7 +1319,7 @@ function interview() {
       ? `<details><summary>重看上一題答案</summary><p lang="${previousAnswer.language}">${escapeHTML(previousAnswer.text)}</p></details>` : ""}
     ${key === "motive" && !["quiet","timed"].includes(state.style) ? motivationTools(english) : ""}
     ${english ? `<details><summary>查看中文題意</summary><p>${escapeHTML([adaptTimePrompt(details.meaning,key,state),cueFor(key,"zh-HK")].filter(Boolean).join(" "))}</p></details>` : ""}
-    <details class="question-tools"><summary>答題工具</summary>
+    <details class="question-tools"><summary>需要幫忙？查看答題工具</summary>
       <div class="tools"><button data-action="think">請老師稍等</button>
       <button data-action="clarify">請老師澄清題意</button>
       <button data-action="reference">看資料卡</button>
