@@ -34,6 +34,20 @@ const load={
 const rows=catalogueRows.filter(r=>!r.intake&&!r.archived);
 const eligible=new Set(rows.map(r=>r.index));
 const icon=k=>`<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[k]}"/></svg>`;
+// Keep a stable course/action pair, not DOM nodes or submitted form values.
+const cardKeys={updates:"data-update-index",list:"data-application",match:"data-guide-result",path:"data-route-index",dse:"data-dse-index"};
+function trackCard(root,visit,tab){
+  const key=cardKeys[tab];
+  if(!key)return;
+  root.addEventListener("click",event=>{
+    const button=event.target.closest("button");
+    const card=button?.closest(`[${key}]`);
+    const action=button?.getAttributeNames().find(k=>k.startsWith("data-"));
+    if(card&&action)visit.focus=`[${key}="${Number(card.getAttribute(key))}"] button[${action}="${CSS.escape(button.getAttribute(action))}"]`;
+    else delete visit.focus;
+  },true);
+}
+
 export function planner({dialog,shared,openDialog,openCourse,search,start,handover}){
   let state={},store=createPlan(rows,{shared:shared()}),origin=null;
   let audience="choose",trail=[];
@@ -99,20 +113,22 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   function reset(){
     state={};origin=null;trail=[];selectAudience("choose");store=createPlan(rows,{shared:shared()});refresh();
   }
-  async function show(tab,index=null,role="",resume=false){
+  async function show(tab,index=null,role="",previousVisit=null){
     if(!Object.hasOwn(tabs,tab))return;
+    const resume=previousVisit!==null;
+    const visit=previousVisit??{};
     if(!dialog.open)trail=[];
     if(!resume&&dialog.open&&origin&&origin.tab!==tab)trail=[...trail.slice(-8),origin];
-    origin={tab,index,role};
+    origin={tab,index,role,visit};
     openDialog(tab==="junior"?"初中選科":"升學規劃",`<div class="planner">
       <nav class="planner-nav" aria-label="升學規劃工具">${chips(tab)}</nav>
       ${trail.length?`<button type="button" class="path-text previous-tool" data-prev-tool>← 返回${tabs[trail.at(-1).tab]}</button>`:""}
       <p class="plan-feedback" role="status" data-plan-feedback></p>
       <section aria-label="${tabs[tab]}" data-planning="${tab}"><p role="status">正在載入${tabs[tab]}…</p></section></div>`,true);
     const root=dialog.querySelector("[data-planning]");
-    const ctx={handover,rows,state,escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
+    const ctx={handover,rows,state,visit,escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
       openProgress:()=>show("progress"),forgetTrail(){trail=[];dialog.querySelector("[data-prev-tool]")?.remove();},
-      resume,replaceOrigin(i,title=""){if(root.isConnected)origin={tab,index:i,role:title};},startLesson:start,openPortfolio:()=>show("portfolio"),openUpdates:i=>show("updates",i),
+      resume,replaceOrigin(i,title=""){if(root.isConnected)origin={tab,index:i,role:title,visit};},startLesson:start,openPortfolio:()=>show("portfolio"),openUpdates:i=>show("updates",i),
       setJob(title){
         const profile=state.profile??=newProfile();
         if(profile.job&&profile.job!==title&&!confirm("以「"+title+"」取代生涯檔案的現有職業目標？"))return;
@@ -140,17 +156,26 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       }};
     try {
       const render=await load[tab]();
-      if(root.isConnected&&dialog.open)render(root,ctx);
+      if(!root.isConnected||!dialog.open)return;
+      render(root,ctx);
+      trackCard(root,visit,tab);
+      if(resume&&visit.focus){
+        const target=root.querySelector(visit.focus);
+        const details=target?.closest("details");
+        if(details)details.open=true;
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:"center",behavior:"instant"});
+        delete visit.focus;
+      }
     }catch(err){
       if(root.isConnected)root.innerHTML=`<p role="alert">未能載入本頁。請檢查連線，再選一次「${tabs[tab]}」。</p>`;
       console.error(err);
     }
   }
+  const restore=entry=>show(entry.tab,entry.index,entry.role,entry.visit);
   function action(data){
-    if(data.planBack!==undefined&&origin)return show(origin.tab,origin.index,origin.role,true);
-    if(data.prevTool!==undefined&&trail.length){
-      const prev=trail.pop();return show(prev.tab,prev.index,prev.role,true);
-    }
+    if(data.planBack!==undefined&&origin)return restore(origin);
+    if(data.prevTool!==undefined&&trail.length)return restore(trail.pop());
     if(data.audience)return selectAudience(data.audience);
     if(data.entryAction)return enter(data.entryAction);
     if(data.savedAlert!==undefined)return show("updates",null,"saved");
@@ -162,16 +187,15 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(data.planner)show(data.planner,data.index===undefined?null:Number(data.index),data.occupationTitle??"");
   }
   function back(){
-    return origin?`<button class="path-text" data-plan-back>← 返回${tabs[origin.tab]}</button>`:"";
+    return dialog.open&&origin?`<button class="path-text" data-plan-back>← 返回${tabs[origin.tab]}</button>`:"";
   }
   dialog.addEventListener("close",()=>{if(!dialog.open){origin=null;trail=[];}});
   window.addEventListener("storage",event=>{
     if(shared()||event.key!==null&&event.key!==planKey)return;
     if(store.remember){
       store.reload();refresh();
-      if(dialog.open&&dialog.querySelector('[data-planning="list"]'))show("list");
-      if(dialog.open&&dialog.querySelector('[data-planning="updates"]')&&origin?.tab==="updates")
-        show("updates",origin.index,origin.role,true);
+      if(dialog.open&&dialog.querySelector('[data-planning="list"],[data-planning="updates"]')&&origin)
+        restore(origin);
     }
   });
   return {entry,tools,action,reset,back,

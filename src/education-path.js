@@ -60,12 +60,15 @@ const focusText={
   "高級文憑":"側重應用、技術及工作情境。可查看實習、作品要求及銜接認可。"
 };
 export function renderPath(root,ctx){
-  const {rows,state}=ctx;
+  const {rows,state,visit={}}=ctx;
   const pick=state.path??={};
   const find=i=>rows.find(r=>r.index===i);
   const first=rows.find(r=>ctx.isSaved(r.index))??rows[0];
   const active=find(ctx.index)??find(pick.index)??first;
   pick.index=active.index;
+  // Only the last course is shared across visits. Fees belong to this route alone.
+  ctx.replaceOrigin(active.index);
+  const draft=visit.path??={};
   const prof=profileFor(active.index),fee=funding(active),duration=courseLibrary[active.index].duration;
   const bachelor=active.level==="學士";
   const nav=`<div class="plan-row">${prof.roles.map(r=>`<button class="outline small" data-route-role="${esc(r.title)}">${esc(r.title)} ↗</button>`).join("")}</div>`;
@@ -81,8 +84,8 @@ export function renderPath(root,ctx){
   ];
   root.innerHTML=`<div class="plan-grid">
     <label class="plan-field">搜尋起點課程<input type="search" id="route-search" placeholder="編號、院校或課程" autocomplete="off"></label>
-    <label class="plan-field">選擇課程<select id="route-select">${rows.map(option).join("")}</select></label></div>
-    <p class="hint" role="status" data-route-count>${rows.length} 項可選，選擇後更新路線。</p>
+    <label class="plan-field">選擇課程<select id="route-select"></select></label></div>
+    <p class="hint" role="status" data-route-count></p>
     <section class="route-map" data-route-index="${active.index}">
      <header class="plan-overview"><div><small>${entryStage(active)} · ${esc(active.route)}</small><h3>${esc(active.title)}</h3><p>${esc([active.institution,active.code,active.year||"學年待核實"].filter(Boolean).join(" · "))}</p></div><strong>${active.level}<br>${esc(duration||"年期待核實")}</strong></header>
      <article class="plan-card"><h4>入學準備</h4>${entryStage(active)==="申請途徑"?"":`<p class="plan-note">${esc(active.schedule.note)} ${esc(active.review?.note||"")} 不應假設可直接以中六學歷報讀。</p>`}<p>${focusText[active.level]} ${esc(active.schedule.label)}。</p>
@@ -109,27 +112,47 @@ export function renderPath(root,ctx){
       <p>其他途徑亦可查閱 ${link(["應用教育文憑及經評審課程","https://www.cspe.edu.hk/tc/programmes/"])}。</p>
     </article>`;
   const select=root.querySelector("#route-select");
+  const search=root.querySelector("#route-search");
+  const filter=()=>{
+    draft.query=search.value;
+    const query=parseCatalogueQuery(draft.query);
+    const matches=draft.query?rows.filter(r=>matchesQuery(r,query)):rows;
+    select.innerHTML='<option value="" disabled>選擇課程</option>'+matches.map(option).join("");
+    select.value=matches.includes(active)?String(active.index):"";
+    select.disabled=!matches.length;
+    root.querySelector("[data-route-count]").textContent="共 "+matches.length+" 項。"+
+      (matches.length?"選擇後更新路線。":"下方仍顯示原有路線。");
+  };
+  search.value=draft.query??"";
+  search.oninput=filter;
+  filter();
   const branch=i=>{
+    draft.branch=i;
     root.querySelectorAll("[data-branch]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.branch)===i)));
     root.querySelector("[data-branch-info]").innerHTML=segments[i][1];
   };
-  branch(bachelor?0:1);
+  branch(draft.branch??(bachelor?0:1));
+  const yearInput=root.querySelector("#route-years"),annualInput=root.querySelector("#route-annual");
+  const calculator=yearInput.closest("details");
+  calculator.open=Boolean(draft.open);
+  calculator.ontoggle=()=>{draft.open=calculator.open;};
+  yearInput.value=draft.years??yearInput.value;
+  annualInput.value=draft.annual??annualInput.value;
   const budget=()=>{
-    const total=estimateCost(root.querySelector("#route-years").value,root.querySelector("#route-annual").value);
+    draft.years=yearInput.value;
+    draft.annual=annualInput.value;
+    const total=estimateCost(draft.years,draft.annual);
     root.querySelector("[data-total]").textContent=total===null?"請輸入年期（0.5 至 12 年）及每年實付學費。":"預計全期學費約 "+money(total);
   };
+  calculator.oninput=budget;
   budget();
-  root.oninput=e=>{
-    if(e.target.id==="route-search"){
-      const query=parseCatalogueQuery(e.target.value);
-      const matches=rows.filter(r=>matchesQuery(r,query));
-      select.innerHTML='<option value="">選擇課程</option>'+matches.map(option).join("");
-      select.disabled=!matches.length;
-      root.querySelector("[data-route-count]").textContent="共 "+matches.length+" 項。"+(matches.length?"選擇後更新路線。":"下方仍顯示原有路線。");
-    }else budget();
-  };
   root.onchange=e=>{
-    if(e.target.matches("#route-select,[data-alternative]")&&e.target.value)ctx.openPath(Number(e.target.value));
+    if(!e.target.matches("#route-select,[data-alternative]")||!e.target.value)return;
+    visit.path={query:e.target===select?search.value:""};
+    renderPath(root,{...ctx,index:Number(e.target.value),visit});
+    const next=root.querySelector("#route-select");
+    next.focus({preventScroll:true});
+    if(e.target!==select)next.scrollIntoView({block:"center"});
   };
   root.onclick=e=>{
     const button=e.target.closest("button");if(!button)return;

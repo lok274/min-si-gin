@@ -13,6 +13,8 @@ export function renderDse(root,ctx) {
   const rowByIndex=new Map(ctx.rows.map(r=>[r.index,r]));
   const target=rowByIndex.get(ctx.index);
   const preset=target?.code || target?.title || "";
+  // Back restores the earlier results view, never an old set of grades.
+  if(ctx.resume&&s.checked&&ctx.visit.filters)Object.assign(s,ctx.visit.filters);
   if (target&&!ctx.resume) Object.assign(s,{query:preset,history:false,status:"all",level:"",limit:8});
   const field=(id,title,value,items,placeholder="未填")=>`<label class="plan-field" for="dse-${id}">${title}
     <select id="dse-${id}" class="select" autocomplete="off">
@@ -68,7 +70,7 @@ export function renderDse(root,ctx) {
       ...(row.review?.sources??[]),...(score?.sources??[])];
     const refs=[...new Map(links.map(([title,url])=>[url,title])).entries()];
     const related=status==="pass"?[]:alternatives(row,all);
-    return `<article class="plan-card" data-dse-result="${status}">
+    return `<article class="plan-card" data-dse-result="${status}" data-dse-index="${row.index}">
       <div class="plan-row"><span class="plan-tag">${labels[status]}</span><small>${esc(row.year||"學年待核實")} · ${esc(row.level)}</small></div>
       <h4>${esc([row.code,row.title].filter(Boolean).join(" · "))}</h4>
       <p>${esc(row.institution)} · ${esc(row.route)}</p>
@@ -88,6 +90,8 @@ export function renderDse(root,ctx) {
     </article>`;
   }
   function display() {
+    const {status,level,limit,history}=s;
+    ctx.visit.filters={status,level,limit,history,query:s.query};
     const query=parseCatalogueQuery(s.query);
     const rows=all.filter(({row,status,score})=>(s.status==="all"||s.status===status)&&
       (!s.level||row.level===s.level)&&(!s.history||score)&&(target && s.query===preset?row.index===target.index:matchesQuery(row,query)));

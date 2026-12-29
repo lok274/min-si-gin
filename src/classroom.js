@@ -27,7 +27,7 @@ function summary({short:{topic,settings}}) {
   return [topics[topic],["collaboration","evidence"].includes(topic)?"材料 "+(round+1):"題本 "+letter(sets.indexOf(set)),languages[lang],timeLabel(seconds)].join(" · ");
 }
 
-export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderMaterial,renderActivity}) {
+export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderMaterial,renderActivity,back=""}) {
   const years = yearChoices(index);
   const choices = teacher ? Object.keys(topics) : quickTopics;
   const form = `<section class="lesson-setup">
@@ -43,7 +43,7 @@ export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderM
     <p class="hint" id="lesson-course"></p>
     <div id="lesson-brief"></div>
     <div class="actions">
-      <button class="back small" data-action="close">返回選課</button>
+      ${back||'<button class="back small" data-action="close">返回選課</button>'}
       <button class="cta" data-launch>${teacher?"產生同題連結及 QR 碼":"開始短練 →"}</button>
     </div>
     <div id="lesson-share"></div></section>`;

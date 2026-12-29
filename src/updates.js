@@ -1,7 +1,7 @@
 import {catalogueRows} from "./course-library.js";
 import {escapeHTML as esc} from "./interview-view.js";
 import {hongKongDay} from "./interview-calendar.js";
-import {buildUpdates,filterUpdates,readScan,scanSize,updateTypes} from "./updates-catalogue.js";
+import {buildUpdates,searchUpdates,readScan,scanSize,updateTypes,updateFilters,resetFilters} from "./updates-catalogue.js";
 import "./updates.css";
 
 const option=(v,label,selected)=>`<option value="${esc(v)}" ${selected===v?"selected":""}>${esc(label)}</option>`;
@@ -9,7 +9,6 @@ const options=(map,selected)=>Object.entries(map).map(([v,label])=>option(v,labe
 const link=([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
 const flag=txt=>`<span class="plan-tag">${esc(txt)}</span>`;
 const year=r=>r.year||"學年待核實";
-const blank=()=>({query:"",type:"recent",only:"all",school:"",year:"",index:null,page:0});
 const batch=6;
 const sourceStates={initial:"首次讀取",changed:"網頁有變",failed:"讀取失敗"};
 
@@ -80,14 +79,9 @@ function scanSummary(scan){
 }
 
 export function renderUpdates(root,ctx){
-  const s=ctx.state.updates??=blank();
   const day=hongKongDay();
   const items=buildUpdates(catalogueRows,day);
-  if(!ctx.resume){
-    if(ctx.role==="saved")Object.assign(s,blank(),{only:"alerts",type:"all"});
-    else if(items.some(i=>i.row.index===ctx.index))Object.assign(s,blank(),{index:ctx.index,type:"all"});
-    else if(s.index!=null)Object.assign(s,blank());
-  }
+  const s=updateFilters(items,ctx);
   const schools=[...new Set(items.map(i=>i.row.institution))].sort((a,b)=>a.localeCompare(b,"zh-HK"));
   const years=[...new Set(items.map(i=>i.row.year).filter(Boolean))].sort().reverse();
   const $=q=>root.querySelector(q);
@@ -135,26 +129,38 @@ export function renderUpdates(root,ctx){
     $("[data-update-alerts]").textContent=`收藏待看 ${n} 項`;
   }
   function syncScan(){
-    $("#update-type").innerHTML=options(s.scan?{...updateTypes,scan:"本機報告需覆查"}:updateTypes,s.type);
-    $("[data-update-scan-body]").innerHTML=scanSummary(s.scan);
-    if(s.scan)$(".updates-scan").open=true;
+    const scan=ctx.state.updateScan;
+    $("#update-type").innerHTML=options(scan?{...updateTypes,scan:"本機報告需覆查"}:updateTypes,s.type);
+    $("[data-update-scan-body]").innerHTML=scanSummary(scan);
+    if(scan)$(".updates-scan").open=true;
   }
   function display(focus=false){
-    const results=filterUpdates(items,s,ctx.store.records);
+    if(s.index==null)ctx.state.updates=s;
+    const view={...s,scan:ctx.state.updateScan};
+    const {results,otherCount}=searchUpdates(items,view,ctx.store.records);
     s.page=Math.max(0,Math.min(s.page,Math.ceil(results.length/batch)-1));
     const start=s.page*batch;
+    for(const b of root.querySelectorAll(".updates-counts button")){
+      if(b.dataset.updateFilter===s.type)b.setAttribute("aria-current","true");
+      else b.removeAttribute("aria-current");
+    }
     const heading=s.index!=null?"指定課程":s.type==="scan"?"本機報告":updateTypes[s.type];
     info.textContent=heading+" · "+(results.length?
       `共 ${results.length} 項，顯示第 ${start+1} 至 ${Math.min(start+batch,results.length)} 項`:
-      s.only==="alerts"&&!ctx.store.records.size?"尚未收藏課程，請先到「我的清單」加入課程。":"未有相符項目，請嘗試清除篩選。");
+      otherCount?`這個類別沒有相符項目。其他類別有 ${otherCount} 項符合目前的搜尋及篩選條件。`:
+      s.only!=="all"&&!ctx.store.records.size?"尚未收藏課程，請先將課程加入清單。":"未有相符項目，請檢查搜尋字詞或篩選條件。");
     $("[data-update-help]").textContent=s.only==="alerts"?
       "收藏待看包括本版修訂、收生核對、舊名稱、資料差異及到期提示。數量按課程計算，查看後仍會保留。":
       s.type==="years"?"只比較名錄明確對應且兩年均有年份的項目，篩選按較新一年的資料。":
+      s.type==="unknown"?"院校的面試安排仍待核實。請查閱當屆通告，切勿當作免面試。":
+      s.type==="notice"?"本站已核對修訂內容。是否需要出席面試，請以院校給你的個人通知為準。":
+      s.type==="conflict"?"官方來源的說法有差異。請對照下方的資料，向院校確認安排。":
       s.type==="due"?"名錄學年或所有所列日期已過，或面試資料已滿 14 天未核對。":
       s.type==="recent"?"按核對日期排序。內容包括本版補充、資料差異、收生核對及課程異動。搜尋其他課程可切換「全部現行課程及異動」。":
       s.index!=null?"下次修改篩選條件時會取消單一課程限制。":"同一課程可屬多個類別。篩選課程異動時，學年依照原名錄標示。";
-    $("[data-update-results]").innerHTML=results.slice(start,start+batch).map(i=>card(i,s,ctx.isSaved(i.row.index))).join("");
-    $("[data-update-paging]").innerHTML=results.length>batch?
+    $("[data-update-results]").innerHTML=results.slice(start,start+batch).map(i=>card(i,view,ctx.isSaved(i.row.index))).join("");
+    $("[data-update-paging]").innerHTML=otherCount?
+      `<button class="outline small" data-update-broaden>保留其他條件，搜尋全部類別</button>`:results.length>batch?
       `<button class="outline small" data-update-page="-1" ${!start?"disabled":""}>上一頁</button>
        ${s.page+1} / ${Math.ceil(results.length/batch)}
        <button class="outline small" data-update-page="1" ${start+batch>=results.length?"disabled":""}>下一頁</button>`:"";
@@ -162,7 +168,7 @@ export function renderUpdates(root,ctx){
     if(focus){info.focus({preventScroll:true});info.scrollIntoView({block:"center"});}
   }
   function pick(type="all",only="all"){
-    Object.assign(s,blank(),{type,only});
+    Object.assign(s,resetFilters(type,only));
     ctx.replaceOrigin(null);
     for(const k of ["query","type","only","year","school"])$("#update-"+k).value=s[k];
     display(true);
@@ -181,17 +187,19 @@ export function renderUpdates(root,ctx){
     const file=e.target.files[0];
     if(!file)return;
     const seq=++scanSequence;
+    const active=()=>seq===scanSequence&&root.isConnected&&root.closest("dialog")?.open;
     e.target.value="";
     let scan;
     try{
       if(file.size>scanSize)throw Error();
       scan=readScan(await file.text(),catalogueRows,day);
     }catch{
-      if(root.isConnected&&seq===scanSequence)status.textContent="檔案未能讀取。請確認格式、日期、名錄版本及大小，原有資料已保留。";
+      if(active())status.textContent="檔案未能讀取。請確認格式、日期、名錄版本及大小，原有資料已保留。";
       return;
     }
-    if(!root.isConnected||seq!==scanSequence)return;
-    s.scan=scan;
+    if(!active())return;
+    ctx.state.updateScan=scan;
+    if(s.type==="scan")s.page=0;
     status.textContent="已在這個分頁讀取。只顯示網站檢查狀態。";
     syncScan();display();
   };
@@ -201,12 +209,17 @@ export function renderUpdates(root,ctx){
     const d=b.dataset;
     if(d.updateFilter)return pick(d.updateFilter);
     if(d.updateClear!==undefined)return pick();
+    if(d.updateBroaden!==undefined){
+      s.type=$("#update-type").value="all";
+      s.page=0;
+      return display(true);
+    }
     if(d.updateAlerts!==undefined)return pick("all","alerts");
     if(d.updatePage){s.page+=Number(d.updatePage);return display(true);}
     if(d.updateUnload!==undefined){
       scanSequence++;
-      delete s.scan;
-      if(s.type==="scan")s.type="recent";
+      delete ctx.state.updateScan;
+      if(s.type==="scan"){s.type="recent";s.page=0;}
       status.textContent="已移除本機報告。";
       syncScan();display();return;
     }

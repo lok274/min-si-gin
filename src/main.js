@@ -117,11 +117,11 @@ function refreshTray() {
   if (tray) tray.innerHTML=careerTools?.comparisonTray(selectedPaths)??"";
 }
 function displayPath(index) {
-  openDialog("畢業出路",careerTools.profileView(index,selectedPaths,catalogue.job.trim()),true);
+  openDialog("畢業出路",planning.back()+careerTools.profileView(index,selectedPaths,catalogue.job.trim()),true);
 }
 function displayComparison() {
   if(!selectedPaths.length) return dialog.close();
-  openDialog("比較課程出路",careerTools.comparisonView(selectedPaths),true);
+  openDialog("比較課程出路",planning.back()+careerTools.comparisonView(selectedPaths),true);
 }
 function filterByJob(text) {
   if(dialog.open) dialog.close();
@@ -729,7 +729,7 @@ function practiseThis(index,topic,set,round=0) {
 function showIntake(index) {
   const row=catalogueRows[index];
   if (!row?.intake) return;
-  openDialog("收生異動", `<article class="admission-card"><p class="hint">${courseIdentifier(row)}</p>
+  openDialog("收生異動", `${planning.back()}<article class="admission-card"><p class="hint">${courseIdentifier(row)}</p>
     <h3>${escapeHTML(row.title)}</h3>${interviewPanel(row,catalogueRows)}</article>`,true);
 }
 function openLibrary(index) {
@@ -1796,7 +1796,7 @@ document.addEventListener("click", event => {
   }
   if (data.quick!==undefined || data.teacher!==undefined) {
     return openPracticeSetup(Number(data.quick??data.teacher),data.teacher!==undefined,
-      {dialog,openDialog,start:startLesson,renderMaterial,renderActivity});
+      {dialog,openDialog,start:startLesson,renderMaterial,renderActivity,back:planning.back()});
   }
   if (data.action==="join-lesson" && invitation && state.page===9) return startLesson(invitation);
   if (data.role!==undefined && state.short && state.page===6) {

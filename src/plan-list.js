@@ -4,7 +4,7 @@ import {escapeHTML as esc} from "./interview-view.js";
 
 const filters=selected=>stages.map((s,i)=>`<option value="${i}" ${i===selected?"selected":""}>${s}</option>`).join("");
 const remaining=(day,today)=>day?`<span class="plan-tag">${countdown(day,today)}</span>`:"";
-function card(row,item,today,pinned){
+function card(row,item,today,open){
   const i=row.index, event=nextEvent(row,today);
   return `<article class="plan-card application" data-application="${i}">
     <div class="plan-row"><span class="plan-tag">${stages[item.stage]}</span>
@@ -16,7 +16,7 @@ function card(row,item,today,pinned){
       <label class="plan-field">個人申請限期<input type="date" min="2000-01-01" max="2099-12-31" data-edit="deadline" value="${item.deadline}">${remaining(item.deadline,today)}</label>
       <label class="plan-field">獲邀面試日期<input type="date" min="2000-01-01" max="2099-12-31" data-edit="date" value="${item.date}">${remaining(item.date,today)}</label>
     </div>
-    <details class="plan-check" ${pinned?"open":""}><summary>準備清單 · ${item.done.length} / ${tasks.length} <progress max="${tasks.length}" value="${item.done.length}"></progress></summary>
+    <details class="plan-check" ${open?"open":""}><summary>準備清單 · ${item.done.length} / ${tasks.length} <progress max="${tasks.length}" value="${item.done.length}"></progress></summary>
       ${tasks.map((task,j)=>`<label><input type="checkbox" data-task="${j}" ${item.done.includes(j)?"checked":""}>${task}</label>`).join("")}
     </details>
     <div class="plan-row">
@@ -29,10 +29,18 @@ function card(row,item,today,pinned){
 }
 
 export function renderList(root,ctx) {
-  const {store,rows,state}=ctx;
+  const {store,rows,state,visit}=ctx;
   const byIndex=new Map(rows.map(r=>[r.index,r]));
-  let filter=ctx.index!=null?"":state.stageFilter??"";
-  let expanded=ctx.index;
+  const pinned=ctx.index;
+  // A course shortcut starts unfiltered, but Back restores this visit's own choices.
+  visit.filter??=pinned!=null?"":state.stageFilter??"";
+  const setFilter=value=>visit.filter=state.stageFilter=value;
+  const opened=visit.opened??=new Set(pinned==null?[]:[pinned]);
+  root.addEventListener("toggle",({target})=>{
+    if(!target.matches("details.plan-check"))return;
+    const i=Number(target.closest("[data-application]").dataset.application);
+    if(target.open)opened.add(i);else opened.delete(i);
+  },true);
   const overview=(list,today)=>{
     const dates=list.flatMap(([i,it])=>it.stage>=5?[]:[...(it.stage<2?[[i,it.deadline,"申請"]]:[]),...(it.stage<4?[[i,it.date,"面試"]]:[])])
       .filter(([,date])=>date&&daysUntil(date,today)>=0).sort((a,b)=>a[1].localeCompare(b[1]));
@@ -43,7 +51,8 @@ export function renderList(root,ctx) {
   const draw=(msg="",focus=null)=>{
     const today=hongKongDay();
     const list=[...store.records.entries()];
-    const shown=list.filter(([,it])=>filter===""||it.stage===Number(filter)).sort(([a],[b])=>Number(b===expanded)-Number(a===expanded));
+    const {filter}=visit;
+    const shown=list.filter(([,it])=>filter===""||it.stage===Number(filter)).sort(([a],[b])=>Number(b===pinned)-Number(a===pinned));
     root.innerHTML=`<div class="plan-overview">${overview(list,today)}</div>
     <p class="plan-note">${store.shared?"共用模式只在此分頁暫存。交機前請按「清除資料並交機」。":store.remember?"此瀏覽器會記住收藏、進度及日期。任何使用者均可查看。":"只保留在本分頁，重載即清除。可選擇在私人裝置記住清單。"} 個人日期按香港日曆倒數。公開日程不代表已獲邀。</p>
     ${!store.shared?`<div class="plan-row plan-controls">
@@ -59,7 +68,7 @@ export function renderList(root,ctx) {
       <button class="back small plan-remove" data-empty-plan ${list.length||store.warning||store.remember?"":"disabled"}>清除清單</button>
     </div>
     <p role="status" class="plan-feedback">${esc([store.warning,msg].filter(Boolean).join(" "))}</p>
-    <div class="plan-list">${shown.map(([i,item])=>card(byIndex.get(i),item,today,expanded===i)).join("")||
+    <div class="plan-list">${shown.map(([i,item])=>card(byIndex.get(i),item,today,opened.has(i))).join("")||
       (list.length?"此進度下未有課程。":'<div class="plan-card"><h3>未決定讀甚麼？</h3><p>由喜歡的活動開始，找出值得了解的課程。</p><button class="cta small" data-find-match>按興趣探索課程 →</button></div>')}</div>`;
     if(focus)root.querySelector(focus)?.focus({preventScroll:true});
   };
@@ -73,18 +82,20 @@ export function renderList(root,ctx) {
     }
     if(el.hasAttribute("data-import-file")&&!store.shared){
       const file=el.files[0];if(!file)return;
+      // Clearing the list replaces the input. Closing the dialog may leave it connected.
+      const current=()=>el.isConnected&&root.closest("dialog")?.open&&el.files[0]===file;
       try{
         if(file.size>160000)throw Error();
         const text=await file.text();
-        if(!root.isConnected)return;
+        if(!current())return;
         const {added,missing,duplicates}=store.merge(text);
         ctx.refresh();
-        filter=state.stageFilter="";
+        setFilter("");
         draw(`已加入 ${added} 項，略過 ${duplicates} 項重複及 ${missing} 項無法對應的課程。`,"[data-import-plan]");
-      }catch{draw("無法匯入。請使用本網站的 JSON 備份，合併後上限為 "+maxPlans+" 項。","[data-import-plan]");}
+      }catch{if(current())draw("無法匯入。請使用本網站的 JSON 備份，合併後上限為 "+maxPlans+" 項。","[data-import-plan]");}
       return;
     }
-    if(el.hasAttribute("data-filter-stage")){filter=state.stageFilter=el.value;draw("","[data-filter-stage]");return;}
+    if(el.hasAttribute("data-filter-stage")){setFilter(el.value);draw("","[data-filter-stage]");return;}
     const article=el.closest("[data-application]");if(!article)return;
     const i=Number(article.dataset.application);
     const item=store.records.get(i);
@@ -92,9 +103,10 @@ export function renderList(root,ctx) {
     const key=data.edit;
     if(key){
       if(key!=="stage"&&(el.validity.badInput||el.value&&!validDay(el.value))){el.reportValidity();return;}
+      const remembered=store.remember;
       store.update(i,{[key]:key==="stage"?Number(el.value):el.value});
-      if(key!=="stage"){
-        // Leave the native date field and its editing caret in place.
+      if(key!=="stage"&&remembered===store.remember){
+        // Leave the date caret in place unless a failed save needs a new storage notice.
         const today=hongKongDay();
         el.parentElement.querySelector(".plan-tag")?.remove();
         el.insertAdjacentHTML("afterend",remaining(el.value,today));
@@ -102,7 +114,7 @@ export function renderList(root,ctx) {
         root.querySelector(".plan-feedback").textContent=store.warning;
         return;
       }
-      if(filter!=="")filter=state.stageFilter="";
+      if(key==="stage"&&visit.filter!=="")setFilter("");
     }else if(data.task!==undefined){
       const done=new Set(item.done);
       if(el.checked)done.add(Number(data.task));else done.delete(Number(data.task));
@@ -110,10 +122,8 @@ export function renderList(root,ctx) {
     }else return;
     const focus=`[data-application="${i}"] `+(key?`[data-edit="${key}"]`:`[data-task="${data.task}"]`);
     const prev=el.getBoundingClientRect().top;
-    const wasOpen=article.querySelector("details").open;
     draw();
     const next=root.querySelector(focus);
-    next.closest("article").querySelector("details").open=wasOpen;
     next.focus({preventScroll:true});
     root.closest("dialog").scrollTop+=next.getBoundingClientRect().top-prev;
   };
@@ -128,10 +138,10 @@ export function renderList(root,ctx) {
     if(d.planRoute!==undefined)ctx.openPath(i);
     if(d.findMatch!==undefined)ctx.openMatch("");
     if(d.unsave!==undefined&&confirm("確定移除這個課程及相關進度？")){
-      store.remove(i);ctx.refresh();draw("已移除。","[data-filter-stage]");
+      store.remove(i);opened.delete(i);ctx.refresh();draw("已移除。","[data-filter-stage]");
     }
     if(d.emptyPlan!==undefined&&confirm("清除本清單、申請進度及日期？此操作無法復原。")){
-      store.clear();ctx.refresh();draw("已清除分頁清單。","[data-filter-stage]");
+      store.clear();opened.clear();setFilter("");ctx.refresh();draw("已清除分頁清單。","[data-filter-stage]");
     }
     if(d.importPlan!==undefined&&!store.shared)root.querySelector("[data-import-file]").click();
     if(d.exportPlan!==undefined&&!store.shared){

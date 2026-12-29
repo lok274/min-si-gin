@@ -88,6 +88,19 @@ def verify(browser, site, width):
             loc("[data-import-plan]").click()
         picker.value.set_files({"name":"test.json", "mimeType":"application/json", "buffer":data})
 
+    def start_delayed_import(data):
+        # Hold one real file read until the user has closed or cleared the list.
+        page.evaluate("""() => {
+            const read = File.prototype.text;
+            File.prototype.text = function() {
+                File.prototype.text = read;
+                return new Promise(resolve => {
+                    window.finishImport = async () => resolve(await read.call(this));
+                });
+            };
+        }""")
+        restore_file(data)
+
     try:
         page.goto(site)
         expect(count).to_have_text("0")
@@ -153,6 +166,20 @@ def verify(browser, site, width):
             expect(loc("#dse-count")).to_contain_text("31 個課程")
             loc("#dse-more").click()
             expect(loc("[data-dse-result]")).to_have_count(16)
+            # Opening a second DSE view must keep the first visit's filters and position.
+            route = loc("[data-dse-path]").nth(9)
+            route.click()
+            loc("[data-route-dse]").click()
+            expect(loc("#dse-history")).not_to_be_checked()
+            expect(loc("[data-dse-result]")).to_have_count(1)
+            loc("[data-prev-tool]").click()
+            expect(loc("[data-route-dse]")).to_be_focused()
+            loc("[data-prev-tool]").click()
+            expect(loc("#dse-history")).to_be_checked()
+            expect(loc("#dse-query")).to_have_value("")
+            expect(loc("[data-dse-result]")).to_have_count(16)
+            expect(route).to_be_focused()
+            expect(route).to_be_in_viewport()
             loc("#dse-history").uncheck()
             loc("#dse-query").fill("JS4238")
             expect(loc("[data-dse-result=fail]")).to_contain_text("M1／M2")
@@ -171,6 +198,14 @@ def verify(browser, site, width):
         expect(count).to_have_text("1")
         loc("[data-filter-stage]").select_option("3")
         expect(app).to_contain_text("JS3648")
+        # The original visit came from a pinned course. Returning should not reset it.
+        app.locator(".plan-check summary").click()
+        app.locator("[data-planner=updates]").click()
+        expect(loc("[data-update-index]")).to_contain_text("JS3648")
+        loc("[data-prev-tool]").click()
+        expect(loc("[data-filter-stage]")).to_have_value("3")
+        expect(app.locator(".plan-check[open]")).to_have_count(0)
+        app.locator(".plan-check summary").click()
         loc("[data-edit=deadline]").fill("2027-01-01")
         loc("[data-edit=date]").fill("2027-01-03")
         expect(loc("[data-nearest]")).to_contain_text("護理")
@@ -189,9 +224,16 @@ def verify(browser, site, width):
         assert backup == {"format":"min-si-gin.plan", "version":1, "items":[
             {"id":item["id"], "stage":3, "date":"2027-01-03", "deadline":"2027-01-01", "done":[1]}]}
         assert json.loads(stored()) == backup
+        start_delayed_import(payload)
         confirm("[data-empty-plan]", "清除")
+        page.evaluate("window.finishImport()")
         expect(count).to_have_text("0")
         assert stored() is None
+        start_delayed_import(payload)
+        loc("dialog [data-action=close]").click()
+        page.evaluate("window.finishImport()")
+        expect(count).to_have_text("0")
+        loc(".planner-home [data-planner=list]").click()
         restore_file(payload)
         expect(status).to_contain_text("已加入 1 項")
         expect(count).to_have_text("1")
@@ -205,6 +247,14 @@ def verify(browser, site, width):
         expect(app.locator("[data-edit=stage]")).to_have_value("4")
         loc("[data-remember]").check()
         private_copy = stored()
+        # Simulate a newer copy landing before the storage event reaches this tab.
+        page.evaluate("([key,v]) => localStorage.setItem(key,v)", [PLAN_KEY,payload.decode()])
+        loc("[data-edit=date]").fill("2027-01-04")
+        expect(status).to_contain_text("另一個分頁")
+        expect(loc("[data-remember]")).not_to_be_checked()
+        expect(app.locator("[data-edit=date]")).to_have_value("2027-01-04")
+        assert json.loads(stored()) == backup
+        page.evaluate("([key,v]) => localStorage.setItem(key,v)", [PLAN_KEY,private_copy])
         page.reload()
         expect(count).to_have_text("1")
         loc(".planner-home [data-planner=list]").click()
@@ -226,6 +276,15 @@ def verify(browser, site, width):
         loc("#dse-query").fill("JS3648")
         add_from_dse()
         expect(loc("[data-remember],[data-export-plan],[data-import-plan],[data-import-file]")).to_have_count(0)
+        loc("dialog nav [data-planner=updates]").click()
+        loc("[data-update-filter=conflict]").click()
+        loc("[data-update-save]").first.click()
+        loc("dialog [data-planner=list]").click()
+        expect(app).to_have_count(2)
+        for card in (app.first, app.last):
+            card.locator(".plan-check summary").click()
+        app.first.locator('[data-task="1"]').check()
+        expect(app.locator(".plan-check[open]")).to_have_count(2)
         confirm("[data-hand-over]", "交機")
         expect(loc("dialog")).to_be_hidden()
         expect(count).to_have_text("0")

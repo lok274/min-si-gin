@@ -10,6 +10,21 @@ export const updateTypes={
   years:"比較學年",all:"全部現行課程及異動"
 };
 
+export const resetFilters=(type="recent",only="all")=>({query:"",type,only,school:"",year:"",index:null,page:0});
+
+// Nested visits can show a single course without replacing the original search.
+// Keep the imported report out of navigation history so that removing it is final.
+export function updateFilters(items,{visit,state,index,role}){
+  if(!visit.updates){
+    if(role==="saved")visit.updates=resetFilters("all","alerts");
+    else if(index!=null&&items.some(i=>i.row.index===index))visit.updates={...resetFilters("all"),index};
+    else visit.updates=state.updates?{...state.updates}:resetFilters();
+  }
+  const s=visit.updates;
+  if(s.type==="scan"&&!state.updateScan){s.type="recent";s.page=0;}
+  return s;
+}
+
 export function buildUpdates(rows,today=hongKongDay()){
   // Only use explicit catalogue series with two dated cohorts. Similar names,
   // an unknown year or two records with the same series and year cannot establish a pair.
@@ -48,6 +63,15 @@ export function filterUpdates(items,s,records){
     if(s.type==="scan"?!s.scan?.marked.has(row.index):!flags[s.type])return false;
     return !s.query.trim()||matchesQuery(row,q);
   });
+}
+
+export function searchUpdates(items,s,records){
+  const results=filterUpdates(items,s,records);
+  // The category alone may hide a course (most codes are not recent updates).
+  // Never silently widen the search or drop a student's filters.
+  const otherCount=!results.length&&s.query.trim()&&s.type!=="all"&&s.index==null?
+    filterUpdates(items,{...s,type:"all"},records).length:0;
+  return {results,otherCount};
 }
 
 export const scanSize=3*1024*1024;

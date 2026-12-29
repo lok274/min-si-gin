@@ -6,7 +6,7 @@
   font-size:14px;line-height:1.4;padding:12px;border:1px solid #bfd0bf;
   border-radius:12px;white-space:normal;text-align:left
 }
-.updates .updates-counts button:first-child {background:#155746;color:white}
+.updates .updates-counts button[aria-current] {background:#155746;color:white;box-shadow:inset 0 0 0 2px white}
 .updates .updates-counts button:hover {border-color:var(--strong)}
 .updates .updates-counts b {font-size:24px;line-height:1.25;font-variant-numeric:tabular-nums}
 .updates .updates-note {background:#fff1ce;padding:10px 12px;color:#55391b;border-radius:9px}
