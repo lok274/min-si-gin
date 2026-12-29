@@ -209,3 +209,6 @@ dialog .dialog-head + :is([data-library],[data-admissions]) {margin:0 0 12px;min
   #screen .course-tile:not(.change-tile) {gap:7px;padding:10px}
   dialog .actions:has([data-action="confirm-exit"],[data-action="confirm-clear-device"]) button {width:100%}
 }
+
+button.recovery {max-width:100%;min-height:48px;white-space:normal;overflow-wrap:anywhere;line-height:1.55;margin-bottom:10px}
+button.recovery[hidden] {display:none}

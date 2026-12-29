@@ -1,7 +1,7 @@
 import { grades, subjects, readGrades, evaluateDse, labels, alternatives } from "./dse.js";
 import {exactFirst,parseCatalogueQuery, matchesQuery, groupQueryNote, queryIssue } from "./catalogue-search.js";
 
-import {filterHint} from "./filter-feedback.js";
+import {filterRecovery} from "./filter-feedback.js";
 
 const initial = () => ({status:"all",level:"",query:"",limit:8,checked:false,
   input:{zh:"",en:"",math:"",csd:"",ext:"",extGrade:"",electives:[["",""],["",""],["",""]]}});
@@ -127,6 +127,7 @@ export function renderDse(root,ctx) {
       ${related.length?`<details><summary>看看其他相關課程</summary><p>同一學科範疇，符合已核對的科目要求。</p>${related.map(({row:r})=>open(r,[r.institution,r.code,r.title].filter(Boolean).join(" · "))).join("")}</details>`:""}
     </article>`;
   }
+  let undo;
   function display(appendFrom=0) {
     const {status,level,limit,history}=s;
     ctx.visit.filters={status,level,limit,history,query:s.query};
@@ -140,13 +141,37 @@ export function renderDse(root,ctx) {
     const rows=all.filter(item=>filters.every(([,test])=>test(item))&&keyword(item));
     const rank=exactFirst(query);
     if(rank)rows.sort((a,b)=>rank(a.row,b.row));
-    loc("count").textContent=["篩選結果共 "+rows.length+" 個課程",queryIssue(query),groupQueryNote(query)].filter(Boolean).join(" · ");
+    const plan=!rows.length&&!queryIssue(query)?filterRecovery(all.filter(keyword),filters):null;
+    loc("count").textContent=["篩選結果共 "+rows.length+" 個課程",queryIssue(query),groupQueryNote(query),
+      undo?"已放寬"+undo.label+"，成績不變。":""].filter(Boolean).join(" · ");
     if(appendFrom)loc("cards").insertAdjacentHTML("beforeend",rows.slice(appendFrom,s.limit).map(card).join(""));
     else loc("cards").innerHTML=rows.length?rows.slice(0,s.limit).map(card).join(""):
-      `<p class="plan-note">沒有符合目前篩選的課程。${queryIssue(query)?"":esc(filterHint(all.filter(keyword),filters))}</p>`;
+      `<p class="plan-note">沒有符合目前篩選的課程。這不代表沒有升學選擇。${esc(plan?.hint||"")}</p>
+      ${plan?.count?`<button type="button" class="outline recovery" id="dse-relax">放寬${esc(plan.label)}，查看 ${plan.count} 個課程</button>`:""}`;
+    function apply(values){
+      Object.assign(s,values);
+      loc("level").value=s.level;
+      loc("status").value=s.status;
+      loc("history").checked=!!s.history;
+      display();
+      loc("count").focus({preventScroll:true});
+      loc("count").scrollIntoView({block:"center",behavior:"instant"});
+    }
+    if(plan?.count)loc("relax").onclick=()=>{
+      undo={label:plan.label,previous:{status,level,history,limit}};
+      const defaults=[["status","all"],["level",""],["history",false]];
+      apply(Object.fromEntries(plan.indices.map(i=>defaults[i])));
+    };
+    loc("undo").hidden=!undo;
+    loc("undo").onclick=()=>{
+      const previous=undo.previous;
+      undo=null;
+      apply(previous);
+    };
     loc("more").hidden=rows.length<=s.limit;
   }
   function calculate(goToResults) {
+    undo=null;
     const profile=readGrades(input);
     if (profile.errors.length) {
       const first=loc(profile.invalidFields[0]);
@@ -179,10 +204,12 @@ export function renderDse(root,ctx) {
         <label class="plan-field" for="dse-query">搜尋院校、課程或編號<input type="search" id="dse-query" value="${esc(s.query)}" autocomplete="off" placeholder="例如 JS3648"></label>
         <label class="dse-tick"><input type="checkbox" id="dse-history" ${s.history?"checked":""}>只看可比較歷屆平均的課程</label>
       </div>
-      <p id="dse-count" role="status"></p>
+      <p id="dse-count" role="status" tabindex="-1"></p>
+      <button type="button" class="outline recovery" id="dse-undo" hidden>復原篩選</button>
       <div id="dse-cards" class="plan-list"></div>
       <button class="outline small" type="button" id="dse-more">再看 8 個課程</button>`;
     function filter(){
+      undo=null;
       Object.assign(s,{status:value("status"),level:value("level"),query:value("query"),history:loc("history").checked,limit:8});
       display();
     }

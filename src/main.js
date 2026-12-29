@@ -5,7 +5,7 @@ import { calendarView, escapeHTML, interviewPanel } from "./interview-view.js";
 import { downloadReminder } from "./interview-calendar.js";
 import { scheduleCaption } from "./interview-review.js";
 import "./classroom.css";
-import {filterHint} from "./filter-feedback.js";
+import {filterRecovery} from "./filter-feedback.js";
 import "./career.css";
 import { quickButton, teacherButton, openPracticeSetup, classroomWelcome, observationForm, printObservation } from "./classroom.js";
 import { topics, readLesson, prepareLesson } from "./short-practice.js";
@@ -485,7 +485,9 @@ function courseTile(row) {
     </details>
   </article>`;
 }
-function filteredCourses(query) {
+let catalogueSuggestion;
+function filteredCourses(query,undo) {
+  catalogueSuggestion=null;
   if (!catalogue.browse && !hasCatalogueFilter() && !query.terms.length && !query.year && !catalogue.job.trim()) {
     return `<p class="hint catalog-count" id="catalog-count" role="status">共 ${catalogueScope().length} 個選項。<button type="button" class="path-text" data-browse-all>瀏覽全部課程 →</button></p>`;
   }
@@ -502,16 +504,23 @@ function filteredCourses(query) {
   const visible = matches.slice(first,first + cataloguePageSize);
   let adjustment="";
   if(!matches.length&&!changed.length&&!job&&hasCatalogueFilter()&&!yearConflict(query)){
-    const candidates=catalogueRows.filter(row=>(inYear(row,catalogue.year)||inYear(row,query.year))&&matchesQuery(row,query));
-    if(candidates.length){
-      const filters=[["學年",row=>inYear(row,catalogue.year)],...Object.values(catalogueFilters())];
-      const count=candidates.filter(row=>inYear(row,query.year)).length;
-      adjustment=filterHint(candidates,filters)+(count&&query.terms.length?`名錄另有 ${count} 個符合關鍵字的選項。`:"");
+    const candidates=catalogueRows.filter(row=>matchesQuery(row,query));
+    const filters={year:["學年",row=>inYear(row,catalogue.year),row=>!query.year&&inYear(row,"")],...catalogueFilters()};
+    const plan=filterRecovery(candidates,Object.values(filters));
+    if(plan.count){
+      const keys=plan.indices.map(i=>Object.keys(filters)[i]);
+      catalogueSuggestion={keys,label:plan.label,count:plan.count};
+      adjustment=plan.hint;
+      if(query.terms.length) adjustment+=`名錄另有 ${candidates.filter(row=>inYear(row,query.year)).length} 個符合關鍵字的選項。`;
     }
+    if(!plan.count&&candidates.length) adjustment="請核對收生學年或收生異動。";
   }
+  const suggestion=catalogueSuggestion;
   return `<p class="hint catalog-count" id="catalog-count" tabindex="-1" role="status">${matches.length
     ? `共 ${matches.length} 個課程${pages > 1 ? ` · 顯示 ${first + 1}–${first + visible.length}` : ""}`
-    : changed.length ? "符合的舊課程已有收生異動。" : adjustment ? `搵唔到符合篩選的課程。${escapeHTML(adjustment)}` : yearConflict(query) ? "搵唔到課程。請先核對上面的學年。" : job ? "搵唔到課程。試試較短的職業名稱。" : "搵唔到課程。試試縮短關鍵字。"}</p>
+    : changed.length ? "符合的舊課程已有收生異動。" : adjustment ? `搵唔到符合篩選的課程。${escapeHTML(adjustment)}` : yearConflict(query) ? "搵唔到課程。請先核對上面的學年。" : job ? "搵唔到課程。試試較短的職業名稱。" : "搵唔到課程。試試縮短關鍵字。"}${undo?" 已放寬"+escapeHTML(undo.label)+"。":""}</p>
+  ${suggestion?`<button type="button" class="outline recovery" data-action="relax-catalogue">放寬${escapeHTML(suggestion.label)}，查看 ${suggestion.count} 個課程</button>`:""}
+  ${undo?'<button type="button" class="outline recovery" data-action="undo-catalogue">復原篩選</button>':""}
   ${changed.length ? `<div class="review-matches"><span>另有 ${changed.length} 個舊條目</span>
     ${changed.slice(0,3).map(r=>`<button class="path-text" data-change-info="${r.index}">${escapeHTML(r.code || r.title)} · ${escapeHTML(r.intake.label)} ↗</button>`).join("")}
     ${changed.length>3 ? '<button class="back small" data-catalog-query="year:changes">查看全部異動</button>' : ""}</div>` : ""}
@@ -611,7 +620,7 @@ function catalogueNote(query) {
   }
   return [...new Set(notes)].join(" ");
 }
-function catalogueContents() {
+function catalogueContents(undo) {
   const query = parseCatalogueQuery(catalogue.search);
   syncQueryYear(query);
   return `<div class="panel catalog-picker">
@@ -642,7 +651,7 @@ function catalogueContents() {
     <div id="catalog-query-note" class="hint" role="status">${catalogueNote(query)}</div>
     </div>
     <div id="career-tray">${careerTools?.comparisonTray(selectedPaths)??""}</div>
-    <div id="catalog-results">${filteredCourses(query)}</div>`;
+    <div id="catalog-results">${filteredCourses(query,undo)}</div>`;
 }
 function choicesOfProgramme() {
   return `<div class="course-directory" data-course-directory>
@@ -2078,6 +2087,24 @@ document.addEventListener("click", event => {
       expandedFilters = !expandedFilters;
       syncFilterDisclosure();
       return;
+    case "relax-catalogue": {
+      if(!catalogueSuggestion)return;
+      const {keys,label}=catalogueSuggestion;
+      const previous={...catalogue};
+      for(const key of keys) catalogue[key]=initialCatalogue[key];
+      if(keys.includes("year")) catalogue.autoYear=false;
+      catalogue.page=1;
+      catalogue.browse=true;
+      const directory=screen.querySelector("[data-course-directory]");
+      directory.innerHTML=catalogueContents({label});
+      directory.querySelector('[data-action="undo-catalogue"]').onclick=()=>{
+        Object.assign(catalogue,previous);
+        directory.innerHTML=catalogueContents();
+        focusCatalogueItem(directory.querySelector("#catalog-count"));
+      };
+      focusCatalogueItem(directory.querySelector("#catalog-count"));
+      return;
+    }
     case "reset-catalogue":
       return changeCatalogueFilter();
     case "switch-course":
