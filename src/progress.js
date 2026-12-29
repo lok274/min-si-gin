@@ -30,7 +30,8 @@ export function renderProgress(root,ctx){
   const last=firstLesson?fromRef(firstLesson).lesson:null;
   const pinned=ctx.rows.find(r=>r.index===ctx.index);
   let target=lookup(p.target)??pinned??pick(last?.course)??pick(ctx.store.records.keys().next().value)??ctx.rows[0];
-  let tab="skills",lang=last?.lang??"yue";
+  const view=ctx.visit.training??={};
+  let tab=view.tab??"skills",lang=view.lang??last?.lang??"yue";
   const names={skills:"能力與練習",stars:"收藏題目",history:"練習紀錄",count:"面試倒數"};
   const $=q=>root.querySelector(q);
   const invitations=()=>[...ctx.store.records].filter(([,item])=>item.stage<4&&validDay(item.date)&&daysUntil(item.date)>=0)
@@ -121,6 +122,8 @@ export function renderProgress(root,ctx){
       ${ctx.store.shared?'<button class="outline small" data-pg-handover>清除資料並交機</button>':'<button class="outline small" data-pg-portfolio>前往生涯檔案</button>'}
       <button class="back small plan-remove" data-pg-clear>清除面試訓練資料</button>
     </section>`;
+    const filter=$("[data-pg-filter]");
+    if(filter&&view.query){filter.value=view.query;filterCourses(filter.value);}
     if(focus)$(focus)?.focus({preventScroll:true});
   }
   function changeTarget(row,day,rowChanged=row!==target){
@@ -140,7 +143,7 @@ export function renderProgress(root,ctx){
     const button=e.target.closest("button");if(!button)return;
     const d=button.dataset;
     if(d.pgTab){
-      tab=d.pgTab;draw("",`.pg-tabs [data-pg-tab="${tab}"]`);
+      view.tab=tab=d.pgTab;draw("",`.pg-tabs [data-pg-tab="${tab}"]`);
       $(".pg-tabs").scrollIntoView({block:"nearest"});return;
     }
     if(d.pgPortfolio!==undefined)return ctx.openPortfolio();
@@ -162,19 +165,22 @@ export function renderProgress(root,ctx){
     }
     if(d.pgRefresh!==undefined){draw("已按香港日期更新。");return;}
     if(d.pgClear!==undefined&&confirm("清除此分頁的練習紀錄、自評、收藏、倒數和準備清單？已儲存的生涯檔案請另行管理。")){
-      Object.assign(p,newProgress());target=ctx.rows[0];lang="yue";tab="skills";draw("已清除本分頁的面試訓練資料。");
+      Object.assign(p,newProgress());target=ctx.rows[0];view.lang=lang="yue";view.tab=tab="skills";delete view.query;draw("已清除本分頁的面試訓練資料。");
     }
   };
-  root.oninput=e=>{
-    if(!e.target.hasAttribute("data-pg-filter"))return;
-    const q=e.target.value.trim().normalize("NFKC").toLowerCase();
+  function filterCourses(value){
+    view.query=value;
+    const q=value.trim().normalize("NFKC").toLowerCase();
     const rows=ctx.rows.filter(row=>courseLabel(row).normalize("NFKC").toLowerCase().includes(q));
     $("[data-pg-course]").innerHTML=(rows.includes(target)?"":'<option value="" disabled selected>請選擇課程</option>')+options(rows);
     $("[data-pg-results]").textContent=rows.length+" 個結果，選擇後才更新。使用中 · "+courseLabel(target);
+  }
+  root.oninput=e=>{
+    if(e.target.hasAttribute("data-pg-filter"))filterCourses(e.target.value);
   };
   root.onchange=e=>{
     const {dataset:d,value,checked}=e.target;
-    if(d.pgLang!==undefined)lang=value;
+    if(d.pgLang!==undefined)view.lang=lang=value;
     if(d.pgCourse!==undefined){
       if(value!==String(target.index))changeTarget(pick(Number(value)),"");
       draw("","[data-pg-course]");return;

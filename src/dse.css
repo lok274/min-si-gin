@@ -14,4 +14,6 @@
 .dse-pane details a { color:var(--strong); text-decoration:underline; text-underline-offset:3px }
 .dse-pane [hidden] { display:none !important }
 .dse-pane :is(#dse-heading,[data-dse-result]) { scroll-margin-top:16px }
-@media (max-width:365px) { .dse-pane .dse-pair {grid-template-columns:minmax(0,1fr)} }
+@media (max-width:365px) { .dse-pane .dse-pair {gap:6px} .dse-pane .dse-pair select {padding-inline:2px} }
+.dse-pane .dse-pair>* {min-width:0}
+.dse-pane :is(select,input[type=search],button,summary) {min-height:44px}

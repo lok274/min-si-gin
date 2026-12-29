@@ -1,6 +1,8 @@
 import { grades, subjects, readGrades, evaluateDse, labels, alternatives } from "./dse.js";
 import {exactFirst,parseCatalogueQuery, matchesQuery, groupQueryNote, queryIssue } from "./catalogue-search.js";
 
+import {filterHint} from "./filter-feedback.js";
+
 const initial = () => ({status:"all",level:"",query:"",limit:8,checked:false,
   input:{zh:"",en:"",math:"",csd:"",ext:"",extGrade:"",electives:[["",""],["",""],["",""]]}});
 const gradeItems=grades.map(g=>[g,g==="U"?"U（不予評級）":g]);
@@ -83,10 +85,10 @@ export function renderDse(root,ctx) {
     return `<article class="plan-card" data-dse-result="${status}" data-dse-index="${row.index}">
       <div class="plan-row"><span class="plan-tag">${labels[status]}</span><small>${esc(row.year||"學年待核實")} · ${esc(row.level)}</small></div>
       <h4>${esc([row.code,row.title].filter(Boolean).join(" · "))}</h4>
-      <p>${esc(row.institution)} · ${esc(row.route)}</p>
       ${problems.length?`<p class="dse-gaps">${esc(problems.join("　"))}</p>`:""}
       ${missing.length?`<p>成績資料未齊 · ${esc(missing.join("　"))}</p>`:""}
       ${review.length?`<p>須另行核實 · ${esc(review.join("　"))}</p>`:""}
+      <p>${esc(row.institution)} · ${esc(row.route)}</p>
       ${conditions.length?`<p class="plan-note">${esc(conditions.join(" · "))}</p>`:""}
       ${comparison(score)}
       <div class="plan-row">
@@ -105,13 +107,18 @@ export function renderDse(root,ctx) {
     const {status,level,limit,history}=s;
     ctx.visit.filters={status,level,limit,history,query:s.query};
     const query=parseCatalogueQuery(s.query);
-    const rows=all.filter(({row,status,score})=>(s.status==="all"||s.status===status)&&
-      (!s.level||row.level===s.level)&&(!s.history||score)&&(target && s.query===preset?row.index===target.index:matchesQuery(row,query)));
+    const filters=[
+      ["配對狀態",item=>s.status==="all"||s.status===item.status],
+      ["課程程度",item=>!s.level||item.row.level===s.level],
+      ["只看可比較歷屆平均的課程",item=>!s.history||item.score]
+    ];
+    const keyword=({row})=>target&&s.query===preset?row.index===target.index:matchesQuery(row,query);
+    const rows=all.filter(item=>filters.every(([,test])=>test(item))&&keyword(item));
     const rank=exactFirst(query);
     if(rank)rows.sort((a,b)=>rank(a.row,b.row));
     loc("count").textContent=["篩選結果共 "+rows.length+" 個課程",queryIssue(query),groupQueryNote(query)].filter(Boolean).join(" · ");
     loc("cards").innerHTML=rows.length?rows.slice(0,s.limit).map(card).join(""):
-      '<p class="plan-note">沒有符合目前篩選的課程。請檢查學年、程度及配對狀態，或改用課程編號。</p>';
+      `<p class="plan-note">沒有符合目前篩選的課程。${queryIssue(query)?"":esc(filterHint(all.filter(keyword),filters))}</p>`;
     loc("more").hidden=rows.length<=s.limit;
   }
   function calculate(goToResults) {

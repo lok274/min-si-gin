@@ -86,7 +86,7 @@ function details(d,row,courses,saved,route,grade) {
       <p><strong>日常工作例子</strong>　${esc(role.task)}</p>
       <p><strong>工作環境</strong>　${esc(field.setting)}</p>
       <p><strong>適合的特質</strong>　${esc(field.traits)}</p>
-      ${workingHours(role.title,field.name)}
+      ${grade<=4?`<details><summary>工時及工作安排</summary>${workingHours(role.title,field.name)}</details>`:workingHours(role.title,field.name)}
       <div class="plan-row">
         <button type="button" class="cta small" data-occ-goal>設為生涯目標</button>
         <button type="button" class="outline small" data-occ-match>用這個職業配對課程</button>
@@ -128,7 +128,7 @@ function details(d,row,courses,saved,route,grade) {
 
 export function renderOccupation(root,ctx){
   const directory=directoryFor(ctx.rows);
-  const previous=ctx.state.occupation || {};
+  const previous=ctx.visit.occupation??ctx.state.occupation??{};
   const requested=directory.available.find(r=>r.index===ctx.index);
   const base=requested || directory.available.find(r=>r.index===previous.index) ||
     directory.available.find(r=>r.code==="JS3648") || directory.available[0];
@@ -138,7 +138,7 @@ export function renderOccupation(root,ctx){
   let index=base.index;
   root.innerHTML=`<div class="plan-list">
     <div class="plan-section">
-      ${ctx.grade?`<p class="plan-note">${["","先看看每天做甚麼，試做一個小任務。哪一步令你最投入？","揀兩個有興趣的職業，比較工作時會用到的技巧。","先看看相關選修科，回到校本表檢查首選和後備能否排在不同欄。","由你修讀的科目出發，找一項用得上的技巧，再對照工作環境和入行要求。","比較入行資格和相關課程，留意是否需要進修或專業認可。","找一項工作挑戰，練習用自己的經歷解釋報讀動機。"][ctx.grade]}</p>`:""}
+      ${ctx.grade?`<p class="plan-note">${["","先看看每天做甚麼，試做一個小任務。哪一步令你最投入？","試做小任務，看看你最喜歡哪部分。","先看看相關選修科，回到校本表檢查首選和後備能否排在不同欄。","找出工作會用到的課堂技巧，再核對入行要求。","比較入行資格和相關課程，留意是否需要進修或專業認可。","找一項工作挑戰，練習用自己的經歷解釋報讀動機。"][ctx.grade]}</p>`:""}
       <div class="plan-grid">
         <label class="plan-field">搜職業名稱
           <input type="search" id="occupation-query" autocomplete="off" placeholder="例如 護士、社工、Programmer">
@@ -159,7 +159,7 @@ export function renderOccupation(root,ctx){
   const draw=(focus="")=>{
     const courses=directory.roles.get(title);
     if(!courses?.length){
-      ctx.state.occupation={query:search.value,paid:paid.checked};
+      ctx.visit.occupation=ctx.state.occupation={query:search.value,paid:paid.checked};
       ctx.replaceOrigin(null);
       body.textContent="試試英文別稱或刪去部分關鍵字。";
       return;
@@ -168,15 +168,15 @@ export function renderOccupation(root,ctx){
     const info=occupationDetails(row,title);
     if(!info){body.textContent="這項職業的詳細資料仍待整理。";return;}
     index=row.index;
-    ctx.state.occupation={title,index,query:search.value,paid:paid.checked};
+    ctx.visit.occupation=ctx.state.occupation={title,index,query:search.value,paid:paid.checked};
     ctx.replaceOrigin(index,title);
     const route=careerRoute(directory,row,title);
     body.innerHTML=details(info,row,courses,ctx.isSaved(index),route,ctx.grade);
     // Reorder the actual sections so reading and keyboard order agree.
-    if(ctx.grade<=3){
+    if(ctx.grade<=4){
       const panel=find("[data-occ-route]");
       const first=find("[data-route-requirements]");
-      first.before(find("[data-route-subjects]"));
+      if(ctx.grade<=3)first.before(find("[data-route-subjects]"));
       if(ctx.grade<=2) find("[data-route-subjects]").before(find("[data-route-activity]"));
       panel.querySelectorAll("h5 span").forEach((node,i)=>node.textContent=i+1);
       find("[data-occ-detail]").firstElementChild.after(panel);

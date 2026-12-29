@@ -132,7 +132,7 @@ export function renderPath(root,ctx){
     select.value=matches.includes(active)?String(active.index):"";
     select.disabled=!matches.length;
     root.querySelector("[data-route-count]").textContent="共 "+matches.length+" 項。"+
-      (matches.length?"選擇後更新路線。":(queryIssue(query)||"未找到符合搜尋的課程。")+"下方仍顯示原有路線。")+" "+groupQueryNote(query);
+      (matches.length?"選擇後更新路線。":(queryIssue(query)||"未找到符合搜尋的課程。請縮短關鍵字或輸入課程編號。")+"下方仍顯示原有路線。")+" "+groupQueryNote(query);
   };
   search.value=draft.query??"";
   search.oninput=filter;

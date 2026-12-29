@@ -35,17 +35,78 @@ const rows=catalogueRows.filter(r=>!r.intake&&!r.archived);
 const eligible=new Set(rows.map(r=>r.index));
 const icon=k=>`<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[k]}"/></svg>`;
 // Keep a stable course/action pair, not DOM nodes or submitted form values.
-const cardKeys={updates:"data-update-index",list:"data-application",match:"data-guide-result",path:"data-route-index",dse:"data-dse-index"};
+const cardKeys={junior:"data-j-subject",updates:"data-update-index",list:"data-application",match:"data-guide-result",path:"data-route-index",dse:"data-dse-index"};
 function trackCard(root,visit,tab){
   const key=cardKeys[tab];
-  if(!key)return;
+  const dialog=root.closest("dialog");
+  const menu=dialog.querySelector(".tool-switch");
+  menu.querySelector("summary").addEventListener("click",()=>{
+    if(menu.open)return;
+    visit.scroll=dialog.scrollTop;
+    // Reopen the same expanded reading sections on a menu round trip.
+    visit.sections=Array.from(root.querySelectorAll("details"),(node,index)=>{
+      if(!node.open||node.matches(".plan-check"))return null;
+      const id=key&&node.closest(`[${key}]`)?.getAttribute(key);
+      return {index,key,id,label:node.querySelector("summary")?.textContent};
+    }).filter(Boolean);
+    visit.focus="menu";
+  });
   root.addEventListener("click",event=>{
     const button=event.target.closest("button");
-    const card=button?.closest(`[${key}]`);
+    const card=key&&button?.closest(`[${key}]`);
     const action=button?.getAttributeNames().find(k=>k.startsWith("data-"));
-    if(card&&action)visit.focus=`[${key}="${Number(card.getAttribute(key))}"] button[${action}="${CSS.escape(button.getAttribute(action))}"]`;
-    else delete visit.focus;
+    delete visit.focus;
+    delete visit.sections;
+    visit.scroll=dialog.scrollTop;
+    if(!action)return;
+    const attr=(element,key)=>`[${key}="${CSS.escape(element.getAttribute(key))}"]`;
+    const selector=(card?attr(card,key)+" ":"")+"button"+attr(button,action);
+    if(root.querySelectorAll(selector).length===1){
+      visit.focus=selector;
+      visit.y=button.getBoundingClientRect().top-dialog.getBoundingClientRect().top;
+    }
   },true);
+}
+function restoreLocation(root,visit){
+  const dialog=root.closest("dialog");
+  const menu=visit.focus==="menu";
+  const target=menu?dialog.querySelector(".tool-switch summary"):visit.focus&&root.querySelector(visit.focus);
+  delete visit.focus;
+  if(menu&&visit.sections?.length){
+    const sections=root.querySelectorAll("details");
+    for(const {index,key,id,label} of visit.sections){
+      const node=sections[index];
+      if(id!==undefined&&node?.closest(`[${key}]`)?.getAttribute(key)!==id)continue;
+      if(node&&label&&node.querySelector("summary")?.textContent===label)node.open=true;
+    }
+    delete visit.sections;
+  }
+  if(!menu&&target){
+    for(let section=target.closest("details");section;section=section.parentElement?.closest("details"))section.open=true;
+  }
+  if(visit.scroll!==undefined)dialog.scrollTop=visit.scroll;
+  (target||root).focus({preventScroll:true});
+  if(menu&&target){
+    // WebKit can pan to a sticky summary after focus, despite preventScroll.
+    // Restore after the focus paint unless the student has already continued.
+    const saved=dialog.scrollTop;
+    const pending=new AbortController();
+    for(const type of ["pointerdown","keydown","wheel","touchmove"]){
+      dialog.addEventListener(type,()=>pending.abort(),{once:true,passive:true,signal:pending.signal});
+    }
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(!pending.signal.aborted&&document.activeElement===target&&!target.parentElement.open)dialog.scrollTop=saved;
+      pending.abort();
+    }));
+    return;
+  }
+  if(!target)return;
+  const bounds=dialog.getBoundingClientRect();
+  dialog.scrollTop+=target.getBoundingClientRect().top-bounds.top-visit.y;
+  const box=target.getBoundingClientRect();
+  const top=Math.max(dialog.querySelector(".dialog-head").getBoundingClientRect().bottom,
+    root.querySelector(".jr-steps")?.getBoundingClientRect().bottom??0);
+  if(box.top<top||box.bottom>bounds.bottom)target.scrollIntoView({block:"center",behavior:"instant"});
 }
 
 export function planner({dialog,shared,openDialog,openCourse,search,start,handover}){
@@ -53,8 +114,8 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   let audience="",trail=[];
   const grade=()=>audiences[audience]?.grade;
   const keys=Object.keys(tabs);
-  const chip=key=>`<button type="button" data-planner="${key}">${icon(key)}<span>${tabs[key]}</span>${key==="list"?`<b data-count-plan>${store.records.size}</b>`:""}</button>`;
-  const chips=active=>toolOrder(keys,audience).filter(key=>key!==active).map(chip).join("");
+  const chip=(key,menu=false)=>`<button type="button" ${menu===true?"data-switch-tool":""} data-planner="${key}">${icon(key)}<span>${tabs[key]}</span>${key==="list"?`<b data-count-plan>${store.records.size}</b>`:""}</button>`;
+  const chips=active=>toolOrder(keys,audience).filter(key=>key!==active).map(key=>chip(key,true)).join("");
   const alertText=()=>{
     const n=savedAlerts(rows,store);
     return n?"收藏待看 "+n+" 項，前往院校更新 →":"";
@@ -140,6 +201,10 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       <p class="plan-feedback" role="status" data-plan-feedback></p>
       <section aria-label="${tabs[tab]}" data-planning="${tab}" tabindex="-1" aria-busy="true"><p role="status">正在載入${tabs[tab]}…</p></section></div>`,true);
     const root=dialog.querySelector("[data-planning]");
+    const header=dialog.querySelector(".dialog-head");
+    header.classList.add("planner-head");
+    header.append(dialog.querySelector(".tool-bar"));
+    dialog.style.scrollPaddingTop=(header.offsetHeight+8)+"px";
     const ctx={handover,rows,state,visit,get grade(){return grade();},changeJuniorGrade,escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
       openProgress:()=>show("progress"),forgetTrail(){trail=[];dialog.querySelector("[data-prev-tool]")?.remove();},
       resume,replaceOrigin(i,title=""){if(root.isConnected)origin={tab,index:i,role:title,visit};},startLesson:start,openPortfolio:()=>show("portfolio"),openUpdates:i=>show("updates",i),
@@ -178,16 +243,8 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         if(!active())return;
         render(root,ctx);
         trackCard(root,visit,tab);
-        if(resume&&visit.focus){
-          const target=root.querySelector(visit.focus);
-          const details=target?.closest("details");
-          if(details)details.open=true;
-          if(target){
-            target.focus({preventScroll:true});
-            target.scrollIntoView({block:"center",behavior:"instant"});
-          }else root.focus({preventScroll:true});
-          delete visit.focus;
-        }else if(retrying)root.focus({preventScroll:true});
+        if(resume)restoreLocation(root,visit);
+        else if(retrying)root.focus({preventScroll:true});
       }catch(err){
         if(!active())return;
         root.innerHTML=`<p role="alert">未能載入「${tabs[tab]}」。請檢查連線後重試；如仍然失敗，可先返回其他工具，保留目前分頁內的資料。</p><button type="button" class="outline small" data-retry-tool>重新載入</button>`;
@@ -212,6 +269,10 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       const i=Number(data.bookmark);
       if(!store.records.has(i)&&!save(i))return;
       return show("list",i);
+    }
+    if(data.switchTool!==undefined){
+      const prior=trail.findLastIndex(entry=>entry.tab===data.planner);
+      if(prior>=0)return restore(trail.splice(prior)[0]);
     }
     if(data.planner)show(data.planner,data.index===undefined?null:Number(data.index),data.occupationTitle??"");
   }

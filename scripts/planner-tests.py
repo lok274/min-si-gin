@@ -285,8 +285,11 @@ def verify(browser, site, width):
         loc("dialog .tool-switch > summary").click()
         loc("dialog [data-planner=list]").click()
         expect(app).to_have_count(2)
-        for card in (app.first, app.last):
-            card.locator(".plan-check summary").click()
+        # Returning via the switcher retains the pinned DSE course and its open checklist.
+        expect(app.first).to_contain_text("JS3648")
+        expect(app.first.locator(".plan-check[open]")).to_have_count(1)
+        expect(app.last.locator(".plan-check[open]")).to_have_count(0)
+        app.last.locator(".plan-check summary").click()
         app.first.locator('[data-task="1"]').check()
         expect(app.locator(".plan-check[open]")).to_have_count(2)
         confirm("[data-hand-over]", "交機")

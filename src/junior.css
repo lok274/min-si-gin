@@ -22,7 +22,9 @@
 .junior .jr-card h4,.junior [data-j-combination] h4 {font-size:18px}
 .jr-actions {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
 .junior .jr-actions button {padding-inline:4px}
-.jr-feedback {display:block;margin-top:6px}
+.junior .jr-optional button[aria-pressed=false] {background:transparent;border-color:var(--line);color:var(--muted)}
+.junior .jr-actions button,.jr-card summary {min-height:44px}
+.jr-card [data-j-message] {margin:6px 0 0}
 .jr-item {border:1px solid #bcd2b3;background:#edf3dc;border-radius:12px;margin:4px 5px 4px 0;padding-inline:10px;font-weight:700;color:var(--strong)}
 .jr-item:hover {background:#f8e3c7}
 .jr-slots {margin:18px 0 8px}

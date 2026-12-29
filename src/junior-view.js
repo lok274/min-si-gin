@@ -101,22 +101,25 @@ function picks(s){
 function card(s,id,group){
   const o=subjects[id];
   const label=id==="apl"?"乙類":id==="lang"?"丙類":"甲類";
+  const actions=`<div class="jr-actions${s.grade===1?" jr-optional":""}">${planNames.map((name,i)=>`<button class="outline small" data-j-add="${id}" data-j-plan="${i}"
+       aria-label="${subjectNames[id]} · ${name}" aria-pressed="${s.plans[i].ids.includes(id)}">${name}</button>`).join("")}</div>`;
+  const directions=o.areas?`<p><b>可探索的方向</b>　${o.areas.map(esc).join("、")}</p>`:"";
   return `<article class="plan-card jr-card" data-j-subject="${id}">
     <small>${label} · ${group}</small>
     <h4>${subjectNames[id]}</h4>
     ${s.school?`<span class="jr-chip">校本表 · ${schoolLabels(s.school,id)}</span>`:""}
-    <p>${esc(o.learn)}</p>
-    ${s.grade<3?`<p class="jr-try">${esc(o.tryIt)}</p>`:""}
+    ${s.grade===3?`${actions}<p>${esc(o.learn)}</p>`:`<p class="jr-try"><b>試一試</b>　${esc(o.tryIt)}</p>`}
+    ${s.grade===2?`<p>${esc(o.interest)}</p>${directions}`:""}
     <details><summary>${s.grade<3?"我適合讀這科嗎？":"看看科目活動和升學方向"}</summary>
-      <p>${esc(o.interest)}</p>${s.grade===3?`<p class="jr-try">${esc(o.tryIt)}</p>`:""}
-      ${o.areas?`<p><b>可探索的方向</b>　${o.areas.map(esc).join("、")}</p>
+      ${s.grade!==3?`<p>${esc(o.learn)}</p>`:`<p class="jr-try">${esc(o.tryIt)}</p>`}
+      ${s.grade===2?"":`<p>${esc(o.interest)}</p>`}
+      ${o.areas?`${s.grade===2?"":directions}
       <button class="path-text" data-j-explore="${id}">按這些興趣看大專課程 →</button>`:
       "<p>這裡只記錄一個方向。實際課程及認可安排要另行核實。</p>"}
       ${id==="chist"||id==="history"?`<p>2027/28 中四起採用優化課程，適用於 2030 年及以後的文憑試。${link("https://www.hkeaa.edu.hk/DocLibrary/Media/2026_03_12_response_Hist_ChiHist.pdf","考評局說明")}</p>`:""}
       <p>${link(o.url,o.areas?"教育局課程資料 PDF":"官方資料")}</p>
     </details>
-    <div class="jr-actions">${planNames.map((name,i)=>`<button class="outline small" data-j-add="${id}" data-j-plan="${i}"
-       aria-label="${subjectNames[id]} · ${name}" aria-pressed="${s.plans[i].ids.includes(id)}">${name}</button>`).join("")}</div>
+    ${s.grade===3?"":actions}
     </article>`;
 }
 function filtered(s){
@@ -136,14 +139,15 @@ function planCard(plan,i,school){
   const ids=[...plan.ids,...(plan.ext?[plan.ext]:[])];
   return `<article class="plan-card" data-j-combination="${i}">
     <h4>${planNames[i]}組合 · ${plan.ids.length} 科${plan.ext?" ＋ "+plan.ext:""}</h4>
+    ${warning.length?`<div role="status" class="jr-warning"><strong>先處理以下選科問題</strong>${warning.map(w=>`<p>${w}</p>`).join("")}</div>`:""}
     <div>${plan.ids.map(id=>`<button class="jr-item" data-j-remove="${id}" aria-label="從${planNames[i]}移除${subjectNames[id]}">${subjectNames[id]} ×</button>`).join("")||
        '<p class="hint">按上方「探索科目」加入選修科。</p>'}</div>
     <label class="plan-field">數學延伸部分<select data-j-ext="${i}">${choices({"":"暫不選讀",...extensionNames},plan.ext)}</select></label>
     ${ids.length?`<div class="jr-slots"><b>${school?"按校本表編排":"按學校選科表填欄次"}</b>
       ${ids.map(id=>`<label><span>${subjectNames[id]??id}</span>
         <select data-j-block="${id}" aria-label="${planNames[i]} ${subjectNames[id]??id} 選科欄">${choices(school?Object.fromEntries((school.slots[id]||["closed"]).map(n=>[n,blockNames[n]])):blockNames,plan.blocks[id]||"")}</select></label>`).join("")}</div>
-      ${school?`<button class="path-text" data-j-arrange="${i}">自動重排欄次</button>`:""}
-      <div role="status" class="jr-warning">${warning.length?"<strong>先處理以下選科問題</strong>":""}${warning.map(w=>`<p>${w}</p>`).join("")||"<p>未見同欄重複。仍須核對學校的開科、時段及學額。</p>"}</div>`:""}
+      ${!warning.length?`<div role="status" class="jr-warning"><p>未見同欄重複。仍須核對學校的開科、時段及學額。</p></div>`:""}
+      ${school?`<button class="path-text" data-j-arrange="${i}">自動重排欄次</button>`:""}`:""}
     </article>`;
 }
 function compare(s){
@@ -224,6 +228,7 @@ export function renderJunior(root,ctx){
   function refreshCards(){
     const results=filtered(s);
     $("[data-j-count]").textContent=results.length+" 個選項";
+    $("[data-j-cards]").before($("[data-j-message]"));
     $("[data-j-message]").textContent="";
     $("[data-j-cards]").innerHTML=results.map(x=>card(s,x.id,x.label)).join("")||
       '<p>找不到吻合的科目。請縮短關鍵字，或清除篩選再試。</p>';
@@ -357,11 +362,12 @@ export function renderJunior(root,ctx){
         if(s.plans[d.jPlan].ids.length>s.school.max)message+="已超出校本科數限制，請調整組合。";
       }
       autoAssign(s.plans[d.jPlan],s.school);
+      const y=button.getBoundingClientRect().top;
       markPicks();
-      $("[data-j-message]").textContent=planNames[d.jPlan]+"組合　"+message;
-      const card=button.closest("article");
-      card.querySelector(".jr-feedback")?.remove();
-      button.closest(".jr-actions").insertAdjacentHTML("afterend",`<small class="jr-feedback">${esc(message)}</small>`);
+      const status=$("[data-j-message]");
+      button.closest(".jr-actions").after(status);
+      status.textContent=planNames[d.jPlan]+"組合　"+message;
+      root.closest("dialog").scrollTop+=button.getBoundingClientRect().top-y;
     }
     if(d.jExplore)return ctx.exploreAreas(subjects[d.jExplore].areas);
     if(d.jRemove){

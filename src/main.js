@@ -5,6 +5,7 @@ import { calendarView, escapeHTML, interviewPanel } from "./interview-view.js";
 import { downloadReminder } from "./interview-calendar.js";
 import { scheduleCaption } from "./interview-review.js";
 import "./classroom.css";
+import {filterHint} from "./filter-feedback.js";
 import "./career.css";
 import { practiceButtons, openPracticeSetup, classroomWelcome, observationForm, printObservation } from "./classroom.js";
 import { topics, readLesson, prepareLesson } from "./short-practice.js";
@@ -362,15 +363,21 @@ function matchesCatalogueSubject(row, value) {
 function hasCatalogueFilter() {
   return Boolean(catalogue.year || catalogue.institution || catalogue.subject || catalogue.level || catalogue.funding || catalogue.interview);
 }
+function catalogueFilters(){
+  const {institution,subject,level,funding,interview}=catalogue;
+  return {
+    institution:["院校",row=>!institution||row.institution===institution],
+    subject:["細分學科",row=>matchesCatalogueSubject(row,subject)],
+    level:["課程程度",row=>!level||row.level===level],
+    interview:["面試安排及評核形式",row=>matchesInterview(row,interview)],
+    funding:["資助類別",row=>!funding||row.fundingInfo.type===funding]
+  };
+}
 function catalogueScope(except) {
-  const {institution,subject,level,funding} = catalogue;
-  return catalogueRows.filter(row =>
-    inYear(row,catalogue.year) && (except === "institution" || !institution || row.institution === institution)
-    && (except === "subject" || matchesCatalogueSubject(row,subject))
-    && (except === "level" || !level || row.level === level)
-    && (except === "interview" || matchesInterview(row,catalogue.interview))
-    && (except === "funding" || !funding || row.fundingInfo.type === funding)
-  );
+  const filters=catalogueFilters();
+  if(except)delete filters[except];
+  const checks=Object.values(filters);
+  return catalogueRows.filter(row=>inYear(row,catalogue.year)&&checks.every(([,test])=>test(row)));
 }
 function catalogueInstitutionOptions() {
   return catalogOption("","所有院校",catalogue.institution) +
@@ -454,11 +461,18 @@ function filteredCourses(query) {
   catalogue.page = Math.min(catalogue.page, Math.max(1,pages));
   const first = (catalogue.page - 1) * cataloguePageSize;
   const visible = matches.slice(first,first + cataloguePageSize);
-  const hiddenByFilters=!matches.length&&!changed.length&&!job&&hasCatalogueFilter()&&query.terms.length&&!yearConflict(query)?
-    catalogueRows.filter(row=>inYear(row,query.year)&&matchesQuery(row,query)).length:0;
+  let adjustment="";
+  if(!matches.length&&!changed.length&&!job&&hasCatalogueFilter()&&!yearConflict(query)){
+    const candidates=catalogueRows.filter(row=>(inYear(row,catalogue.year)||inYear(row,query.year))&&matchesQuery(row,query));
+    if(candidates.length){
+      const filters=[["學年",row=>inYear(row,catalogue.year)],...Object.values(catalogueFilters())];
+      const count=candidates.filter(row=>inYear(row,query.year)).length;
+      adjustment=(count&&query.terms.length?`名錄另有 ${count} 個符合關鍵字的選項。`:"")+filterHint(candidates,filters);
+    }
+  }
   return `<p class="hint catalog-count" id="catalog-count" tabindex="-1" role="status">${matches.length
     ? `共 ${matches.length} 個課程${pages > 1 ? ` · 顯示 ${first + 1}–${first + visible.length}` : ""}`
-    : changed.length ? "符合的舊課程已有收生異動。" : hiddenByFilters ? `搵唔到符合目前篩選嘅課程。名錄另有 ${hiddenByFilters} 個符合關鍵字的選項，可只按關鍵字重新搜尋。` : "搵唔到符合嘅課程，試吓改關鍵字。"}</p>
+    : changed.length ? "符合的舊課程已有收生異動。" : adjustment ? `搵唔到符合目前篩選嘅課程。${escapeHTML(adjustment)}` : "搵唔到符合嘅課程，試吓改關鍵字。"}</p>
   ${changed.length ? `<div class="review-matches"><span>另有 ${changed.length} 個舊條目</span>
     ${changed.slice(0,3).map(r=>`<button class="path-text" data-change-info="${r.index}">${escapeHTML(r.code || r.title)} · ${escapeHTML(r.intake.label)} ↗</button>`).join("")}
     ${changed.length>3 ? '<button class="back small" data-catalog-query="year:changes">查看全部異動</button>' : ""}</div>` : ""}
@@ -955,43 +969,45 @@ function noticeBody() {
     <header class="email-header">
       <p class="email-simulation">Simulated email</p>
       <h2>Invitation to an Admissions Interview${code ? " · " + escapeHTML(code) : ""}</h2>
-      <dl class="email-details email-metadata">
-        <dt>From</dt><dd>Admissions Office <span class="email-address">&lt;admissions@campus.example&gt;</span></dd>
-        <dt>To</dt><dd>Applicant</dd>
-        <dt>Sent</dt><dd><time datetime="07-08">8 July</time></dd>
-      </dl>
     </header>
-    <p>Dear Applicant,</p>
-    <p>Thank you for your application. We are pleased to invite you to an interview for the programme below.</p>
     <h3>Interview arrangements</h3>
     <dl class="email-details">
-      <dt>Programme</dt><dd>${escapeHTML(englishTitle)}</dd>
       <dt>Date</dt><dd><time datetime="07-15">15 July</time></dd>
       <dt>Check-in time</dt><dd><time datetime="${slot.checkIn}">${slot.checkIn}</time> (Hong Kong time)</dd>
       <dt>Interview time</dt><dd><time datetime="${slot.start}">${slot.start}</time> (Hong Kong time)</dd>
       <dt>Venue</dt><dd>Reception desk outside Room ${slot.room}, Block ${slot.block}, Teaching Building</dd>
       <dt>Interview language</dt><dd>${interviewLanguage[state.lang]}</dd>
     </dl>
-    <p>Please report to the reception desk by the check-in time above and wait for your number to be called.</p>
     <h3>Documents to bring</h3>
     <ul class="list">
       <li>A copy of this invitation, either printed or on your phone</li>
       <li>Your student ID card</li>
       <li>Your ${schoolDocument}</li>
     </ul>
+    <p><strong>Programme</strong> · ${escapeHTML(englishTitle)}</p>
+    <p>Please report to the reception desk by the check-in time above and wait for your number to be called.</p>
+    <details><summary>Sender and invitation message</summary>
+      <dl class="email-details email-metadata">
+        <dt>From</dt><dd>Admissions Office <span class="email-address">&lt;admissions@campus.example&gt;</span></dd>
+        <dt>To</dt><dd>Applicant</dd>
+        <dt>Sent</dt><dd><time datetime="07-08">8 July</time></dd>
+      </dl>
+    <p>Dear Applicant,</p>
+    <p>Thank you for your application. We are pleased to invite you to an interview for the programme above.</p>
     <p>If you are unable to attend at the scheduled time, please inform the Admissions Office as soon as possible.</p>
-    <p>Kind regards,<br>Admissions Office</p>
+    <p>Kind regards,<br>Admissions Office</p></details>
   </article>`;
 }
 function notice() {
   return `${title("面試通知","你收到一封電郵")}
   ${sceneStage("study",{className:"campus-strip"})}
   <div class="panel">
-    <p class="simulation-info">${escapeHTML(cohortLabel(officialCourse()))} · ${escapeHTML(scheduleCaption(catalogueRows[state.course].schedule))}<br>以下為模擬邀請。日期、地點和語言供練習，實際安排以院校通知為準。</p>
+    <p class="simulation-info">${escapeHTML(cohortLabel(officialCourse()))} · ${escapeHTML(scheduleCaption(catalogueRows[state.course].schedule))}<br>模擬邀請只供練習，實際安排以院校通知為準。</p>
     ${catalogueRows[state.course].schedule.kind==="conflict" ? interviewPanel(catalogueRows[state.course],catalogueRows) : ""}
+    ${noticeBody()}<p class="note prep-note">報到時可以直接出示模擬文件。</p>
     ${stylePicker(state.styleChoice??state.style,catalogueRows[state.course])}
     ${gradeAim(state.grade)?`<p class="hint" data-practice-focus>${gradeAim(state.grade).name}練習重點 · ${gradeAim(state.grade).focus}</p>`:""}
-    ${noticeBody()}<p class="note prep-note">報到時可以直接出示模擬文件。</p></div>
+    </div>
   <div class="actions">${stepButton(0,"← 返回","back")}${stepButton(4,"前往報到 →")}</div>`;
 }
 function interviewRoomLabel({block,room}) { return `${block} 座 ${room} 室`; }
@@ -1054,12 +1070,12 @@ function checkIn() {
   const correct = state.venue === interviewRoomLabel(slot);
   const call = state.queue && waitingCall(state.queue);
   let heading = "你到達接待處";
-  let line = "你好，你嚟邊一間房面試？可以睇返通知。";
+  let line = "你好，你嚟邊一間房面試？";
   let controls = interviewSlots.map(interviewRoomLabel).map(room =>
     `<button class="choice" data-venue="${room}" aria-pressed="${state.venue === room}">${room}</button>`).join("");
   if (state.venue && !correct) line = "呢間房係另一個面試。麻煩再睇一睇通知上嘅樓座同房號。";
   if (correct) {
-    line = "係呢度。麻煩出示面試通知同通知要求嘅文件。";
+    line = "係呢度。請出示面試通知同所需文件。";
     controls = `<button class="cta" data-action="show-documents">出示文件 →</button>`;
   }
   if (call) {
@@ -1073,9 +1089,9 @@ function checkIn() {
     <p class="eyebrow">${call ? "等候區" : "接待職員"}</p>
     ${line ? `<h2 class="check-in-line" aria-live="polite">${line}</h2>` : ""}
     <div class="directions">${controls}</div>
-    <button class="outline small prep-note" data-action="notice">重看面試通知</button>
+    <button class="outline small prep-note" data-action="notice">原地查看通知</button>
   </section>
-  <div class="actions">${stepButton(2,"← 返回面試通知","back")}</div>`;
+  <div class="actions">${stepButton(2,"← 返回通知及設定","back")}</div>`;
 }
 function progress() {
   const count = route().length;
@@ -1230,8 +1246,8 @@ function answerPanel() {
   ${fields}
   ${key === "evidence" ? materialCitationControls(content(key).material) : ""}
   <div class="actions">
-    <button class="back" data-action="skip">${key === "motive" ? "略過 · 標為未練習" : "跳過這題"}</button>
     ${response.mode === "choice" ? "" : `<button class="cta" data-action="submit" ${canSubmit() ? "" : "disabled"}>確認回答 →</button>`}
+    <button class="back" data-action="skip">${key === "motive" ? "略過 · 標為未練習" : "跳過這題"}</button>
   </div>`;
 }
 function interviewerFor(key) {
@@ -1351,11 +1367,11 @@ function feedbackCards(target, good, next, heading) {
     <section class="panel"><h2>${escapeHTML(heading)}</h2><p>${escapeHTML(good)}</p></section>
     <section class="panel"><h2>下一步練習${gradeAim(state.grade)?" · "+gradeAim(state.grade).name:""}</h2><p>${escapeHTML(next)}</p></section>
   </div>
-  <section class="report-card reference-answer">
-    <div class="reference-heading"><h2>${target.guideOnly ? "答題思路" : "參考答法"}</h2><p class="hint">${questionLabel(target.key)}</p></div>
+  <details class="report-card reference-answer">
+    <summary>${target.guideOnly ? "答題思路" : "參考答法"} · ${questionLabel(target.key)}</summary>
     <blockquote lang="${target.language}">${escapeHTML(target.example)}</blockquote>
     <details><summary>重看題目</summary>${reportPrompt(target)}</details>
-  </section>`;
+  </details>`;
 }
 function retryButtons(key) {
   if (state.short) return `<div class="retry-buttons"><button class="cta" data-retry-topic="${state.short.topic}">重答主題</button></div>`;
@@ -1407,17 +1423,17 @@ function returnToReport(save) {
   focus?.focus({preventScroll:true});
   focus?.scrollIntoView({block:"start"});
 }
-function comparisonColumn(title,entries,context) {
+function comparisonColumn(title,entries,context,original=[]) {
   const lang=entries[0]?.language;
   return `<section class="attempt"><h3>${title}</h3>
     ${context?.material ? `<details><summary>查看材料 · ${escapeHTML(context.material.title[0])}</summary>${renderMaterial(context.material,lang)}</details>` : ""}
     ${context?.activity?.kind==="group" ? `<details><summary>重看小組發言</summary>${renderActivity(context.activity,lang)}</details>` : ""}
     ${entries.map((entry,index)=>`<div class="attempt-entry"><p class="attempt-tag">${index?"追問":"主題"} · ${modes[entry.mode] || "已略過"}</p>
-      ${reportPrompt(entry)}
+      ${original[index]?.prompt===entry.prompt?"":reportPrompt(entry)}
       ${entry.citedMaterial ? `<p class="hint">資料 ${entry.citedMaterial.id} ${escapeHTML(entry.citedMaterial.detail || "")}</p>` : ""}
       ${reportAnswer(entry)}
-      <p class="hint">${escapeHTML(entry.next)}</p>
       <details><summary>${entry.guideOnly?"答題思路":"參考答法"}</summary>
+        <p class="hint">${escapeHTML(entry.next)}</p>
         <p lang="${entry.language}">${escapeHTML(entry.example)}</p></details></div>`).join("")}
   </section>`;
 }
@@ -1435,7 +1451,7 @@ function comparisonPanels() {
         <summary id="compare-${key}">${questionLabel(key)} · ${item.changed?"新情境":"原題重答"}</summary>
         <p class="hint retry-hint">${escapeHTML(retryHint(first[0],item.entries[0],item.changed,state.grade))}</p>
         <div class="attempts">${comparisonColumn("第一次",first,content(key))}
-        ${comparisonColumn(item.changed?"換情境後":"最近重答",item.entries,item.context)}</div>
+        ${comparisonColumn(item.changed?"換情境後":"最近重答",item.entries,item.context,first)}</div>
         <fieldset class="reflection"><legend>回顧今次練習</legend>
           ${checks.map((s,i)=>`<label><input type="checkbox" data-compare-key="${key}" data-compare-point="${i}" ${item.checks[i]?"checked":""}>${s}</label>`).join("")}
           <label class="note-label" for="note-${key}">下次想改善的一點</label>
@@ -1475,13 +1491,13 @@ function shortReport() {
     <span class="tag">已回答 ${count} / ${entries.length}</span></header>
     ${sceneStage("exit",{className:"campus-strip campus-report"})}
     ${state.short.career?`<p class="path-practice"><strong>職業方向 · ${escapeHTML(state.short.career.title)}</strong><br>回聽或重讀時，看看自己有否把一項工作、一個例子及一項想學的能力連起來。</p>`:""}
-    <p class="hint" id="drill-progress">${done?"已練主題":"尚未作答"} · ${topics[topic]}　${comparisons.has(topic)?"已完成重答。":"可重答主題，再比較兩次回答。"} 只列出今次短練的題目。</p>
+    <p class="hint" id="drill-progress">${done?"已練主題":"尚未作答"} · ${topics[topic]}　${comparisons.has(topic)?"已完成重答。":"先看下一步練習。"}</p>
+    ${feedbackCards(target,good,next,heading)}
     <section class="panel short-retry"><h2>用自己的話再答一次</h2>
       <p>保留首答與追問，重答只練主題。再練會更新最近一次對照。</p>
       ${retryButtons(topic)}</section>
     ${comparisonPanels()}
-    <p class="hint">以下回饋按首輪回答整理。參考答法為虛構例子，錄音只供自行回聽。</p>
-    ${feedbackCards(target,good,next,heading)}
+    <p class="hint">回饋按首輪回答整理。參考答法為虛構例子，錄音只供自行回聽。</p>
     ${reportReview(entries,false)}
     ${topic==="motive"?motivationSelfReview(entries[0],false):""}
     ${progressReport(state,entries,planning.progress)}
@@ -1504,10 +1520,10 @@ function showReport() {
   </header>
   ${sceneStage("exit",{className:"campus-strip campus-report"})}
   ${!sample ? `<p class="hint" id="skipped-topics">略過 ${skipped.length} 題${skipped.length ? " · " + escapeHTML(skipped.join("、")) : ""}${state.answers.get("motive")?.mode === "skip" ? "。相關動機追問未抽出，不計入題數。" : ""}</p>` : ""}
-  <p class="hint">全局回顧按作答方式、略過題目同材料標記整理。錄音可供回聽，音量及停頓只喺本機估算，唔會轉寫或評分。參考答法係虛構例子，請用自己嘅經歷練習。</p>
   <div id="report-feedback">${feedbackCards(target,sample ? "示例報告可預覽點樣檢查答題重點。" : good,next,heading)}</div>
   ${sample ? "" : retryPicker(target)}
   ${sample ? "" : comparisonPanels()}
+  <p class="hint">按首輪作答、略過題目及材料標記整理。錄音只供回聽，音量及停頓在本機估算，不作轉寫或評分。參考答法是虛構例子。</p>
   ${sample ? "" : competencyReview(entries,questionLabel,competencyChecks,audioPlayer)}
   ${sample ? "" : progressReport(state,entries,planning.progress)}
   ${motive ? motivationSelfReview(motive,sample) : ""}

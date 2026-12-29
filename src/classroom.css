@@ -51,3 +51,13 @@
 @media(max-width:350px) {
   .lesson-setup .lesson-grid {grid-template-columns:minmax(0,1fr)}
 }
+
+.interview-email .email-header {margin-bottom:8px;padding-bottom:4px}
+.interview-email .email-details {margin-block:6px;gap:4px 10px}
+.interview-email summary,.reference-answer>summary,.response :is(.segment,.actions button),
+.reception-panel button,.retry-buttons button {min-height:44px}
+.reference-answer>summary {font-weight:700;color:var(--strong);cursor:pointer}
+@media(max-width:550px){
+  .interview-email .email-details:not(.email-metadata) {display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr)}
+  .response>.actions .cta {flex:1 1 auto}
+}
