@@ -174,18 +174,27 @@ dialog.admission-dialog:has(.planner) {width:min(960px,calc(100% - 24px));max-he
 #screen .fair-invites [data-fair-open=play] span:first-child {color:#ffda73;font-size:.9em}
 #screen .fair-invites svg {width:1.2em;flex:none}
 #screen .fair-invites button:hover {filter:brightness(.92)}
-#screen .fair-entry .fair-mission {
+#screen .fair-trip {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;padding:0 12px 12px}
+#screen .fair-trip button {
   display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 9px;
-  width:calc(100% - 24px);margin:0 12px 12px;min-height:48px;padding:6px 9px;
+  width:100%;min-height:48px;padding:6px 9px;min-width:0;
   color:#57340e;background:#ffedb8;border:1px solid #cf9536;border-radius:12px;font-size:1rem
 }
+#screen .fair-trip [data-fair-explore] {background:#dcf3f7;border-color:#72adae;color:#124c55;font-weight:800;gap:5px}
+#screen .fair-trip [data-fair-explore]:hover {background:#bfe8ec}
 #screen .fair-entry .fair-mission:hover {background:#ffe393}
-#screen .fair-mission svg {width:1.55em;flex:none}
+#screen .fair-trip svg {width:1.55em;flex:none}
 #screen .fair-mission [data-mission-label] {font-size:.9em;font-weight:600}
 #screen .fair-mission strong {font-weight:800}
-@container (max-width:330px) {
-  #screen .fair-entry .fair-mission {width:calc(100% - 14px);margin:0 7px 10px;gap:3px 5px;padding-inline:4px}
+@container (max-width:455px) {
+  #screen .fair-trip {padding:0 7px 10px;gap:6px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+  #screen .fair-trip button {gap:2px 5px;padding-inline:4px}
+  #screen .fair-mission strong {width:100%}
   #screen .fair-mission span:last-child {display:none}
+}
+@container (max-width:300px) {
+  #screen .fair-trip {grid-template-columns:1fr}
+  #screen .fair-mission strong {width:auto}
 }
 #screen .fair-entry [data-suggestion] {
   display:flex;flex-wrap:wrap;gap:0 6px;border-top:1px dashed #aec2b2;background:#f4f6e9;

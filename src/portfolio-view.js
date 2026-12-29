@@ -276,7 +276,7 @@ const say=text=>{
       if(button("Delete")&&confirm("刪除本機的生涯檔案副本？本分頁資料會保留。")){
         device.write(null);stored=null;copyInfo("尚未儲存本機副本");say("已刪除本機副本。");return;
       }
-      if(button("Clear")&&confirm("清除本分頁的生涯規劃、成績、興趣、選科、嘉年華進度和印章及訓練紀錄？保留申請清單及本機副本。")){
+      if(button("Clear")&&confirm("清除本分頁的生涯規劃、成績、興趣、選科、嘉年華進度、印章、造型、收藏及訓練紀錄？保留申請清單及本機副本。")){
         for(const key of Object.keys(state))delete state[key];
         ctx.forgetTrail();
         renderPortfolio(root,ctx);say("已清除分頁內的規劃。");

@@ -80,7 +80,7 @@ let notes,paused;
 let sharedDevice = sharedEntrance;
 const planning=planner({dialog,pausedPractice,shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
   handover:()=>{
-    if(!sharedDevice||!confirm("清除本分頁的選科、成績、清單、嘉年華進度和印章、面試答案、錄音及暫存資料，然後交機？"))return;
+    if(!sharedDevice||!confirm("清除本分頁的選科、成績、清單、嘉年華進度、印章、造型和收藏、面試答案、錄音及暫存資料，然後交機？"))return;
     recentDraws.clear();
     nextTicketByBlock.clear();
     recentCourseIds=[];
@@ -2048,7 +2048,7 @@ document.addEventListener("click", event => {
       clearPractice();haltTimer(true);planning.refreshProgress();
       focusCatalogueItem(screen.querySelector("[data-task-menu]"));
     });
-    if(data.resume||data.fairOpen||data.fairMission!==undefined||data.finishShared!==undefined||data.toggleVisits!==undefined)return planning.action(data);
+    if(data.resume||data.fairOpen||data.fairMission!==undefined||data.fairExplore!==undefined||data.finishShared!==undefined||data.toggleVisits!==undefined)return planning.action(data);
   }
   if (data.helpGuide)return launchGuide(target);
   if (data.taskMenu!==undefined&&state.page===0){
@@ -2178,7 +2178,7 @@ document.addEventListener("click", event => {
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "clear-device":
-      return openDialog("清除本機練習及升學紀錄？", `<p>清除後不能還原。</p><ul class="list"><li>最近課程和抽題紀錄</li><li>升學清單、申請進度和已存生涯檔案</li><li>本分頁的成績配對、嘉年華進度和印章、訓練紀錄和暫停中的練習（包括答案及錄音）</li></ul><p>只影響這個瀏覽器內的「面試見」資料。</p>
+      return openDialog("清除本機練習及升學紀錄？", `<p>清除後不能還原。</p><ul class="list"><li>最近課程和抽題紀錄</li><li>升學清單、申請進度和已存生涯檔案</li><li>本分頁的成績配對、嘉年華進度、印章、造型和收藏、訓練紀錄和暫停中的練習（包括答案及錄音）</li></ul><p>只影響這個瀏覽器內的「面試見」資料。</p>
         <div class="actions"><button data-action="close" class="quiet">保留紀錄</button>
         <button class="cta" data-action="confirm-clear-device">清除這些紀錄</button></div>`);
     case "confirm-clear-device":

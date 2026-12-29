@@ -3,19 +3,22 @@ import {subjectNames} from "./junior-plan.js";
 import {escapeHTML as esc} from "./interview-view.js";
 import {routes,program,grid,advance,stamp,retry,reflect,newGame,ready,preferences,pickEvent,swapEvent,
   eventSlots,itinerary,prices,sales,motifs,places,extras} from "./fair-game.js";
-import {campusArt,icon,pieces,seal} from "./fair-art.js";
+import {icon,pieces,seal} from "./fair-art.js";
 import {button,boardFor} from "./fair-boards.js";
 import {setLayout,bindPoster,shiftPart} from "./fair-poster.js";
 import {newMission,repeatMission,walk,trade,till,huntResult,shopResult} from "./fair-missions.js";
 import {work,workResult} from "./fair-work.js";
 import {missionBar,missionScreen,invitation,confirmNew} from "./fair-mission-view.js";
 import {bridges,connectionsFor,interests,careerCard,exampleScreen} from "./fair-discovery.js";
+import {spots,stopFor,years,discover,afterStamp,afterMission} from "./fair-trip.js";
+import {mapScreen,mapBar,moveMarker,neighbour} from "./fair-map.js";
+import {profile,lockerButtons,gains,locker} from "./fair-locker.js";
+export {newTrip} from "./fair-trip.js";
 import "./fair.css";
 import "./fair-missions.css";
+import "./fair-explore.css";
 
-const years=["","中一","中二","中三"];
 const stories=["","發現自己","體驗不同工作","選擇自己的路"];
-const firstSteps=["","去海報工房","去義賣攤位","去活動廣場"];
 const sections=[...subjectGroups,{label:"其他選擇",ids:["apl","lang"]}];
 const headline=(t,cls="")=>`<h3 tabindex="-1" class="${cls}" data-cf-title>${t}</h3>`;
 const mainButton=(action,text,enabled=true)=>button(action,text,"",null,`class="cf-main" ${enabled?"":"disabled"}`);
@@ -27,16 +30,6 @@ const comparison=g=>`<div class="cf-compare">
   <div><b>首選</b><p>${itinerary(g.first)}</p></div>
   <div><b>後備</b><p>${itinerary(g)}</p></div>
 </div>`;
-
-function journey(g,grade){
-  const cleared=g?.log.length??0;
-  return `<div class="cf-journey">
-    <img class="cf-banner" width="840" height="310" src="${campusArt}" alt="">
-    <ol>${routes[grade].map(([title,,symbol],index)=>`<li ${cleared===index?'aria-current="step"':""}>
-      ${index<cleared?seal(symbol):icon(symbol)}
-      <b>${title}</b><small>${index<cleared?"已過關":index===cleared?"而家喺呢度":`第 ${index+1} 關`}</small></li>`).join("")}</ol>
-  </div>`;
-}
 
 function challenge(g,swap,message){
   const [title,,,prompt]=routes[g.grade][g.log.length];
@@ -51,13 +44,14 @@ function challenge(g,swap,message){
   </div>`;
 }
 
-function award(g){
+function award(g,found){
   const n=g.log.length-1;
   const [,label,symbol]=routes[g.grade][n];
   return `<div class="cf-award">
     <div class="cf-reveal">${seal(symbol)}</div>
     <p class="cf-kicker">第 ${n+1} 關完成 · 護照已蓋章</p>${headline(label)}
     <p class="cf-result">${g.log[n].text}</p>
+    ${gains(found)}
     ${g.grade===3&&n===2?comparison(g):""}
     <div class="cf-actions">${mainButton("next",n===2?"回顧今次冒險 →":"下一關 · "+routes[g.grade][n+1][0]+" →")}
     ${button("retry","今關再試一次")}</div>
@@ -76,7 +70,7 @@ function reflection(g){
     </div>`;
 }
 
-function passport(grade,getGame,selected){
+function passport(grade,getGame,selected,trip){
   const game=getGame(grade);
   const seen=getGame(selected);
   const count=[1,2,3].reduce((sum,y)=>sum+(getGame(y)?.earned??0),0);
@@ -86,7 +80,7 @@ function passport(grade,getGame,selected){
   const done=game?.phase==="done";
   return `<div class="cf-book">
     <div class="cf-bookhead">${headline("我的探索護照")}<span>${count} / 9 枚印章</span></div>
-    <p>點一下年級，睇返你玩過嘅活動。</p>
+    <div class="cf-pocketbar">${lockerButtons(trip)}<p>點一下年級，睇返你玩過嘅活動。</p></div>
     <div class="cf-shelves">${[1,2,3].map(y=>{
       const earned=getGame(y)?.earned??0;
       const stamps=routes[y].map(([,title,key],i)=>`<span class="cf-badge ${i>=earned?"is-empty":""}">
@@ -102,7 +96,8 @@ function passport(grade,getGame,selected){
       ${ids.length?`<div class="cf-diary">${seen.log.map(({text},i)=>`<p><b>${routes[selected][i][0]}</b>　${text}</p>`).join("")}</div>
         <p>試過呢啲活動，可以再了解以下科目。遊戲唔會替你揀科。</p>
         <div class="cf-options">${ids.map(id=>button("subject",subjectNames[id]+" ↗",id)).join("")}</div>`:
-      `<p>${selected===grade?"完成第一關，就會有今局嘅活動紀錄。":"想試呢條路線，可以關閉視窗，喺首頁揀「"+years[selected]+"」。"}</p>`}
+      `<p>完成第一關，就會有今局嘅活動紀錄。</p>`}
+      ${selected!==grade?button("locateYear","去"+years[selected]+"嘅地圖 →",selected):""}
       ${button("catalogue","查看全部 22 個選項 →","",null,'class="cf-link"')}
     </div>
     <div class="cf-actions">${invitation(game,grade)}${done?mainButton("restart","再玩一次 · "+years[grade]):game&&!game.onlyMission?replayButton():""}</div>
@@ -127,16 +122,16 @@ function information(id,fromList,career=false){
       button("book","← 返回護照")+button("catalogue",fromList?"返回全部選項":"查看全部 22 個選項")}</div></div>`;
 }
 
-function tourBar(g,grade,pane){
+function tourBar(g,grade,pane,trip){
   const progress=g?.log.length??0;
   const resume=pane==="book"&&g?.phase!=="done";
-  const book=pane==="play"||(pane==="map"&&g?.phase!=="done");
+  const book=pane==="play";
   return `<div class="cf-toolbar">
-    ${pane!=="map"&&pane!=="restart"?button("map","地圖"):""}
-    <div class="cf-track"><strong>${years[grade]}</strong><span aria-hidden="true">${[1,2,3].map(i=>
+    ${pane!=="restart"?button("map","地圖"):""}
+    <div class="cf-track">${pane==="play"?profile(trip):""}<strong>${years[grade]}</strong><span aria-hidden="true">${[1,2,3].map(i=>
     `<i class="${i<=progress?"cf-got":""}">${i<=progress?"✓":i}</i>`).join("")}</span>
     <span class="cf-sr">今局 3 關，已完成 ${progress} 關</span></div>
-    ${resume?button("play",goOn(g)+" →"):book?button("book","護照"+(g?.earned?" "+g.earned+"/3":"")):""}
+    ${resume?button("play",goOn(g)+" →"):book?button("book","護照"+(g?.earned?" <small>"+g.earned+"/3</small>":"")):""}
   </div>`;
 }
 
@@ -149,19 +144,41 @@ async function deliver(root,g){
   const animation=bot.animate(frames,{duration:250*g.moves.length,easing:"linear"});
   await animation.finished.catch(()=>{});
 }
-export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
+export function renderFair(root,{grade,mode,trip,shared,getGame,rememberGame}){
   let g=getGame(grade);
-  let pane=mode==="mission"?"mission":mode==="book"||g?.phase==="done"?"book":"play";
+  let pane=mode==="map"||mode==="mission"?mode:mode==="book"||g?.phase==="done"?"book":"play";
+  const drawer=locker(trip);
+  let returnY=0;
+  let found=[];
   let swap="",selected=grade,topic="",fromList=false,busy=false,previous="book";
   let sourcePane="",job="",elective="";
   const dialog=root.closest("dialog");
   root.innerHTML=pieces()+`<div class="cf-screen"></div>
-    <div class="cf-foot"><span>只限本分頁。重新載入就會清除進度同印章。</span>
+    <div class="cf-foot"><span>只限本分頁。重新載入就會清除進度、印章、造型同收藏。</span>
       ${shared?'<button type="button" data-finish-shared>清除並交機</button>':""}</div>
     <div class="cf-sr" role="status" data-cf-live aria-atomic="true"></div>`;
   const body=root.querySelector(".cf-screen");
   const status=root.querySelector("[data-cf-live]");
   const save=()=>rememberGame(g);
+  // Browsers can consider a button behind the sticky mirror visible when
+  // tabbing backwards. Keep the focused control below the actual preview.
+  body.addEventListener("focusin",event=>{
+    if(!event.target.closest(".cf-closet"))return;
+    const portrait=body.querySelector(".cf-portrait");
+    if(getComputedStyle(portrait).position!=="sticky")return;
+    const box=event.target.getBoundingClientRect(),image=portrait.getBoundingClientRect();
+    const delta=box.top-image.bottom-8;
+    if(image.right>box.left&&delta<0)dialog.scrollBy({top:delta,behavior:"instant"});
+  });
+  function changeYear(y){
+    if(grade!==y){grade=y;g=getGame(y);swap="";}
+    selected=y;
+  }
+  function showMap(id){
+    trip.at=id||trip.at||stopFor(grade);
+    found=[];
+    pane="map";
+  }
   function startMission(){
     if(!g)g={...newGame(grade),onlyMission:true};
     g.mission??=newMission(grade);
@@ -170,38 +187,37 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
     pane="mission";
     save();
   }
-  if(pane==="mission")startMission();
+  if(pane==="map")showMap();
+  else if(pane==="mission")startMission();
   else if(pane==="play"||g){
     g??=newGame(grade);
     if(pane==="play"){g.onlyMission=false;g.inMission=false;}
     save();
   }
   function screen(){
-    if(pane==="mission")return missionScreen(g.mission);
+    if(pane==="mission")return missionScreen(g.mission,gains(found));
     if(pane==="redeal")return confirmNew();
     if(pane==="career")return careerCard(job);
     if(pane==="sample")return exampleScreen(job,elective);
     if(pane==="read")return information(job,false,true);
     if(pane==="subject")return information(topic,fromList);
     if(pane==="catalogue")return catalogue();
-    if(pane==="book")return passport(grade,getGame,selected);
-    if(pane==="map")return `<div class="cf-map">
-      ${headline(stories[grade]+" · 冒險地圖")}${journey(g,grade)}
-      <div class="cf-actions">${mainButton(g?.phase==="done"?"book":"play",g?.phase==="done"?"打開護照":g?goOn(g):firstSteps[grade])}
-      ${invitation(g,grade)}${g&&!g.onlyMission?replayButton():""}</div></div>`;
+    if(pane==="book")return passport(grade,getGame,selected,trip);
+    if(pane==="map")return mapScreen(trip,getGame,found);
     if(pane==="restart")return `<div class="cf-review">${headline("再玩一次"+years[grade]+"？")}
-      <p>會換走主線嘅選擇同活動紀錄。已蓋嘅章、隨機任務同其他年級嘅進度會保留。</p>
+      <p>會換走主線嘅選擇同活動紀錄。已蓋嘅章、隨機任務、造型、收藏同其他年級嘅進度會保留。</p>
       <div class="cf-actions">${mainButton(previous,"保留進度")}${button("again","確認重玩")}</div></div>`;
-    if(g.phase==="stamp")return award(g);
+    if(g.phase==="stamp")return award(g,found);
     if(g.phase==="reflect")return reflection(g);
     return challenge(g,swap,"");
   }
 
-  function draw(source=null,message="",destination=null,pin=false){
-    const y=dialog.scrollTop;
-    const bar=["mission","redeal"].includes(pane)?missionBar(years[grade]):
-      ["career","sample","read"].includes(pane)?`<div class="cf-toolbar">${button("back","← 返回活動")}<b>工作與選科</b></div>`:tourBar(g,grade,pane);
-    body.innerHTML=bar+screen();
+  function draw(source=null,message="",destination=null,pin=false,y=dialog.scrollTop){
+    const bar=pane==="map"?mapBar(trip):["mission","redeal"].includes(pane)?missionBar(years[grade],profile(trip)):
+      ["career","sample","read"].includes(pane)?`<div class="cf-toolbar">${button("back","← 返回活動")}<b>工作與選科</b></div>`:tourBar(g,grade,pane,trip);
+    body.innerHTML=drawer.open?drawer.page():bar+screen();
+    const preview=body.querySelector(".cf-portrait");
+    if(preview)preview.parentElement.style.setProperty("--portrait-height",preview.offsetHeight+"px");
     if(message)body.querySelector("[data-cf-feedback]").textContent=message;
     const label=body.querySelector("[data-cf-title]");
     const find=(key,value)=>body.querySelector(`button[data-cf="${key}"][data-value="${value}"]`);
@@ -214,8 +230,12 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
       const next=target&&!target.disabled?target:submit??body.querySelector("[data-cf=move]:enabled,.cf-panel button:enabled")??label;
       next.focus({preventScroll:true});
       const bounds=dialog.getBoundingClientRect();
-      const top=Math.max(bounds.top,dialog.querySelector(".dialog-head").getBoundingClientRect().bottom);
+      let top=Math.max(bounds.top,dialog.querySelector(".dialog-head").getBoundingClientRect().bottom);
       const box=next.getBoundingClientRect();
+      if(preview&&next.closest(".cf-closet")&&getComputedStyle(preview).position==="sticky"){
+        const image=preview.getBoundingClientRect();
+        if(image.right>box.left)top=Math.max(top,image.bottom);
+      }
       if(pin)return;
       if(box.top<top||box.bottom>bounds.bottom)
         next.scrollIntoView({block:"nearest",behavior:"instant"});
@@ -232,8 +252,9 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
         if(gap>0&&next.getBoundingClientRect().bottom+gap<bounds.bottom-4)
           dialog.scrollBy({top:-gap,behavior:"instant"});
       }
-      if(feedback&&!["change","piece","shift","restore","walk"].includes(action)&&(action!=="move"||message||next===submit)){
-        const bottom=feedback.getBoundingClientRect().bottom;
+      if(feedback&&destination?.[0]!=="travel"&&!["change","piece","shift","restore","walk"].includes(action)&&(action!=="move"||message||next===submit)){
+        const reward=action==="observe"&&body.querySelector(".cf-gains");
+        const bottom=(reward||feedback).getBoundingClientRect().bottom;
         const shift=bottom-bounds.bottom+12;
         if(shift>0&&next.getBoundingClientRect().top-shift>=top+6)
           dialog.scrollBy({top:shift,behavior:"instant"});
@@ -247,13 +268,13 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
           dialog.scrollBy({top:hide,behavior:"instant"});
       }
     }else{
-      status.textContent="";
+      status.textContent=body.querySelector(".cf-gains")?.textContent??"";
       label.focus({preventScroll:true});
       dialog.scrollTop=0;
     }
   }
 
-  const activePoster=()=>pane==="play"&&grade===1&&g.phase==="play"&&!g.log.length?g:null;
+  const activePoster=()=>!drawer.open&&pane==="play"&&grade===1&&g.phase==="play"&&!g.log.length?g:null;
   bindPoster(root,activePoster,message=>{
     body.querySelector("[data-cf-feedback]").textContent=message;
     body.querySelector("[data-cf=restore]").disabled=false;
@@ -262,7 +283,14 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
   root.addEventListener("keydown",event=>{
     if(busy||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!body.contains(event.target))return;
     const direction={ArrowLeft:"left",ArrowUp:"up",ArrowDown:"down",ArrowRight:"right"}[event.key];
-    if(!direction)return;
+    if(!direction||drawer.open)return;
+    if(pane==="map"&&event.target.matches("[data-cf=travel]")){
+      event.preventDefault();
+      const tall=body.querySelector(".cf-tall").getBoundingClientRect().width>0;
+      const id=neighbour(event.target.dataset.value,direction,tall);
+      if(id!==event.target.dataset.value)travel(id,false);
+      return;
+    }
     const action=pane==="mission"&&grade===1?"walk":
       pane==="play"&&grade===1&&g.phase==="play"&&g.log.length===2?"move":
       activePoster()?.editing&&event.target.matches("[data-cf=piece],[data-cf=shift]")?"shift":"";
@@ -270,16 +298,33 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
     if(hit){event.preventDefault();hit.click();}
   });
 
+  function travel(id,showDetails,keyboard=false){
+    if(!Object.hasOwn(spots,id))return;
+    const was=trip.at;
+    showMap(id);
+    draw(null,"",["travel",id]);
+    moveMarker(body,was);
+    status.textContent=spots[id].name+"。"+spots[id].prompt;
+    if(!showDetails)return;
+    const panel=body.querySelector(".cf-destination");
+    if(keyboard)panel.querySelector(".cf-main").focus({preventScroll:true});
+    const bottom=dialog.getBoundingClientRect().bottom;
+    // On short screens reveal the controls, keeping the map directly above.
+    if(panel.querySelector(".cf-options").getBoundingClientRect().bottom>bottom)
+      panel.scrollIntoView({block:"nearest",behavior:"instant"});
+  }
   function playMission(trigger,pin){
     const {cf:key,value}=trigger.dataset;
     const m=g.mission;
     if(grade===3&&(key==="street"||key==="repeat")){
+      found=[];
       if(key==="street")m.role="";
       else m.projects[m.role]=[];
       delete m.end;
       return draw();
     }
     if(key==="draw"||key==="repeat"){
+      found=[];
       g.mission=key==="repeat"?repeatMission(m):newMission(grade,m);
       pane="mission";
       return draw();
@@ -291,6 +336,7 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
       if(!result)return;
       m.end=result;
       g.latest=result;
+      found=afterMission(trip,m);
       return draw();
     }
     if(grade===1)return draw(trigger,walk(m,value),null,pin);
@@ -320,6 +366,37 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
     if(!trigger||trigger.disabled||busy||!root.isConnected)return;
     const {cf:key,value}=trigger.dataset;
     const n=Number(value);
+    const inDrawer=drawer.open;
+    const layer=drawer.act(key,value);
+    if(layer){
+      if(!inDrawer)returnY=dialog.scrollTop;
+      if(layer.map)showMap(layer.spot||(pane==="map"?trip.at:stopFor(grade,pane==="mission")));
+      draw(null,"",layer.focus,false,drawer.open?dialog.scrollTop:returnY);
+      if(layer.say)status.textContent=layer.say;
+      return;
+    }
+    if(key==="map"||key==="locateYear"){
+      showMap(key==="locateYear"?stopFor(n):stopFor(grade,pane==="mission"||pane==="redeal"));
+      return draw();
+    }
+    if(pane==="map"){
+      if(key==="travel")return travel(value,true,event.detail===0);
+      if(key==="returnMap"){
+        const current=body.querySelector("[data-cf=travel][aria-pressed=true]");
+        current.focus({preventScroll:true});
+        dialog.scrollTop=0;
+        current.scrollIntoView({block:"nearest",behavior:"instant"});
+        return;
+      }
+      if(key==="observe"){
+        found=discover(trip,trip.at,n);
+        draw(trigger);
+        status.textContent+=body.querySelector(".cf-gains")?.textContent??"";
+        return;
+      }
+      changeYear(spots[trip.at].year);
+    }
+    if(["play","mission","next","retry","book","restart"].includes(key))found=[];
     if(key==="mission"){
       startMission();
     }else if(key==="connect"){
@@ -337,7 +414,7 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
       selected=n;return draw(trigger);
     }else if(key==="subject"){
       fromList=pane==="catalogue";pane="subject";topic=value;
-    }else if(key==="book"||key==="map"||key==="catalogue"||key==="restart"){
+    }else if(key==="book"||key==="catalogue"||key==="restart"){
       if(key==="catalogue"&&pane==="subject"&&fromList){
         pane=key;return draw(null,"",["subject",topic]);
       }
@@ -363,6 +440,7 @@ export function renderFair(root,{grade,mode,shared,getGame,rememberGame}){
         if(!root.isConnected||!dialog.open)return;
       }
       if(!stamp(g))return;
+      found=afterStamp(trip,g);
       swap="";
     }else{
       if(pane!=="play"||g.phase!=="play")return;

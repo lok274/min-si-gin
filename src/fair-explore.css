@@ -1,0 +1,234 @@
+/* The same outfit is used on the toolbar, the map, the mirror and the album. */
+.cf-avatar,.cf-building {display:block;width:100%;height:auto;overflow:visible}
+#dialog .fair button.cf-look {gap:6px;padding:1px 10px 1px 3px;background:#ffefc4;color:#604216}
+.cf-look .cf-avatar {flex:none;width:38px}
+#dialog .fair button.cf-pouch {background:#e4f1fa;color:#19526b}
+.cf-pouch .cf-icon {width:1.55em}
+.cf-pocketbar,.cf-tabs,.cf-map-tools,.cf-map-title,.cf-identity,.cf-wearing {
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px
+}
+.cf-pocketbar {margin:12px 0}
+.cf-pocketbar p {flex:1 1 13em}
+.cf-gamebar b {margin-right:auto}
+.cf-gamebar b span {font-size:.9em}
+.cf-kit [data-cf=book] {margin-left:auto}
+.cf-kit {justify-content:flex-start}
+.cf-track .cf-look {margin-right:5px}
+#dialog .fair .cf-toolbar button {min-width:44px}
+.cf-drawerbar {justify-content:space-between}
+#dialog .fair .cf-drawerbar h3 {margin-inline:auto;padding-right:3.2em;font-size:1.35rem}
+@container (max-width:540px) {
+  .cf-gamebar b span,.cf-track .cf-look span,.cf-gamebar .cf-look span {display:none}
+  #dialog .fair :is(.cf-gamebar,.cf-track) .cf-look {width:44px;height:44px;padding:0;border-radius:50%}
+  .cf-track .cf-look {margin:0}
+  .cf-gamebar b {margin-inline:auto}
+}
+@container (max-width:375px) {
+  #dialog .fair .cf-toolbar {gap:4px}
+  #dialog .fair .cf-toolbar button {padding-inline:5px}
+  .cf-track {gap:3px}
+  .cf-track:has(.cf-look)>strong {position:static;clip-path:none;width:auto}
+  .cf-toolbar [data-cf=book] small {position:absolute;clip-path:inset(50%);width:1px}
+  .cf-track>span:not(.cf-sr) {gap:3px}
+  .cf-track i {width:20px}
+  .cf-kit .cf-pouch .cf-icon {display:none}
+  #dialog .fair .cf-drawerbar h3 {padding-right:0}
+  .cf-pocketbar p {flex-basis:100%}
+}
+@container (max-width:290px) {
+  .cf-gamebar b {font-size:.87rem}
+  #dialog .fair .cf-toolbar button {font-size:.86rem}
+}
+
+/* An illustrated campus, with a real button for each building. */
+.cf-map-title {justify-content:space-between;gap:5px}
+.cf-map-title>span {border-radius:16px;padding:4px 11px;background:#e7f1db;color:#285c41;font-size:.92rem;font-weight:750}
+.cf-campus>p {margin:4px 0 12px}
+.cf-outing {display:grid;grid-template-columns:minmax(0,1.66fr) minmax(298px,1fr);align-items:start;gap:16px}
+.cf-grounds {
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(2,1fr);grid-auto-flow:column;min-height:338px;
+  border:2px solid #478768;background:#b3dc87;box-shadow:0 4px #357258;border-radius:24px
+}
+.cf-land {position:absolute;z-index:-1;inset:0;width:100%;height:100%;border-radius:22px;pointer-events:none}
+.cf-tall {display:none}
+#dialog .fair button.cf-place {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;width:100%;
+  border:none;background:none;box-shadow:none;padding:12px 3px 10px;
+  text-align:center;position:relative;border-radius:20px;font-size:.95rem
+}
+#dialog .fair button.cf-place:focus-visible {outline-offset:-4px}
+.cf-building-frame {position:relative;display:block;width:93%;max-width:170px}
+.cf-place .cf-building {filter:drop-shadow(0 3px 0 #26463716)}
+.cf-caption {
+  display:inline-flex;align-items:center;justify-content:center;gap:2px;background:#fffef3;border:2px solid #235449;
+  color:#153f45;font-weight:800;border-radius:20px;padding:2px 10px;line-height:1.45;box-shadow:0 2px 0 #1c583c44
+}
+.cf-caption i {font:800 .85em/1.5 system-ui;color:#0d604b}
+.cf-place[aria-pressed=true] .cf-caption {background:#ffe186;color:#342f1a;box-shadow:0 0 0 3px #fffeda,0 4px 0 #1b5b5140}
+.cf-place[aria-pressed=true] .cf-building {filter:drop-shadow(0 0 3px #fff9be) drop-shadow(0 0 5px #fff6a1)}
+.cf-you {
+  display:block;position:absolute;z-index:2;left:0;bottom:-2px;width:38%;min-width:39px;
+  background:#fff3c9;border:3px solid white;box-shadow:0 0 0 2px #154e46,0 5px 0 #235a524b;
+  border-radius:55% 55% 55% 15%;pointer-events:none
+}
+@media(hover:hover){
+  .cf-place:hover .cf-caption {background:#ffedb5}
+  .cf-place:hover .cf-building {transform:translateY(-3px)}
+}
+.cf-destination {display:grid;gap:10px;align-content:start}
+.cf-stop {display:flex;gap:10px;align-items:center}
+.cf-stop .cf-building {width:88px;flex:none}
+#dialog .fair .cf-stop h4 {margin:0;font-size:1.3rem}
+.cf-stop small {color:#46655d;font-size:.9em}
+.cf-door {display:grid;gap:6px}
+.cf-door b {font-size:.88rem;color:#1a564f}
+#dialog .fair .cf-door button {padding:7px 6px;font-size:1rem}
+.cf-find {background:#f4f6e7;border:1px solid #d6e1c8;border-radius:16px;display:grid;gap:9px;padding:12px}
+.cf-find p b {color:#81421f}
+.cf-find .cf-response {font-size:.94rem;padding:8px 10px}
+.cf-map-tools {margin:16px 0 8px;gap:6px}
+.cf-map-tools [data-cf=restart] {margin-left:auto}
+.cf-route {border-top:1px dashed #b1cebc;margin-top:10px}
+.cf-route summary {font-weight:750;min-height:46px;padding:12px 4px;cursor:pointer;color:#115f55}
+.cf-route .cf-journey {max-width:none;text-align:center;margin:12px auto 0}
+.cf-route .cf-journey ol {margin:0;padding-block:14px}
+.cf-route .cf-journey ol::before {top:42px}
+@container (max-width:750px){
+  .cf-outing {grid-template-columns:1fr;gap:16px}
+  .cf-grounds {min-height:286px}
+  .cf-destination {grid-template-columns:1fr 1.4fr;align-items:center;gap:8px 14px}
+  .cf-find {grid-column:1/-1}
+  .cf-stop .cf-building {width:33%;max-width:90px}
+  .cf-map-tools {justify-content:center}
+  .cf-map-tools [data-cf=restart] {margin:0}
+}
+@container (max-width:465px){
+  .cf-wide {display:none}
+  .cf-tall {display:block}
+  .cf-grounds {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,1fr);grid-auto-flow:row;min-height:330px}
+  .cf-building-frame {width:80%;max-width:136px}
+  #dialog .fair button.cf-place {padding:6px 1px 9px;font-size:.91rem}
+  .cf-caption {padding:2px 6px}
+  .cf-destination {grid-template-columns:1fr;gap:10px}
+  .cf-stop .cf-building {width:35%;max-width:94px}
+  .cf-stop {gap:13px}
+  .cf-map-tools {margin-top:12px}
+  .cf-find {padding:10px}
+  .cf-map-title>span {font-size:.85rem}
+}
+@media(max-height:460px) {
+  @container (min-width:550px) and (max-width:750px) {
+    .cf-grounds {min-height:232px}
+    .cf-place .cf-building {max-height:92px}
+    .cf-building-frame {max-width:134px}
+    #dialog .fair button.cf-place {padding:4px}
+  }
+}
+/* The controls remain available without dragging and the preview is pinned
+   only when the height leaves enough space for the pupil to see a choice. */
+.cf-mirror {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.42fr);align-items:start;gap:20px}
+.cf-portrait {
+  padding:18px 12px;display:grid;place-items:center;text-align:center;gap:10px;
+  border-radius:20px;border:1px solid #aad2c2;
+  background:radial-gradient(#fffff8a8 1.5px,transparent 2px) 0 0/18px 18px,linear-gradient(#b3e4dc,#eff6cc)
+}
+.cf-portrait>div {width:85%;max-width:255px;border-radius:50%;background:#fff7d6;box-shadow:0 0 0 6px #ffffffaa;margin:8px 0}
+.cf-portrait .cf-avatar {filter:drop-shadow(0 3px 0 #23756138);transform:scale(.94)}
+.cf-portrait p {font-weight:750}
+.cf-closet {display:grid;gap:15px;align-content:start}
+.cf-variants .cf-options {display:grid;grid-template-columns:repeat(4,1fr)}
+.cf-variants[data-part=tone] .cf-options {grid-template-columns:repeat(3,1fr)}
+#dialog .fair .cf-variants button {font-size:.96rem;padding:6px 3px;gap:4px;flex-direction:column}
+.cf-variants .cf-avatar {width:50px}
+.cf-variants i {width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px #1b393e5c}
+@container (max-width:680px) {
+  .cf-mirror {grid-template-columns:1fr;gap:14px}
+  .cf-portrait {grid-template-columns:1fr 1.7fr;gap:3px 12px;padding:8px 12px}
+  .cf-portrait>div {grid-row:1/4;width:100%;max-width:132px}
+  .cf-portrait p {font-size:.94rem}
+  .cf-closet {gap:12px}
+  .cf-variants .cf-avatar {width:40px}
+}
+@media(min-height:480px){
+  .cf-portrait {position:sticky;top:63px;z-index:1}
+  @container (max-width:680px) {
+    .cf-portrait {box-shadow:0 -10px 0 6px var(--cf-paper)}
+    .cf-closet button {scroll-margin-top:var(--portrait-height,180px)}
+  }
+}
+@container(max-width:370px) {
+  .cf-variants .cf-options {grid-template-columns:repeat(2,1fr)}
+  #dialog .fair .cf-variants button {flex-direction:row;gap:4px;font-size:.91rem}
+  .cf-variants .cf-avatar {width:35px;flex:none}
+  .cf-variants i {width:17px;height:17px;flex:none}
+  #dialog .fair .cf-portrait button {padding:5px;font-size:.9rem}
+}
+@media(max-height:639px){
+  @container (max-width:549px) {
+    .cf-portrait {grid-template-columns:1fr 1.4fr;gap:0 10px;padding:6px 10px}
+    .cf-portrait>div {width:88%;max-width:96px}
+    .cf-portrait p,.cf-portrait small {position:absolute;clip-path:inset(50%);width:1px}
+  }
+}
+@media(max-height:479px){
+  @container (min-width:550px) {
+    .cf-mirror {grid-template-columns:1fr 1.7fr}
+    .cf-portrait {position:sticky;top:62px;display:flex;flex-direction:column;gap:3px;padding-block:6px}
+    .cf-portrait>div {width:42%;min-width:80px;max-width:102px}
+    .cf-portrait p,.cf-portrait small {position:absolute;clip-path:inset(50%);width:1px}
+    .cf-closet button {scroll-margin-top:0}
+  }
+}
+
+/* The collection belongs to the player, not to the nine route stamps. */
+.cf-identity {justify-content:center;margin-bottom:14px}
+.cf-identity .cf-avatar {width:86px;border-radius:50%;background:#f8e8bd;flex:none}
+.cf-identity>div {flex:0 1 auto}
+.cf-identity p {margin-top:5px}
+.cf-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#dialog .fair .cf-tabs button {padding:8px 3px}
+.cf-tabs small {font-weight:650;font-size:.88rem}
+.cf-album .cf-note {text-align:center;margin:10px 0}
+.cf-case {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+#dialog .fair .cf-piece {flex-direction:column;border:2px dashed #acc7b6;padding:14px 6px;gap:4px;background:#f4f6ec}
+#dialog .fair .cf-piece.is-found {border-style:solid;border-color:#d8b970;background:#fff3d3}
+#dialog .fair .cf-piece.is-pinned {border:2px solid #0d665d;background:#dcf2e5}
+#dialog .fair .cf-piece:hover {border-color:#a16d1c;background:#ffefbd}
+.cf-piece small {color:#155a52;font-size:.87rem}
+.cf-patch {
+  width:88px;flex:none;display:inline-grid;place-items:center;aspect-ratio:1;
+  border-radius:50%;background:#bce7e9;
+  box-shadow:0 0 0 4px white,0 0 0 5px #45747366,0 6px 0 #66867b44;
+  margin:6px 0 10px;color:#4e665f;font-weight:800;font-size:2.1rem
+}
+.cf-patch .cf-icon {width:76%;filter:drop-shadow(0 2px 0 #1b493d3b)}
+.cf-patch.cf-cards {border-radius:15%;background:#ffe396;transform:rotate(-6deg)}
+.cf-patch.cf-badges {border-radius:28% 28% 50% 50%;background:#ffac83}
+.cf-patch.cf-mystery {background:#e0e9dc;box-shadow:0 0 0 4px white,0 0 0 5px #a9bbad}
+.cf-inspect {text-align:center;padding-block:8px 18px}
+.cf-inspect .cf-patch {width:118px;margin-bottom:22px;font-size:3.2rem}
+.cf-wearing {max-width:470px;margin:18px auto;background:#eef6df;padding:12px;border:1px solid #c4d9ae;border-radius:16px;justify-content:center}
+.cf-wearing .cf-avatar {width:118px}
+.cf-wearing p {margin-bottom:8px;font-weight:700}
+.cf-gains {display:flex;justify-content:center;margin-block:10px}
+#dialog .fair .cf-gains button {padding:6px 12px;gap:12px;font-size:.95rem;color:#644112;background:#fff3c6;border-color:#d49a2e}
+#dialog .fair .cf-gains button:hover {background:#ffe39a}
+.cf-gains .cf-patch {width:36px;font-size:.9rem;margin:4px}
+@media(prefers-reduced-motion:no-preference){
+  .cf-gains .cf-patch {animation:cf-pop .36s ease-out}
+  @keyframes cf-pop {0%{scale:.7;rotate:-14deg}70%{scale:1.2;rotate:8deg}100%{scale:1;rotate:0deg}}
+}
+@container(max-width:540px){
+  #dialog .fair .cf-tabs button {flex-direction:column;font-size:.92rem;gap:1px}
+  .cf-case {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cf-tabs {gap:5px}
+  .cf-piece .cf-patch {width:67px}
+  .cf-identity .cf-avatar {width:58px}
+  .cf-identity>div {flex:1}
+  #dialog .fair .cf-piece {font-size:.94rem;padding:9px 3px}
+}
+@media(forced-colors:active){
+  .cf-place[aria-pressed=true] .cf-caption,.cf-piece.is-pinned {outline:4px double Highlight}
+  .cf-place .cf-caption,.cf-you {background:Canvas;color:CanvasText;border-color:CanvasText}
+}

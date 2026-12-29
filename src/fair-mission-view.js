@@ -134,26 +134,28 @@ function workStreet(m){
       ${button("leave","← 試其他職業")}
     </div></div>`;
 }
-function ending(m){
+function ending(m,notice){
   const {title,text,icon:symbol,links}=m.end;
   return `<div class="cf-ending">
     <div class="cf-finale">${icon(symbol)}</div>
     <p class="cf-kicker">今次結局</p>${heading(title)}<p class="cf-result">${text}</p>
+    ${notice}
     ${bridges(links,"由遊戲睇工作同選科")}
     <div class="cf-actions">${action("draw","再抽一個任務 →",true,"","cf-main")}
       ${m.grade===3?button("street","返體驗街"):""}
       ${button("repeat",m.grade===3?"同一檔再試":"同一局再試")}</div>
   </div>`;
 }
-export function missionScreen(m){
+export function missionScreen(m,notice=""){
   const board=m.grade===1?treasure:m.grade===2?market:workStreet;
   return `<div data-cf-mission="${m.grade}" data-card="${m.card}">
-    ${m.end?ending(m):board(m)}
+    ${m.end?ending(m,notice):board(m)}
     <div class="cf-mission-foot"><span>自由玩，唔影響主線三關同印章。</span>${m.end?"":changeButton()}</div>
   </div>`;
 }
-export function missionBar(label){
-  return `<div class="cf-toolbar cf-gamebar">${button("play","← 主線")}<b>${label} · 隨機任務</b>${button("book","護照")}</div>`;
+export function missionBar(label,profile){
+  return `<div class="cf-toolbar cf-gamebar">${button("map","地圖")}${button("play","主線")}
+    <b>${label}<span> · 隨機任務</span></b>${profile}${button("book","護照")}</div>`;
 }
 export function confirmNew(){
   return `<div class="cf-review">${heading("換個隨機任務？")}

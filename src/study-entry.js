@@ -36,12 +36,20 @@ function fairEntry({grade,label},actions,game){
       <button type="button" data-fair-open="play" aria-haspopup="dialog"><span aria-hidden="true">▶</span> <span data-fair-label>${fairLabel(game)}</span></button>
       <button type="button" data-fair-open="book" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="3"/><circle cx="12" cy="10" r="4"/><path d="M8 17h8"/></svg>探索護照</button>
     </div>
+    <div class="fair-trip">
     <button type="button" class="fair-mission" data-fair-mission aria-haspopup="dialog">
       <svg aria-hidden="true" viewBox="0 0 32 32" fill="#135048">
         <g transform="rotate(-12 16 16)"><rect x="4" y="4" width="24" height="24" rx="6" fill="#fffcdf" stroke="currentColor" stroke-width="2"/>
         <circle cx="10" cy="10" r="2.4"/><circle cx="16" cy="16" r="2.4"/><circle cx="22" cy="22" r="2.4"/></g>
       </svg><span data-mission-label>${missionLabel(game)}</span><strong>${missionTitles[grade]}</strong><span aria-hidden="true">→</span>
     </button>
+    <button type="button" data-fair-explore aria-haspopup="dialog" aria-label="自由探索校園地圖、換造型和收藏">
+      <svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+        <path d="M2 10l11-4 10 4 11-4v22l-11 4-10-4-11 4Z" fill="#fff9da"/>
+        <path d="M13 6v22l10 4V10Z" fill="#9ce1c7"/><path d="M6 23l5-5 8 4 8-6" stroke-dasharray="3 2"/>
+        <path d="M23 19Q10 4 23 2q13 2 0 17Z" fill="#ff9368"/><circle cx="23" cy="9" r="2" fill="white"/>
+      </svg>自由探索
+    </button></div>
     <div data-suggestion><span>直接選科</span>${actions}</div>
   </section>`;
 }

@@ -128,6 +128,8 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   // Game progress is private to this tab, separate from the portfolio and
   // junior tool (including its two-subject comparison and school timetable).
   const games=new Map();
+  let trip;
+  function forgetGames(){games.clear();trip=undefined;}
   function remember(entry){
     visits.delete(entry.tab);
     visits.set(entry.tab,entry);
@@ -229,7 +231,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     return true;
   }
   function reset(storage){
-    state={};origin=null;trail=[];captureVisit=null;visitsHidden=false;visits.clear();games.clear();
+    state={};origin=null;trail=[];captureVisit=null;visitsHidden=false;visits.clear();forgetGames();
     selectAudience("");store=createPlan(rows,{shared:shared(),storage});refresh();refreshProgress();
   }
   async function showFair(year,mode){
@@ -239,15 +241,17 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     const root=dialog.querySelector(".fair");
     const active=()=>dialog.open&&root.isConnected;
     try{
-      const {renderFair}=await import("./fair-view.js");
+      const {renderFair,newTrip}=await import("./fair-view.js");
       if(!active())return;
+      trip??=newTrip();
       root.removeAttribute("aria-busy");
       renderFair(root,{
-        grade:year,mode,shared:shared(),getGame:n=>games.get(n),
+        grade:year,mode,trip,shared:shared(),getGame:n=>games.get(n),
         rememberGame(game){
           if(!active())return;
-          games.set(year,game);
-          const entry={tab:"fair-"+year,visit:{grade:year,fair:game}};
+          // A walk may enter a different year without changing the homepage.
+          games.set(game.grade,game);
+          const entry={tab:"fair-"+game.grade,visit:{grade:game.grade,fair:game}};
           remember(entry);
           origin=entry;
         }
@@ -305,7 +309,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       openProgress:()=>show("progress"),
       forgetTrail(restored=false){
         trail=[];dialog.querySelector("[data-prev-tool]")?.remove();
-        if(!restored){visitsHidden=false;visits.clear();games.clear();return;}
+        if(!restored){visitsHidden=false;visits.clear();forgetGames();return;}
         for(const [key,value] of visits)if(!value.visit.fair)visits.delete(key);
         if(!games.size)visitsHidden=false;
         // Imported plans can be continued, but old filters and comparison pairs
@@ -372,6 +376,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
   }
   const restore=entry=>show(entry.tab,entry.index,entry.role,entry.visit);
   function action(data){
+    if(data.fairExplore!==undefined)return showFair(grade(),"map");
     if(data.fairMission!==undefined)return showFair(grade(),"mission");
     if(data.fairOpen)return showFair(grade(),data.fairOpen);
     if(data.resume){
