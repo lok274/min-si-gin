@@ -1,0 +1,1 @@
+function e(e,t){let n=null;for(let r of e){let e=t.filter(([,e])=>!e(r));if(!e.length)return``;if((!n||e.length<n.length)&&(n=e),n.length===1)break}return n?`可試放寬`+n.map(([e])=>`「`+e+`」`).join(`和`)+`，保留其餘條件。`:`試試縮短關鍵字，或輸入完整課程編號。`}export{e as t};
