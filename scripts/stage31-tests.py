@@ -128,6 +128,7 @@ def verify(browser, site, width):
         assert abs(path.bounding_box()["y"]-y)<5
         report("中四 職業入行條件、訓練篩選與多層返回")
         begin("中五","用 DSE 成績配對")
+        expect(loc(".dse-pair")).to_have_count(6)
         assert loc(".dse-pair").evaluate_all("""els=>els.length>=6&&els.every(e=>{
             const [a,b]=Array.from(e.querySelectorAll("select"),s=>s.getBoundingClientRect());
             return a.height>=44&&b.height>=44&&a.right<=b.left&&Math.abs(a.top-b.top)<2
