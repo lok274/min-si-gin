@@ -211,7 +211,7 @@ def verify(browser, site, width):
         # disclosure. Wait for its new position before opening that disclosure.
         expect(loc(".continue-card > .continue-row [data-resume=fair-2]")).to_be_visible()
         expect(loc("[data-resume=junior]")).to_have_count(0)
-        loc("[data-audience=plan]").click()
+        loc("[data-audience=apply]").click()
         resume(page, "junior")
         expect(loc("#jr-query")).to_have_value("做實驗")
         expect(loc("[data-j-pair]")).to_contain_text("2/2")
@@ -286,7 +286,7 @@ def verify(browser, site, width):
         expect(loc(".cf-directory a,[data-cf=sample]")).to_have_count(0)
         close(page)
         # A deliberate switch to the full tools retains the original library.
-        loc("[data-audience=plan]").click()
+        loc("[data-audience=apply]").click()
         resume(page, "fair-3")
         click("subject", "art")
         expect(loc(".cf-directory a")).to_have_attribute("target", "_blank")

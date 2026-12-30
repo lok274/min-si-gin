@@ -30,8 +30,8 @@ def verify(browser, site, width):
         page.goto(site+"?shared=1")
         button(grade).click()
         keys=loc(".planner-home [data-planner]").evaluate_all("els=>els.map(e=>e.dataset.planner)")
-        if grade=="中三":
-            assert keys==["junior"]
+        if grade in ("中三","中五"):
+            assert keys==(["junior"] if grade=="中三" else ["dse","match"])
             expect(loc(".choice-doors button")).to_have_count(2)
             button(task).click()
             expect(loc(".tool-switch")).to_have_count(0)
@@ -94,7 +94,7 @@ def verify(browser, site, width):
         switch("職業探索")
         page.get_by_label("搜職業名稱").fill("護士")
         # The full task menu opens from S5. Its career view starts with requirements.
-        expect(loc("[data-audience=plan]")).to_have_attribute("aria-pressed","true")
+        expect(loc("[data-audience=apply]")).to_have_attribute("aria-pressed","true")
         before(loc("[data-route-requirements]"),loc("[data-route-subjects]"))
         before(loc("[data-route-subjects]"),loc("[data-route-activity]"))
         switch("初中選科")
@@ -118,7 +118,7 @@ def verify(browser, site, width):
         expect(main.locator(".jr-warning")).to_contain_text("未見同欄重複")
         report("中三 首選、後備、單次確認及修正撞欄")
         page.goto(site+"?shared=1")
-        button("中五").click()
+        button("中六").click()
         tool(page,"role")
         page.get_by_label("搜職業名稱").fill("我想做護士")
         before(loc("#occupation-course"),loc("[data-route-requirements]"))
@@ -143,8 +143,8 @@ def verify(browser, site, width):
         button("← 返回職業探索").click()
         expect(path).to_be_in_viewport()
         assert abs(path.bounding_box()["y"]-y)<5
-        report("中五 職業入行條件、訓練篩選與多層返回")
-        begin("中五","用 DSE 成績配對")
+        report("中六 職業入行條件、訓練篩選與多層返回")
+        begin("中五","升學規劃")
         expect(loc(".dse-pair")).to_have_count(6)
         assert loc(".dse-pair").evaluate_all("""els=>els.length>=6&&els.every(e=>{
             const [a,b]=Array.from(e.querySelectorAll("select"),s=>s.getBoundingClientRect());

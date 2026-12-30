@@ -246,6 +246,19 @@ body[data-interests] .frame {
 }
 #screen .fair-interests:hover {background:#e6f4d6}
 
+/* The two primary tabs stay within reach when the dialog has enough height. */
+:is(.career-tabs,.study-tabs) {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:5px;
+  background:#e5ebdc;border-radius:14px;position:sticky;top:var(--jr-sticky-top,0);z-index:1
+}
+:is(.flow-steps,.short-view) :is(.career-tabs,.study-tabs) {position:static}
+.admission-dialog:has(.career-tabs,.study-tabs) #dialog-title,
+:is(.career-panel,.study-panel) :is(summary,button,h3) {text-wrap:balance}
+.planner :is(.career-tabs,.study-tabs) button:is([data-career-tab],[data-study-tab]) {
+  font-size:16px;font-weight:750;background:transparent;color:var(--strong);border:0;border-radius:10px
+}
+.planner :is(.career-tabs,.study-tabs) button[aria-current] {background:var(--teal);color:white}
+
 /* Equal starting points. Keep both visible on a narrow phone. */
 .choice-entry h1 {font-size:clamp(1.4rem,4vw,2rem);margin:24px 0 16px;letter-spacing:0}
 .choice-doors {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -262,7 +275,7 @@ body[data-interests] .frame {
 .choice-doors strong {display:block;font-size:1.28rem;line-height:1.4}
 .choice-doors small {display:block;font-size:.92rem;margin-top:4px;color:#3b5c51;line-height:1.55}
 .choice-entry h1 span {display:inline-block}
-.choice-entry:has([data-entry-action=role]) small {text-wrap:balance}
+.choice-entry:has([data-entry-action=role],[data-entry-action=dse]) small {text-wrap:balance}
 .choice-arrow {margin-right:14px;display:grid;place-items:center;background:#19574a;color:white;
   border-radius:50%;width:34px;height:34px;font-size:1.25rem}
 @media(max-width:680px) {

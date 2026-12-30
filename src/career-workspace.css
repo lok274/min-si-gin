@@ -1,11 +1,3 @@
-.career-tabs {
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:5px;
-  background:#e5ebdc;border-radius:14px;position:sticky;top:var(--jr-sticky-top,0);z-index:1
-}
-.flow-steps .career-tabs,.short-view .career-tabs {position:static}
-.admission-dialog:has(.career-tabs) #dialog-title,.career-panel :is(summary,button,h3) {text-wrap:balance}
-.planner .career-tabs button[data-career-tab] {font-size:16px;font-weight:750;background:transparent;color:var(--strong);border:0;border-radius:10px}
-.planner .career-tabs button[aria-current] {background:var(--teal);color:white}
 .career-panel .plan-section h3,.planner .career-plan h3 {margin:0 0 8px}
 .career-topics,.career-values {display:flex;gap:6px;flex-wrap:wrap}
 .career-topics button {padding:6px 12px}

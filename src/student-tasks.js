@@ -1,4 +1,4 @@
-import {interestsOnly} from "./study-entry.js";
+import {homeMode,interestsOnly} from "./study-entry.js";
 
 // Routes depend only on the current choice. Never infer or save a pupil's grade.
 const tasks=[
@@ -15,6 +15,7 @@ const starts={3:"subjects",4:"role",5:"dse",6:"catalogue"};
 export function taskRoute(id,grade){
   if(interestsOnly(grade)||!tasks.some(([key])=>key===id))return null;
   const key=id==="unsure"?(starts[grade]??"activity"):id;
+  if(grade===5)return ["dse","match"].includes(key)?{tab:key}:null;
   if(grade===4)return key==="role"?{tab:key}:null;
   if(key==="activity")return {tab:"junior",mode:1};
   if(key==="subjects")return {tab:"junior",mode:3};
@@ -23,8 +24,8 @@ export function taskRoute(id,grade){
 }
 
 export function taskMenu(grade){
-  if(interestsOnly(grade)||grade===3||grade===4)return "";
-  const first={5:"填一科預計成績",6:"揀一個課程練面試"}[grade]??"試一個科目活動";
+  if(homeMode(grade)!=="full")return "";
+  const first=grade===6?"揀一個課程練面試":"試一個科目活動";
   return `<div class="task-grid">${tasks.map(([id,title,detail,path])=>{
       const hint=id==="unsure"?"建議先"+first:detail;
       return `<button type="button" data-student-task="${id}">

@@ -2,7 +2,13 @@
 // The home page uses fixed labels and counts only. Do not echo text or marks.
 const steps={intro:"選科入門",pick:"探索科目",compare:"比較組合",school:"校本選科"};
 const year=["","中一","中二","中三","中四","中五","中六"];
-export function progressHint({tab,visit,career},state,saved){
+export function progressHint({tab,visit,career,study},state,saved){
+  if(study){
+    if(tab==="match")return ["按興趣找課程","再揀一個課程比較","繼續比較兩個課程"][state.pair?.length??0];
+    if(state.mode==="plan")return state.plan.done?"回顧已完成的行動":`已收藏 ${state.plan.saved.length} 個課程`;
+    if(state.mode==="routes")return "比較不同升學途徑";
+    return state.dse?.checked?"查看配對及入學要求":"核對預計成績";
+  }
   if(career){
     if(tab==="role")return ["從興趣找工作例子","再揀一個職業比較","繼續比較兩個職業"][state.pair?.length??0];
     if(state.plan?.done)return "回顧這次體驗";

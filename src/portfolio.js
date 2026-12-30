@@ -8,13 +8,7 @@ import {newProgress,validateProgress} from "./progress-data.js";
 import {hongKongDay} from "./interview-calendar.js";
 
 export const maxBytes=240000;
-export const markNames={zh:"中文",en:"英文",math:"數學必修",csd:"公民科",...subjects,M1:"M1",M2:"M2"};
-export function listedMarks(input){
-  if(!input)return [];
-  return [["zh",input.zh],["en",input.en],["math",input.math],["csd",input.csd],
-    ...input.electives,[input.ext,input.extGrade]].filter(([id,value])=>id&&value)
-      .map(([id,value])=>[id,value==="pass"?"達標":value==="fail"?"未達標":value]);
-}
+export {markNames,listedMarks} from "./dse.js";
 function fail(){
   throw Error("檔案版本或內容不符。請使用完整的「生涯檔案」備份。");
 }

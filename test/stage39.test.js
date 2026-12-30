@@ -43,8 +43,8 @@ test("the fair is on S1 and S2 home pages and inside S3 interest activities",()=
     assert.equal(page.includes("校園嘉年華"),audiences[id]?.grade<=2);
     const exploring=["start","explore"].includes(id);
     assert.equal(page.match(/data-fair-open/g)?.length??0,exploring?3:0);
-    assert.equal(page.match(/data-planner=/g)?.length??0,exploring?0:junior?1:id==="senior"?2:9);
-    assert.equal(page.match(/data-task-menu/g)?.length??0,junior||id==="senior"?0:1);
+    assert.equal(page.match(/data-planner=/g)?.length??0,exploring?0:junior?1:["senior","plan"].includes(id)?2:9);
+    assert.equal(page.match(/data-task-menu/g)?.length??0,junior||["senior","plan"].includes(id)?0:1);
     if(exploring){
       assert.match(page,/data-fair-open="interests"/);
       assert.doesNotMatch(page,/選科|科目|升學|課程|入學|面試|聯招|DSE/);

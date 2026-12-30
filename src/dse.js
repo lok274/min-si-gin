@@ -10,6 +10,13 @@ export const subjects = {
 };
 const names = {zh:"中文",en:"英文",math:"數學必修",csd:"公民科",M1:"M1",M2:"M2", ...subjects};
 export const labels = {pass:"符合已核對的科目要求", fail:"未達已列科目要求", review:"待核實"};
+export {names as markNames};
+export function listedMarks(input){
+  if(!input)return [];
+  return [["zh",input.zh],["en",input.en],["math",input.math],["csd",input.csd],
+    ...input.electives,[input.ext,input.extGrade]].filter(([id,value])=>id&&value)
+      .map(([id,value])=>[id,value==="pass"?"達標":value==="fail"?"未達標":value]);
+}
 const grade = value => grades.includes(value) ? 7-grades.indexOf(value) : null;
 const validSubject = name => Object.hasOwn(subjects,name);
 const hkcc = "理大香港專上學院（HKCC）";

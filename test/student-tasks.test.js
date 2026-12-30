@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {taskRoute,taskMenu} from "../src/student-tasks.js";
 import {audiences,homeTools} from "../src/study-entry.js";
 
-test("中一、中二只有體驗，中三和中四各開兩個入口，其他年級保留八個任務",()=>{
+test("中一、中二只有體驗，中三至中五各開兩個入口，其他年級保留八個任務",()=>{
   for(const audience of ["",...Object.keys(audiences)]){
     const actions=homeTools(audience,[],()=>"<span></span>");
     if(["start","explore"].includes(audience)){
@@ -25,6 +25,12 @@ test("中一、中二只有體驗，中三和中四各開兩個入口，其他�
       assert.doesNotMatch(actions,/data-task-menu|data-fair|升學|聯招|選科|生涯檔案/);
       continue;
     }
+    if(audience==="plan"){
+      assert.equal(taskMenu(5),"");
+      assert.deepEqual([...actions.matchAll(/data-entry-action="(\w+)"/g)].map(m=>m[1]),["dse","match"]);
+      assert.doesNotMatch(actions,/data-task-menu|data-fair|選科|面試|生涯檔案|職業/);
+      continue;
+    }
     assert.equal(actions.match(/data-task-menu/g)?.length,1);
     assert.equal(actions.match(/data-entry-action/g)?.length??0,audiences[audience]?.actions.length??0);
     const grade=audiences[audience]?.grade;
@@ -40,13 +46,15 @@ test("不知如何開始時按所選年級建議第一步，未選年級先試�
     {tab:"junior",mode:3},{tab:"role"},{tab:"dse"},{tab:"catalogue"}];
   routes.forEach((route,i)=>assert.deepEqual(taskRoute("unsure",i||undefined),route));
 });
-test("中三只接受活動和選科，中四只接受職業任務，中五和中六保留全部任務",()=>{
+test("中三只接受活動和選科，中四只接受職業任務，中五只接受升學任務，中六保留全部任務",()=>{
   assert.deepEqual(taskRoute("activity",3),{tab:"junior",mode:1});
   assert.deepEqual(taskRoute("subjects",3),{tab:"junior",mode:3});
   for(const id of ["role","match","dse","quick","catalogue"])assert.equal(taskRoute(id,3),null);
   assert.deepEqual(taskRoute("role",4),{tab:"role"});
   for(const id of ["activity","subjects","match","dse","quick","catalogue"])assert.equal(taskRoute(id,4),null);
-  for(const grade of [5,6,undefined]){
+  for(const id of ["match","dse"])assert.deepEqual(taskRoute(id,5),{tab:id});
+  for(const id of ["activity","subjects","role","quick","catalogue"])assert.equal(taskRoute(id,5),null);
+  for(const grade of [6,undefined]){
     assert.deepEqual(taskRoute("subjects",grade),{tab:"junior",mode:3});
     for(const id of ["role","match","dse","quick","catalogue"])assert.deepEqual(taskRoute(id,grade),{tab:id});
   }

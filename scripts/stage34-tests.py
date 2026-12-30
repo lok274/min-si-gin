@@ -28,7 +28,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc("[data-entry-action]").click()
+        loc("[data-entry-action=dse]" if grade=="中五" else "[data-entry-action]").click()
     def check(label):
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
