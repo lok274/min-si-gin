@@ -143,6 +143,37 @@ dialog.admission-dialog:has(.planner) {width:min(960px,calc(100% - 24px));max-he
 .admission-dialog .dialog-head.planner-head {flex-wrap:wrap;row-gap:0;margin-bottom:0}
 .planner-head .tool-bar {flex-basis:100%;min-width:0}
 .planner-head button {min-height:44px}
+.apply-tabs {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex-basis:100%;
+  width:100%;padding:4px;background:#e5ebdc;border-radius:12px
+}
+.apply-tabs button {padding:4px 2px;background:transparent;color:var(--strong);border:0;font-weight:700;font-size:.96rem;line-height:1.5}
+.apply-tabs button[aria-current] {background:var(--teal);color:white}
+.apply-tabs button:focus-visible {outline:3px solid #214c40;outline-offset:2px}
+.apply-find {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}
+.apply-route {display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+.apply-route a {display:inline-flex;align-items:center;min-height:44px;color:var(--teal);font-weight:700;overflow-wrap:anywhere}
+.apply-option {display:flex;align-items:center;gap:10px;min-height:48px;padding-block:10px;border-bottom:1px solid var(--line);cursor:pointer}
+.apply-option b {color:var(--teal)}
+:is(.apply-tabs,.apply-practice) button {text-wrap:balance;white-space:normal;overflow-wrap:anywhere}
+.apply-practice .apply-top {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.apply-practice h1 {font-size:clamp(1.45rem,4vw,2rem);letter-spacing:0;margin:10px 0 14px}
+.apply-practice>nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.apply-practice>nav button {padding-inline:4px}
+.apply-practice>p {margin-block:12px}
+.apply-practice [data-apply-saved]:not(:empty) {padding:12px;background:#ffedc7;border-radius:14px;margin:12px 0}
+.apply-practice [data-apply-target]:not(:empty) {margin-top:10px}
+#screen .apply-practice :is(.apply-top,nav) button,#screen [data-try-quick] {min-height:44px}
+#screen .tile-actions:has([data-group-drill]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}
+#screen .apply-practice [data-try-quick] {margin-bottom:8px}
+body[data-interests] .frame:has(.apply-practice) {width:min(950px,calc(100% - 2 * var(--scene-gutter)))}
+@media(max-width:359px){
+  .apply-tabs {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:440px){
+  .apply-practice>nav button {font-size:.9rem}
+  .planner [data-apply-search] .plan-grid {grid-template-columns:minmax(0,1fr)}
+}
 .planner-head .tool-switch[open] .planner-nav {max-height:45dvh;overflow:auto}
 .planner-head .tool-switch summary:focus-visible {outline:3px solid var(--strong);outline-offset:-3px}
 /* The invitation is the only part of the fair on the ordinary home screen. */
@@ -275,7 +306,7 @@ body[data-interests] .frame {
 .choice-doors strong {display:block;font-size:1.28rem;line-height:1.4}
 .choice-doors small {display:block;font-size:.92rem;margin-top:4px;color:#3b5c51;line-height:1.55}
 .choice-entry h1 span {display:inline-block}
-.choice-entry:has([data-entry-action=role],[data-entry-action=dse]) small {text-wrap:balance}
+.choice-entry:has([data-entry-action=role],[data-entry-action=dse],[data-entry-action=list]) small {text-wrap:balance}
 .choice-arrow {margin-right:14px;display:grid;place-items:center;background:#19574a;color:white;
   border-radius:50%;width:34px;height:34px;font-size:1.25rem}
 @media(max-width:680px) {

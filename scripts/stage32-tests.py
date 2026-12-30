@@ -38,11 +38,10 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        if grade in ("中三","中四","中五"):expect(loc(".choice-doors button")).to_have_count(2)
-        else:expect(loc("[data-suggestion] button")).to_have_count(1)
+        expect(loc(".choice-doors button")).to_have_count(2)
         expect(loc(".home-grid")).to_be_hidden()
-        if grade!="中六":expect(loc("#catalog-search")).to_be_hidden()
-        loc({"中三":"[data-entry-action=junior]","中四":"[data-entry-action=role]","中五":"[data-entry-action=dse]"}.get(grade,"[data-entry-action]")).click()
+        expect(loc("#catalog-search")).to_have_count(0)
+        loc({"中三":"[data-entry-action=junior]","中四":"[data-entry-action=role]","中五":"[data-entry-action=dse]","中六":"[data-entry-action=catalogue]"}[grade]).click()
         if grade!="中六":
             expect(loc("[data-planning]")).not_to_have_attribute("aria-busy","true")
             expect(loc("[data-retry-tool]")).to_have_count(0)

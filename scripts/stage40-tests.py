@@ -307,9 +307,9 @@ def verify(browser, site, width):
         click("finish")
         expect(loc(".cf-result")).to_contain_text("看花圃 → 看樹冠 → 看水池")
         explore("bio", "保育項目助理")
-        # Only the senior view can open programme examples from the same story.
+        # The full view can open programme examples from the same story.
         close(page)
-        loc("[data-audience=apply]").click()
+        loc("[data-audience=teacher]").click()
         loc("[data-resume=fair-3]").click()
         explore("bio", "保育項目助理")
         close(page)

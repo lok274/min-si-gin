@@ -41,12 +41,9 @@ def verify(browser, site, width):
                 expect(loc(".course-section,[data-task-menu]")).to_have_count(0)
                 expect(loc("[data-fair-open=interests]")).to_be_visible()
                 return
-            if i in (2,3,4):
-                expect(buttons).to_have_count(1 if i==2 else 2)
-                expect(loc(".course-section,[data-task-menu]")).to_have_count(0)
-                expect(loc("[data-entry-action]")).to_have_count(2)
-                return
-            expect(buttons).to_have_count(9)
+            expect(buttons).to_have_count(1 if i==2 else 2)
+            expect(loc(".course-section,[data-task-menu]")).to_have_count(0)
+            expect(loc("[data-entry-action]")).to_have_count(2)
             expect(buttons.first).to_have_attribute("data-planner",["junior","role","dse","list"][i-2])
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         def close():
@@ -85,7 +82,13 @@ def verify(browser, site, width):
                 expect(loc("[data-study-choice]")).to_have_count(1)
                 expect(loc(".tool-switch")).to_have_count(0)
             else:
+                expect(loc("[data-planning=list]")).to_contain_text("0 個課程")
+                close()
+                loc("[data-entry-action=catalogue]").click()
                 expect(loc("#catalog-search")).to_be_focused()
+                loc("#screen [data-step='0']").click()
+                loc("[data-audience=teacher]").click()
+                expect(loc(".planner-home [data-planner]")).to_have_count(9)
                 expect(loc(".planner-home [data-count-plan]")).to_have_text("0")
                 loc(".other-tools > summary").click()
                 loc(".planner-home [data-planner=dse]").click()
@@ -128,6 +131,7 @@ def verify(browser, site, width):
         if width==390:
             i=5
             choose(i)
+            loc("[data-entry-action=catalogue]").click()
             loc("#catalog-search").fill("VTC-IT114105")
             loc("#catalog-results [data-start-course]").first.click()
             expect(loc("[data-practice-focus]")).to_contain_text(labels[i])
@@ -150,7 +154,8 @@ def verify(browser, site, width):
             loc(".brand").click()
             act("confirm-exit")
             expect(loc("#catalog-search")).to_be_visible()
-            expect(active).to_have_count(0)
+            loc("#screen [data-step='0']").click()
+            expect(active).to_have_text("中六")
             print("PASS",width,labels[i],"VTC automatic interview and report",flush=True)
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
         assert not errors,errors

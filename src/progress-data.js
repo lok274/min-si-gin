@@ -207,7 +207,9 @@ export async function onProgressReport(button,state,entries,progress){
       if(!item)throw Error();
       linked.set(state.answers,item);
       button.textContent="更新今次自評";
-      status.textContent=(previous?"已更新今次自評。":"已加入今次練習。")+`最多保留最近 ${maxPractice} 次，請到生涯檔案選擇是否儲存。`;
+      status.textContent=(previous?"已更新今次自評。":"已加入今次練習。")+(state.grade===6?
+        `本分頁最多保留最近 ${maxPractice} 次，重新載入即清除。`:
+        `最多保留最近 ${maxPractice} 次，請到生涯檔案選擇是否儲存。`);
       return;
     }
     const ref=questionRef(state,key,role);

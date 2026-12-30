@@ -43,7 +43,7 @@ def verify(browser, site, width):
         expect(loc("#occupation-with-pay")).to_be_checked()
         expect(job).to_have_value("我好鍾意拍片")
         close(page)
-        loc("[data-audience=apply]").click()
+        loc("[data-audience=teacher]").click()
         tool(page, "match")
         loc("#guide-job").fill("我鍾意煮嘢食")
         loc("[data-guide-submit]").click()
@@ -52,7 +52,7 @@ def verify(browser, site, width):
         close(page)
         check("職業探索與課程探索同用口語，保留精確職稱和薪酬條件")
 
-        loc("[data-audience=apply]").click()
+        loc("[data-audience=teacher]").click()
         tool(page, "dse")
         loc("#dse-zh").select_option("4")
         loc("[data-dse-check]").click()
@@ -78,7 +78,7 @@ def verify(browser, site, width):
         close(page)
         check("DSE 及升學路線支援院校問句，保留學年、VTC 提示及原有成績")
 
-        loc("[data-audience=apply]").click()
+        loc("[data-audience=teacher]").click()
         query = loc("#catalog-search")
         query.fill("我想報 ＪＳ－３６４８")
         expect(loc("#catalog-results .course-tile")).to_have_count(1)

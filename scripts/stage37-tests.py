@@ -29,7 +29,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc({"中三":"[data-entry-action=junior]","中四":"[data-entry-action=role]","中五":"[data-entry-action=dse]"}.get(grade,"[data-entry-action]")).click()
+        loc({"中三":"[data-entry-action=junior]","中四":"[data-entry-action=role]","中五":"[data-entry-action=dse]","中六":"[data-entry-action=catalogue]"}[grade]).click()
     def activate(control):
         control.evaluate("el=>el.style.fontSize='200%'")
         assert control.evaluate("el=>el.scrollWidth<=el.clientWidth+1 && el.offsetHeight>=44")

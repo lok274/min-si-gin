@@ -177,7 +177,7 @@ def private(browser,site):
         loc("[data-entry-action=junior]").click()
         loc('[data-j-add=chem][data-j-plan="0"]').click()
         close(page)
-        loc("[data-audience=apply]").click()
+        loc("[data-audience=teacher]").click()
         tool(page,"junior")
         loc("[data-j-step=pick]").click()
         expect(loc('[data-j-add=chem][data-j-plan="0"]')).to_have_attribute("aria-pressed","false")

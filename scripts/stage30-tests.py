@@ -30,19 +30,10 @@ def verify(browser, site, width):
         page.goto(site+"?shared=1")
         button(grade).click()
         keys=loc(".planner-home [data-planner]").evaluate_all("els=>els.map(e=>e.dataset.planner)")
-        if grade=="中三":
-            assert keys==["junior"]
-            expect(loc(".choice-doors button")).to_have_count(2)
-            button(task).click()
-            expect(loc(".tool-switch")).to_have_count(0)
-            return
-        assert len(set(keys))==len(keys)==9
-        expect(loc("[data-suggestion] button")).to_have_count(1)
+        assert keys=={"中三":["junior"],"中五":["dse","match"],"中六":["list","catalogue"]}[grade]
+        expect(loc(".choice-doors button")).to_have_count(2)
         button(task).click()
-        if grade!="中六":
-            expect(loc(".tool-switch nav")).to_be_hidden()
-            expect(loc(".tool-switch button")).to_have_count(8)
-            expect(loc(".tool-switch button[data-planner="+keys[0]+"]")).to_have_count(0)
+        expect(loc(".tool-switch")).to_have_count(0)
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         assert loc("dialog[open]").evaluate_all("ds=>ds.every(d=>d.scrollWidth<=d.clientWidth+1)")
@@ -101,20 +92,18 @@ def verify(browser, site, width):
         expect(loc("[data-j-step=compare]")).to_have_count(1)
         report("中三 檢查並修正撞欄")
         page.goto(site+"?shared=1")
-        button("中六").click()
         tool(page,"role")
         page.get_by_label("搜職業名稱").fill("我想做護士")
         expect(loc("[data-occ-detail] h3")).to_contain_text("護士")
-        button("看看入行準備 ↓").click()
-        expect(loc("[data-occ-route]")).to_contain_text("試做一項工作任務")
+        loc("[data-occ-steps]").click()
+        expect(loc("[data-occ-route]")).to_contain_text("初中先試一個小任務")
         page.get_by_text("切換工具",exact=True).click()
         loc(".tool-switch").get_by_role("button",name="升學路線").click()
         expect(loc(".route-map article").last).to_contain_text("畢業後")
         button("← 返回職業探索").click()
         expect(page.get_by_label("搜職業名稱")).to_have_value("我想做護士")
-        report("中六 職業、路線與返回")
+        report("完整工具 職業、路線與返回")
         page.goto(site+"?shared=1")
-        button("中六").click()
         tool(page,"dse")
         for label,value in [("中國語文","4"),("英國語文","3"),("數學必修","4"),("公民科","達標"),
                             ("選修 1","生物"),("等級 1","4"),("選修 2","化學"),("等級 2","3")]:
@@ -127,8 +116,8 @@ def verify(browser, site, width):
         loc(".folio details summary").click()
         loc("[data-goal=zh]").select_option("5")
         expect(loc("[data-goal-gap]")).to_contain_text("預計 4 → 目標 5")
-        report("中六 試配成績及目標差距")
-        begin("中六","揀課程練面試")
+        report("完整工具 試配成績及目標差距")
+        begin("中六","面試實戰")
         expect(page.get_by_label("搜尋課程",exact=True)).to_be_focused()
         page.get_by_label("搜尋課程",exact=True).fill("VTC 軟件工程")
         cards=loc("#catalog-results .course-tile")

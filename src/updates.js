@@ -113,7 +113,7 @@ export function renderUpdates(root,ctx){
         <button class="path-text" data-update-filter="recent">最近整理</button></div>
       <span data-update-help class="hint"></span>
     </section>
-    <details class="updates-scan">
+    <details class="updates-scan" ${ctx.applying?"hidden":""}>
       <summary>雙週檢查如何運作？</summary>
       <p>排程每兩星期檢查一次來源。來源內容有變，可能只是版面調整。本站只採用已核對學年、院校、課程和途徑的修訂，亦不會代院校發邀請。</p>
       <p>如有檢查程式產生的 latest.json，可在本分頁讀取。只對照名錄內的來源狀態，不會上載、寫入裝置紀錄或改動課程。</p>

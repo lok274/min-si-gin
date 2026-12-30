@@ -42,6 +42,7 @@ export function progressHint({tab,visit,career,study},state,saved){
       const {zh,en,math,csd,extGrade,electives}=dse.input;
       return [zh,en,math,csd,extGrade,...electives.map(pair=>pair[1])].some(Boolean)?"已填部分資料，繼續配對":"可以先填一科成績";
     }
+    case "find":return "核對申請途徑和學年";
     case "list":return saved?`已收藏 ${saved} 項，核對申請進度`:"看看如何收藏課程";
     case "path":return "查看升學途徑和預計開支";
     case "progress":return progress.history.length?`已記錄 ${progress.history.length} 次練習，可再練習`:"看看面試準備清單";
@@ -60,7 +61,7 @@ export function continuation(entries,state,saved,tabs,practice,shared,exploring=
     const grade=year[visit.grade];
     const activity=entry.choice&&visit.step==="activity";
     const title=entry.choice?(activity?"探索興趣":"揀高中選修科"):
-      visit.fair?"校園嘉年華":tab==="catalogue"?"課程名錄":tabs[tab];
+      visit.fair?"校園嘉年華":tab==="catalogue"&&!entry.apply?"課程名錄":tabs[tab];
     return {id:activity?"activity":tab,title:(grade?grade+" · ":"")+title,hint:progressHint(entry,state,saved)};
   });
   if(practice)items.unshift(practice);

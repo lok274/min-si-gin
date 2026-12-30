@@ -49,6 +49,7 @@ def student(browser, site, width, height=None, *, shared=True, fake_mic=False):
 
 
 def tool(page, tab):
+    expect(page.locator("[data-planner-home]")).to_be_visible()
     if not page.locator(".other-tools[open]").count() and page.locator(f".home-grid [data-planner={tab}]").count():
         page.locator(".other-tools summary").click()
     page.locator(f".planner-home [data-planner={tab}]").click()
@@ -66,8 +67,8 @@ def task(page, key):
 
 
 def activity_mode(page, *, compare=False):
-    # The full cross-tool activity flow is available through the S6 task menu.
-    page.locator("[data-audience=apply]").click()
+    # Use the full task menu to explore unrelated tools across years.
+    page.locator("[data-audience=teacher]").click()
     task(page, "activity")
     expect(page.locator("[data-planning=junior]:not([aria-busy])")).to_be_visible()
     if compare:

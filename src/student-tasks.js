@@ -15,6 +15,7 @@ const starts={3:"subjects",4:"role",5:"dse",6:"catalogue"};
 export function taskRoute(id,grade){
   if(interestsOnly(grade)||!tasks.some(([key])=>key===id))return null;
   const key=id==="unsure"?(starts[grade]??"activity"):id;
+  if(grade===6)return ["dse","catalogue","quick"].includes(key)?{tab:key}:null;
   if(grade===5)return ["dse","match"].includes(key)?{tab:key}:null;
   if(grade===4)return key==="role"?{tab:key}:null;
   if(key==="activity")return {tab:"junior",mode:1};
@@ -25,9 +26,8 @@ export function taskRoute(id,grade){
 
 export function taskMenu(grade){
   if(homeMode(grade)!=="full")return "";
-  const first=grade===6?"揀一個課程練面試":"試一個科目活動";
   return `<div class="task-grid">${tasks.map(([id,title,detail,path])=>{
-      const hint=id==="unsure"?"建議先"+first:detail;
+      const hint=id==="unsure"?"建議先試一個科目活動":detail;
       return `<button type="button" data-student-task="${id}">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>
         <span>${title}<small>${hint}</small></span><span aria-hidden="true">›</span></button>`;

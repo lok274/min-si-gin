@@ -7,7 +7,8 @@ import {audiences,entryGuide,fairLabel,focusNames,homeMode,homeTools,interestsOn
 import {newJunior,choiceStep} from "./junior-plan.js";
 import {savedAlerts} from "./updates-summary.js";
 import {portfolioKey,newProfile} from "./portfolio-base.js";
-import {studyPlanKey,studyTabs} from "./study-plan.js";
+import {studyPlanKey,studyTabs,studyDevice} from "./study-plan.js";
+import {applyTabs,applyViews,shortlist} from "./application-plan.js";
 import {careerPlanKey,careerTabs} from "./career-plan.js";
 import {createPlan,maxPlans,planKey} from "./plan-records.js";
 import {catalogueRows} from "./course-library.js";
@@ -27,6 +28,7 @@ const icons={
   path:"M4 5h12a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h11M16 16l3 3-3 3"
 };
 const load={
+  find:()=>import("./application-search.js").then(m=>m.renderApplicationSearch),
   progress:()=>import("./progress.js").then(m=>m.renderProgress),
   portfolio:()=>import("./portfolio-view.js").then(m=>m.renderPortfolio),
   updates:()=>import("./updates.js").then(m=>m.renderUpdates),
@@ -41,7 +43,7 @@ const rows=catalogueRows.filter(r=>!r.intake&&!r.archived);
 const eligible=new Set(rows.map(r=>r.index));
 const icon=k=>`<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[k]}"/></svg>`;
 // Keep a stable course/action pair, not DOM nodes or submitted form values.
-const cardKeys={junior:"data-j-subject",updates:"data-update-index",list:"data-application",match:"data-guide-result",path:"data-route-index",dse:"data-dse-index"};
+const cardKeys={junior:"data-j-subject",updates:"data-update-index",list:"data-application",find:"data-apply-course",match:"data-guide-result",path:"data-route-index",dse:"data-dse-index"};
 function trackCard(root,visit,tab){
   const key=cardKeys[tab];
   const dialog=root.closest("dialog");
@@ -123,9 +125,9 @@ function restoreLocation(root,visit){
   if(box.top<top||box.bottom>bounds.bottom)target.scrollIntoView({block:"center",behavior:"instant"});
 }
 
-export function planner({dialog,shared,openDialog,openCourse,search,start,handover,pausedPractice,changeMode,initialGrade}){
+export function planner({dialog,shared,openDialog,openCourse,openPractice,practiceTile,search,start,handover,pausedPractice,changeMode,initialGrade}){
   let state={},store=createPlan(rows,{shared:shared()}),origin=null;
-  const initialAudience=["start","explore","choose","senior","plan"].find(key=>String(audiences[key].grade)===initialGrade)??"";
+  const initialAudience=Object.keys(audiences).find(key=>audiences[key].grade&&String(audiences[key].grade)===initialGrade)??"";
   // Each focused worksheet is private to its year. The full portfolio must
   // never read or persist another year's choices, marks or notes.
   let choiceState={},careerState={},studyState={};
@@ -146,19 +148,20 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       const step=choiceState.junior.step;
       entry={...entry,visit:{...entry.visit,step}};
     }
-    const key=entry.study?"study-"+entry.tab:entry.career?"career-"+entry.tab:entry.choice?(entry.visit.step==="activity"?"activity":"choice"):entry.tab;
+    const key=entry.apply?"apply-"+entry.tab:entry.study?"study-"+entry.tab:entry.career?"career-"+entry.tab:entry.choice?(entry.visit.step==="activity"?"activity":"choice"):entry.tab;
     visits.delete(key);
     visits.set(key,entry);
   }
   function progressCard(){
-    const choosing=grade()===3,career=grade()===4,study=grade()===5;
+    const choosing=grade()===3,career=grade()===4,study=grade()===5,applying=grade()===6;
     const items=[...visits.values()].reverse().filter(entry=>{
+      if(applying||entry.apply)return applying&&entry.apply;
       if(study||entry.study)return study&&entry.study;
       if(career||entry.career)return career&&entry.career;
       return entry.visit.fair||(choosing?entry.choice:!focused()&&!entry.choice);
     });
     const context=study?studyState:career?careerState:choosing?choiceState:state;
-    const card=continuation(visitsHidden?[]:items,context,store.records.size,study?studyTabs:career?careerTabs:tabs,focused()?null:pausedPractice(),shared(),focused());
+    const card=continuation(visitsHidden?[]:items,context,store.records.size,applying?applyViews:study?studyTabs:career?careerTabs:tabs,focused()&&!applying?null:pausedPractice(),shared(),focused());
     return visitsHidden&&items.length?card+'<button type="button" class="path-text" data-toggle-visits aria-expanded="false">顯示進度</button>':card;
   }
   function refreshProgress(){
@@ -214,6 +217,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(nav)nav.innerHTML=chips("junior");
   }
   function enter(id){
+    if(grade()===6)return id==="catalogue"?openPractice():show(id);
     if(grade()===4||grade()===5)return show(id);
     if(grade()===3){
       if(id!=="activity"&&id!=="junior")return;
@@ -246,13 +250,17 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     return `<div class="plan-row plan-commands">
       <button class="outline small" data-bookmark="${index}">${label(index)}</button>
       <button class="back small" data-planner="dse" data-index="${index}">DSE 配對</button>
-      <button class="back small" data-planner="path" data-index="${index}">升學路線</button>
+      ${grade()===6?`<button class="back small" data-planner="updates" data-index="${index}">院校更新</button>`:
+        `<button class="back small" data-planner="path" data-index="${index}">升學路線</button>`}
     </div>`;
   }
   function refresh(){
+    if(!store.records.has(state.practiceChoice))delete state.practiceChoice;
     document.querySelectorAll("[data-saved-alert]").forEach(b=>b.textContent=alertText());
     document.querySelectorAll("[data-count-plan]").forEach(b=>b.textContent=store.records.size);
     document.querySelectorAll("[data-bookmark]").forEach(b=>b.textContent=label(Number(b.dataset.bookmark)));
+    const saved=document.querySelector("[data-apply-saved]");
+    if(saved)saved.innerHTML=practiceChoices();
   }
   function save(i){
     if(!store.save(i)){
@@ -269,7 +277,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     selectAudience(keepAudience?audience:initialAudience);refresh();refreshProgress();
   }
   async function showFair(year,mode){
-    if(grade()===4||grade()===5||![1,2,3].includes(year))return;
+    if(grade()>=4||![1,2,3].includes(year))return;
     if(origin?.choice){captureVisit?.();remember(origin);}
     trail=[];captureVisit=null;origin=null;
     openDialog("校園嘉年華",'<section class="fair" aria-busy="true"><p role="status">正在準備攤位…</p></section>',true);
@@ -307,18 +315,20 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     }
   }
   async function show(tab,index=null,role="",previousVisit=null,task=null){
-    const choosing=grade()===3,career=grade()===4,study=grade()===5;
+    const choosing=grade()===3,career=grade()===4,study=grade()===5,applying=grade()===6;
+    if(applying&&(!Object.hasOwn(applyViews,tab)||tab==="catalogue"))return;
     if(study&&!Object.hasOwn(studyTabs,tab))return;
     if(career&&!Object.hasOwn(careerTabs,tab))return;
-    if(interestsOnly(grade())||(choosing&&tab!=="junior")||!Object.hasOwn(tabs,tab))return;
+    if(interestsOnly(grade())||(choosing&&tab!=="junior")||(!applying&&!Object.hasOwn(tabs,tab)))return;
     const resume=previousVisit!==null;
     const visit=previousVisit??{grade:grade(),...(task?{fromTask:true,taskMode:task.mode}:{})};
+    if(applying&&tab==="progress"&&role&&!resume)visit.training={tab:role};
     if(choosing&&resume)choiceStep(choiceState.junior,visit.step);
     captureVisit=null;
     if(!dialog.open)trail=[];
     if(!focused()&&!resume&&dialog.open&&origin&&origin.tab!==tab)trail=[...trail.slice(-8),origin];
-    const entry=origin={tab,index,role,visit,choice:choosing,career,study};
-    const title=heading()??tabs[tab];
+    const entry=origin={tab,index,role,visit,choice:choosing,career,study,apply:applying};
+    const title=applying?(tab==="progress"?"面試實戰":"升學申請"):heading()??tabs[tab];
     openDialog(title,`<div class="planner">
       ${focused()?"":`<div class="tool-bar">
         ${trail.length?`<button type="button" class="path-text previous-tool" data-prev-tool>← 返回${tabs[trail.at(-1).tab]}</button>`:""}
@@ -333,6 +343,17 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     const header=dialog.querySelector(".dialog-head");
     header.classList.add("planner-head");
     if(!focused())header.append(dialog.querySelector(".tool-bar"));
+    if(applying&&tab!=="progress"){
+      header.insertAdjacentHTML("beforeend",`<nav class="apply-tabs" aria-label="升學申請">${Object.entries(applyTabs).map(([key,name])=>
+        `<button type="button" data-apply-tab="${key}" ${key===tab?'aria-current="page"':""}>${name}</button>`).join("")}</nav>`);
+      header.querySelector(".apply-tabs").onclick=async e=>{
+        const target=e.target.closest("button")?.dataset.applyTab;
+        if(!target)return;
+        if(target!==tab||index!==null)await show(target);
+        dialog.scrollTop=0;
+        dialog.querySelector("[data-apply-tab][aria-current]")?.focus({preventScroll:true});
+      };
+    }
     // A large text setting must leave space for the focused control and the question.
     const layout=new ResizeObserver(()=>{
       if(!root.isConnected||!dialog.open){layout.disconnect();return;}
@@ -351,7 +372,13 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     layout.observe(root);
     layout.observe(dialog);
     dialog.style.scrollPaddingTop=(header.offsetHeight+8)+"px";
-    const ctx={handover,rows,state:choosing?choiceState:state,choosing,isTeacher:audience==="teacher",visit,get grade(){return visit.grade;},
+    const ctx={handover,rows,state:choosing?choiceState:state,choosing,applying,isTeacher:audience==="teacher",visit,get grade(){return visit.grade;},
+      hasStudyChoices:applying&&!shared()&&!!studyState.plan?.saved.length,
+      studyChoices(source){
+        if(!applying||shared())return [];
+        const plan=source==="tab"?studyState.plan:studyDevice(rows,false).load();
+        return shortlist(plan,rows);
+      },
       fairGame:choosing&&!visitsHidden?games.get(3):null,
       rememberChoice(){if(choosing)remember(entry);},
       resetChoice(){if(choosing){visits.delete("choice");visits.delete("activity");}},
@@ -398,7 +425,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         return show("match");
       },
       openPlan:i=>show("list",i),openPath:i=>show("path",i),openMatch:title=>show("match",null,title),
-      openRole:(i,title)=>show("role",i,title),openDse:i=>show("dse",i),search,
+      openRole:(i,title)=>show("role",i,title),openDse:i=>show("dse",i),search:applying?()=>show("find"):search,
       async practiceRole(i,position){
         try{
           const {careerLesson}=await import("./career-directory.js");
@@ -450,9 +477,10 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(data.fairMission!==undefined)return showFair(grade(),"mission");
     if(data.fairOpen)return showFair(grade(),data.fairOpen);
     if(data.resume){
-      if(grade()===4||grade()===5){
+      if(grade()>=4){
         const scope=homeMode(grade());
         const current=visits.get(scope+"-"+data.resume);
+        if(current?.apply&&data.resume==="catalogue")return openPractice();
         if(current?.[scope])return restore(current);
         return;
       }
@@ -486,10 +514,10 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       const prior=trail.findLastIndex(entry=>entry.tab===data.planner);
       if(prior>=0)return restore(trail.splice(prior)[0]);
     }
-    if(data.planner)show(data.planner,data.index===undefined?null:Number(data.index),data.occupationTitle??"");
+    if(data.planner)show(data.planner,data.index===undefined?null:Number(data.index),data.trainingTab??data.occupationTitle??"");
   }
   function back(){
-    return dialog.open&&origin?`<button class="path-text" data-plan-back>← 返回${tabs[origin.tab]}</button>`:"";
+    return dialog.open&&origin?`<button class="path-text" data-plan-back>← 返回${(origin.apply?applyViews:tabs)[origin.tab]}</button>`:"";
   }
   function capture(){
     if(dialog.querySelector("[data-planning]"))captureVisit?.();
@@ -512,14 +540,32 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         restore(origin);
     }
   });
-  return {entry,tools,action,reset,back,refreshProgress,
+  function practiceChoices(){
+    if(!store.records.size)return "";
+    const selected=state.practiceChoice;
+    return `<label class="plan-field">從申請清單選課程<select data-apply-pick>
+      <option value="">選擇已加入的課程（${store.records.size}）</option>
+      ${[...store.records.keys()].map(i=>{
+        const r=catalogueRows[i];
+        return `<option value="${i}" ${i===selected?"selected":""}>${escapeHTML([r.code,r.title,r.institution,r.year||"學年待核實"].filter(Boolean).join(" · "))}</option>`;
+      }).join("")}</select></label><div data-apply-target>${store.records.has(selected)?practiceTile(catalogueRows[selected]):""}</div>`;
+  }
+  return {entry,tools,action,reset,back,refreshProgress,practiceChoices,
+    pickPractice(value){
+      const target=document.querySelector("[data-apply-target]");
+      if(grade()!==6||!target)return;
+      const index=value===""?null:Number(value);
+      state.practiceChoice=store.records.has(index)?index:null;
+      target.innerHTML=state.practiceChoice===null?"":practiceTile(catalogueRows[index]);
+    },
     catalogue(used){
-      if(!used&&!visits.has("catalogue"))return;
-      if(used&&[...visits.keys()].at(-1)==="catalogue"&&visits.get("catalogue").visit.grade===grade())return;
+      const apply=grade()===6,key=apply?"apply-catalogue":"catalogue";
+      if(!used&&!visits.has(key))return;
+      if(used&&[...visits.keys()].at(-1)===key&&visits.get(key).visit.grade===grade())return;
       const directory=document.querySelector(".course-section");
       const top=directory?.getBoundingClientRect().top;
-      if(used)remember({tab:"catalogue",visit:{grade:grade()}});
-      else visits.delete("catalogue");
+      if(used)remember({tab:"catalogue",apply,visit:{grade:grade()}});
+      else visits.delete(key);
       refreshProgress();
       // Adding the card above the current field must not move the search under
       // the virtual keyboard or push the first result off screen.
@@ -529,7 +575,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       }
     },
     task(route){
-      if(grade()===4||grade()===5)return enter(route.tab);
+      if(grade()>=4)return enter(route.tab);
       if(grade()===3)return route.tab==="junior"?enter(route.mode===1?"activity":"junior"):undefined;
       if(route.tab==="catalogue")return enter(route.tab);
       // The activity or selection view is local to this visit. Keep the home audience.
@@ -539,7 +585,13 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     get heading(){return heading();}, get focused(){return focused();}, get grade(){return grade();}, get isTeacher(){return audience==="teacher";}, get label(){return audiences[audience]?.label??"中一至中六";},
     get progress(){return state.progress??=newProgress();},
     get hasTrip(){return Boolean(trip);},
-    get hasWorksheet(){return Boolean(choiceState.junior||careerState.plan||studyState.plan);},
+    get hasWorksheet(){
+      if(choiceState.junior||careerState.plan||studyState.plan)return true;
+      if(grade()!==6&&![...visits.values()].some(entry=>entry.apply))return false;
+      const marks=state.dse&&Object.values(state.dse.input).flat(2).some(Boolean);
+      const training=state.progress&&Object.values(state.progress).some(value=>value.length);
+      return Boolean(store.records.size&&!store.remember||marks||training);
+    },
     clear(){
       // Only the explicit device-wide reset can remove a private copy in manual shared mode.
       try {

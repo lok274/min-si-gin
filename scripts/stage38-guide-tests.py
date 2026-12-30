@@ -43,7 +43,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site + "?shared=1")
         button(grade).click()
-        loc("[data-entry-action=dse]" if grade=="中五" else "[data-entry-action]").click()
+        loc("[data-entry-action=dse]" if grade=="中五" else "[data-entry-action=catalogue]").click()
 
     def fit():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -118,7 +118,6 @@ def verify(browser, site, width):
         check("高中比較活動 示範不改兩科對照，Esc 只關閉導覽，保留興趣及返回路徑")
 
         page.goto(site+"?shared=1")
-        button("中六").click()
         tool(page,"role")
         loc("#occupation-query").fill("我鍾意動物")
         job = loc("#occupation-role").input_value()
@@ -126,7 +125,7 @@ def verify(browser, site, width):
         demo("role")
         expect(loc("#occupation-role")).to_have_value(job)
         expect(loc("#occupation-query")).to_have_value("我鍾意動物")
-        check("中六 保留職業及口語搜尋詞")
+        check("完整工具 保留職業及口語搜尋詞")
 
         begin("中五")
         loc("#dse-zh").select_option("5")

@@ -96,6 +96,7 @@ def verify(browser, site, width):
         check("九項升學工具沒有橫向溢出，長選項可看全名，改選或清空時即時更新")
 
         loc("[data-audience=apply]").click()
+        loc("[data-entry-action=catalogue]").click()
         loc("[data-browse-all]").click()
         fits("directory")
         loc("#screen [data-reading-return]").click()

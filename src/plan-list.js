@@ -1,15 +1,18 @@
 import {encodePlans,stages,tasks,maxPlans,validDay,countdown,nextEvent,daysUntil} from "./plan-records.js";
 import {hongKongDay} from "./interview-calendar.js";
 import {escapeHTML as esc} from "./interview-view.js";
+import {applicationInfo} from "./application-search.js";
+import {importButtons,previewChoices} from "./application-import.js";
 
 const filters=selected=>stages.map((s,i)=>`<option value="${i}" ${i===selected?"selected":""}>${s}</option>`).join("");
 const remaining=(day,today)=>day?`<span class="plan-tag">${countdown(day,today)}</span>`:"";
-function card(row,item,today,open){
+function card(row,item,today,open,applying){
   const i=row.index, event=nextEvent(row,today);
   return `<article class="plan-card application" data-application="${i}">
     <div class="plan-row"><span class="plan-tag">${stages[item.stage]}</span>
       <small>${esc([row.institution,row.code,row.year||"學年待核實"].filter(Boolean).join(" · "))}</small></div>
-    <h3>${esc(row.title)}</h3>
+    <h3 ${applying?'tabindex="-1"':""}>${esc(row.title)}</h3>
+    ${applying?applicationInfo(row):""}
     <p>${esc(row.schedule.label)}${event?` · 公開日程 ${esc(event.date)}${event.end?" 至 "+esc(event.end):""} ${esc(event.label)}`:""}</p>
     <div class="plan-dates">
       <label class="plan-field">申請進度<select data-edit="stage">${filters(item.stage)}</select></label>
@@ -21,15 +24,16 @@ function card(row,item,today,open){
     </details>
     <div class="plan-row">
       <button class="outline small" data-plan-details>課程及面試</button>
-      <button class="outline small" data-plan-route>升學路線</button>
+      ${applying?`<button class="outline small" data-admissions="${i}">入讀要求</button>`:'<button class="outline small" data-plan-route>升學路線</button>'}
       <button class="back small" data-planner="updates" data-index="${i}">查看更新</button>
       <button class="back small" data-quick="${i}">5 分鐘短練</button>
+      ${applying?`<button class="outline small" data-start-course="${i}">完整模擬面試</button>`:""}
       <button class="back small plan-remove" data-unsave>移除</button>
     </div></article>`;
 }
 
 export function renderList(root,ctx) {
-  const {store,rows,state,visit}=ctx;
+  const {store,rows,state,visit,applying}=ctx;
   const byIndex=new Map(rows.map(r=>[r.index,r]));
   const pinned=ctx.index;
   // A course shortcut starts unfiltered, but Back restores this visit's own choices.
@@ -45,6 +49,10 @@ export function renderList(root,ctx) {
     const dates=list.flatMap(([i,it])=>it.stage>=5?[]:[...(it.stage<2?[[i,it.deadline,"申請"]]:[]),...(it.stage<4?[[i,it.date,"面試"]]:[])])
       .filter(([,date])=>date&&daysUntil(date,today)>=0).sort((a,b)=>a[1].localeCompare(b[1]));
     const first=dates[0];
+    if(applying)return `<div><small>我的申請清單</small><h3>${list.length} 個課程</h3></div>
+      <div>${first?`<small>下一個${first[2]==="申請"?"申請限期":"面試"} · ${first[1]} · ${countdown(first[1],today)}</small><br>
+        <button class="path-text" data-nearest="${first[0]}">${esc(byIndex.get(first[0]).title)} →</button>`:
+        list.length?"填寫個人限期或面試日期，查看倒數。":'<button class="path-text" data-add-course>找課程，加入清單 →</button>'}</div>`;
     return `<div><small>我的升學清單</small><h3>${list.length} 個選擇</h3></div>
        <div>${first?`<small>最近的個人${first[2]}日期 · ${first[1]} · ${countdown(first[1],today)}</small><br><button class="path-text" data-nearest="${first[0]}">${esc(byIndex.get(first[0]).title)} →</button>`:"<strong>先揀課程，再定下一步</strong><p>在課程詳情選「加入清單」，收到通知後填寫個人日期。</p>"}</div>`;
   };
@@ -52,25 +60,32 @@ export function renderList(root,ctx) {
     const today=hongKongDay();
     const list=[...store.records.entries()];
     const {filter}=visit;
+    const settingsOpen=root.querySelector("[data-apply-settings]")?.open;
     const shown=list.filter(([,it])=>filter===""||it.stage===Number(filter)).sort(([a],[b])=>Number(b===pinned)-Number(a===pinned));
     root.innerHTML=`<div class="plan-overview">${overview(list,today)}</div>
-    ${ctx.grade===6?'<p class="plan-note">先核對最近的個人限期，再按邀請通知確認面試日期、形式、語言和所需文件。</p>':""}
-    <p class="plan-note">${store.shared?"共用模式只在此分頁暫存。交機前請按「清除資料並交機」。":store.remember?"此瀏覽器會記住收藏、進度及日期。任何使用者均可查看。":"只保留在本分頁，重載即清除。可選擇在私人裝置記住清單。"} 個人日期按香港日曆倒數。公開日程不代表已獲邀。</p>
+    ${applying?`<p class="plan-note">本站只記錄進度。請到聯招或院校網站遞交申請，面試以個人邀請為準。</p>
+      ${store.shared?"":importButtons(ctx.hasStudyChoices)}
+      <p class="hint">${store.shared?"共用模式只在本分頁暫存。":store.remember?"已在此瀏覽器記住清單，其他使用者也能查看。":"重載會清除清單，可在私人裝置儲存。"}${list.length?" 日期按香港時間倒數。":""}</p>`:
+      `<p class="plan-note">${store.shared?"共用模式只在此分頁暫存。交機前請按「清除資料並交機」。":store.remember?"此瀏覽器會記住收藏、進度及日期。任何使用者均可查看。":"只保留在本分頁，重載即清除。可選擇在私人裝置記住清單。"} 個人日期按香港日曆倒數。公開日程不代表已獲邀。</p>`}
+    ${applying&&!store.shared?`<details data-apply-settings ${settingsOpen?"open":""}><summary>儲存及備份清單</summary>`:""}
     ${!store.shared?`<div class="plan-row plan-controls">
       <label><input type="checkbox" data-remember ${store.remember?"checked":""}> 在這部私人裝置記住清單</label>
       <button class="back small" data-export-plan ${list.length?"":"disabled"}>下載備份</button>
       <button class="back small" data-import-plan>匯入備份</button>
       <input type="file" hidden accept="application/json,.json" data-import-file>
       </div><p class="hint">備份為未加密 JSON，僅含課程、進度、日期及準備清單。匯入會保留現有項目。</p>`:""}
+    ${applying&&!store.shared?"</details>":""}
     ${store.shared?'<button class="outline small" data-hand-over>清除資料並交機</button>':""}
-    <div class="plan-row">
+    ${applying?'<button class="back small" data-interview-calendar>公開面試日程及限期</button>':""}
+    <div class="plan-row" ${applying&&!list.length&&!store.warning&&!store.remember?"hidden":""}>
       <label class="plan-field">篩選進度<select data-filter-stage><option value="">所有進度</option>${filters(filter===""?-1:Number(filter))}</select></label>
-      <button class="outline small" data-add-course>搜尋課程</button>
+      ${applying&&!list.length?"":'<button class="outline small" data-add-course>搜尋課程</button>'}
       <button class="back small plan-remove" data-empty-plan ${list.length||store.warning||store.remember?"":"disabled"}>清除清單</button>
     </div>
     <p role="status" class="plan-feedback">${esc([store.warning,msg].filter(Boolean).join(" "))}</p>
-    <div class="plan-list">${shown.map(([i,item])=>card(byIndex.get(i),item,today,opened.has(i))).join("")||
-      (list.length?"此進度下未有課程。":'<div class="plan-card"><h3>未決定讀甚麼？</h3><p>由喜歡的活動開始，找出值得了解的課程。</p><button class="cta small" data-find-match>按興趣探索課程 →</button></div>')}</div>`;
+    <div class="plan-list">${shown.map(([i,item])=>card(byIndex.get(i),item,today,opened.has(i),applying)).join("")||
+      (list.length?"此進度下未有課程。":applying?"":'<div class="plan-card"><h3>未決定讀甚麼？</h3><p>由喜歡的活動開始，找出值得了解的課程。</p><button class="cta small" data-find-match>按興趣探索課程 →</button></div>')}</div>`;
+    if(applying&&!list.length&&focus==="[data-filter-stage]")focus="[data-add-course]";
     if(focus)root.querySelector(focus)?.focus({preventScroll:true});
   };
   root.onchange=async e=>{
@@ -139,6 +154,11 @@ export function renderList(root,ctx) {
     const d=el.dataset, i=Number(el.closest("[data-application]")?.dataset.application);
     if(d.handOver!==undefined&&store.shared)return ctx.handover();
     if(d.addCourse!==undefined)ctx.search();
+    if(d.fromStudy)return previewChoices(root,ctx,el,added=>{
+      setFilter("");ctx.refresh();
+      draw(`已從中五收藏加入 ${added} 個課程，請核對學年和限期。`,'[data-from-study="'+d.fromStudy+'"]');
+      root.closest("dialog").scrollTop=0;
+    });
     if(d.nearest!==undefined)ctx.openPlan(Number(d.nearest));
     if(d.planDetails!==undefined)ctx.openCourse(i);
     if(d.planRoute!==undefined)ctx.openPath(i);
@@ -157,4 +177,9 @@ export function renderList(root,ctx) {
     }
   };
   draw();
+  if(applying&&!ctx.resume&&pinned!=null){
+    const title=root.querySelector(`[data-application="${pinned}"] h3`);
+    title?.focus({preventScroll:true});
+    title?.closest("article").scrollIntoView({block:"start",behavior:"instant"});
+  }
 }

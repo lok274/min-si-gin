@@ -28,7 +28,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc("[data-entry-action=dse]" if grade=="中五" else "[data-entry-action]").click()
+        loc("[data-entry-action=dse]" if grade=="中五" else "[data-entry-action=catalogue]").click()
     def check(label):
         assert not errors, errors
         assert page.evaluate("!localStorage.length && !sessionStorage.length")

@@ -88,7 +88,7 @@ def verify(browser, site, width):
         expect(loc("#catalog-search")).to_have_value("JS3648")
         check("未選年級直接探索、配對和短練，可保留課程搜尋")
 
-        button("中六").click()
+        button("教師").click()
         task("activity")
         loc("#jr-query").fill("畫畫")
         panel=next_actions("activity")
@@ -103,8 +103,8 @@ def verify(browser, site, width):
         task("subjects")
         expect(loc("[data-j-add=art]").first).to_be_visible()
         close()
-        expect(button("中六")).to_have_attribute("aria-pressed","true")
-        check("高中試活動 試相關活動、了解職業及跨任務保留年級")
+        expect(button("教師")).to_have_attribute("aria-pressed","true")
+        check("完整工具 試相關活動、了解職業及跨任務保留身分")
 
         page.goto(site+"?shared=1")
         activity_mode(page, compare=True)
@@ -171,7 +171,8 @@ def verify(browser, site, width):
 
         page.goto(site+"?shared=1")
         button("中六").click()
-        task("quick")
+        loc("[data-entry-action=catalogue]").click()
+        loc("[data-try-quick]").click()
         loc("[data-launch]").click()
         for answer in ["我會先對照資料再作決定。","我會查閱資料的來源。"]:
             if not loc("#typed").count():button("打字").click()

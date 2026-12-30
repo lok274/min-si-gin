@@ -28,7 +28,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc("[data-entry-action=dse]" if grade=="中五" else "[data-entry-action]").click()
+        loc("[data-entry-action=dse]").click()
     def check(label):
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
@@ -42,7 +42,8 @@ def verify(browser, site, width):
           nodes.forEach((el,i)=>el.style.setProperty('font-size',px[i]*2+'px','important'));
         }""")
     try:
-        begin("中六")
+        # Exercise the full directory, including career and teacher links.
+        page.goto(site+"?shared=1")
         toggle=loc("[data-action=toggle-filters]")
         funding=loc("#catalog-funding")
         dates=loc("[data-interview-calendar]")
@@ -142,6 +143,11 @@ def verify(browser, site, width):
         search.fill("JS3648")
         expect(card.locator("[data-teacher]")).to_be_visible()
         button("中六").click()
+        loc("[data-entry-action=catalogue]").click()
+        search.fill("JS3648")
+        expect(card.locator("[data-teacher], [data-careers]")).to_have_count(0)
+        page.goto(site+"?shared=1")
+        search.fill("JS3648")
         expect(card.locator("[data-teacher]")).to_be_hidden()
         card.locator(".tile-more summary").click()
         expect(card.locator("[data-teacher]")).to_be_visible()

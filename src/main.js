@@ -78,6 +78,7 @@ const schoolEntry=location.hash.startsWith("#school=");
 const sharedEntrance = schoolEntry || entryParams.get("shared")==="1" || entryParams.has("lesson");
 let notes,paused;
 let sharedDevice = sharedEntrance;
+let choosingPractice=false;
 const standardTitle="面試見｜香港選科、升學及面試練習";
 const standardSubtitle=document.querySelector(".brand-sub").textContent;
 const planning=planner({dialog,pausedPractice,
@@ -87,11 +88,21 @@ const planning=planner({dialog,pausedPractice,
     // Rebuild the home view when changing the available tools. Keep the
     // other grades' drafts in memory, outside the visible and keyboard UI.
     cancelRecentUndo();
+    choosingPractice=false;
+    catalogueOrigin=null;
+    expandedFilters=false;
     render();
     screen.querySelector('[data-audience][aria-pressed=true]')?.focus({preventScroll:true});
-  },shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
+  },shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,practiceTile:courseTile,
+  openPractice(){
+    choosingPractice=true;
+    render();
+    window.scrollTo(0,0);
+    screen.querySelector("#catalog-search").focus({preventScroll:true});
+  },
   handover:()=>{
-    if(!sharedDevice||!confirm(planning.grade===5?
+    if(!sharedDevice||!confirm(planning.grade===6?
+      "清除本分頁的申請清單、日期、成績、面試練習、錄音及所有年級的暫存資料，然後交機？":planning.grade===5?
       "清除本分頁的預計成績、課程比較、收藏、升學計劃及所有年級的暫存資料，然後交機？":planning.grade===4?
       "清除本分頁的職業比較、生涯計劃及所有年級的暫存資料，然後交機？":planning.focused?
       "清除本分頁所有年級的遊戲進度、印章、造型、收藏及其他暫存資料（包括"+(planning.grade===3?"選科組合、":"")+"答案和錄音），然後交機？":
@@ -103,10 +114,9 @@ const planning=planner({dialog,pausedPractice,
     pendingExit=undefined;
     catalogueOrigin=null;
     resetPaths();
-    Object.assign(catalogue,initialCatalogue);
-    expandedFilters=false;
+    resetCatalogues();
     clearPractice();
-    go(0);
+    go(0,"handover");
   },
   search:()=>{
     dialog.close();
@@ -137,7 +147,14 @@ const nextTicketByBlock = new Map();
 let pageBeforeDialog;
 let pendingExit;
 const initialCatalogue = {year:"", autoYear:false, institution:"", subject:"", level:"", funding:"", interview:"", search:"", byJob:false, job:"", browse:false, page:1};
-const catalogue = {...initialCatalogue};
+// Keep S6 searches independent of career filters in the general directory.
+const generalCatalogue={...initialCatalogue},practiceCatalogue={...initialCatalogue};
+let catalogue=generalCatalogue;
+function resetCatalogues(){
+  for(const view of [generalCatalogue,practiceCatalogue])Object.assign(view,initialCatalogue);
+  choosingPractice=false;
+  expandedFilters=false;
+}
 const selectedPaths=[];
 let careerTools;
 let careerRequest=0;
@@ -491,6 +508,8 @@ function practiceActions(row) {
   return `<div class="tile-actions" role="group" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)}">
     ${quickButton(row.index)}
     <button type="button" class="outline small" data-start-course="${row.index}">完整面試 →</button>
+    ${planning.grade===6?`<button type="button" class="back small" data-group-drill="${row.index}">小組討論</button>
+      <button class="back small" data-library="${row.index}">面試題庫</button>`:""}
   </div>`;
 }
 function courseTile(row) {
@@ -501,21 +520,23 @@ function courseTile(row) {
     ${courseInfo(row,meta)}
     ${catalogue.job.trim()?'<p class="career-match">相關職業 · '+careerTools.matchRoles(index,catalogue.job).map(role=>escapeHTML(role.title)+(role.gated?"（核對資格）":"")).join("、")+'</p>':""}
     ${practiceActions(row)}
-    <details class="tile-more" ${planning.isTeacher?"open":""}>
+    ${planning.grade===6?"":
+    `<details class="tile-more" ${planning.isTeacher?"open":""}>
       <summary aria-label="詳情、出路及教師同題 · ${courseIdentifier(row)}">詳情、出路及教師同題</summary>
       <div class="tile-extra">
         <button class="back small tile-link" data-library="${index}" aria-label="${escapeHTML(row.title)} · ${courseIdentifier(row)} · ${escapeHTML(cohortLabel(row))} · 課程詳情及題庫">詳情及題庫 <span aria-hidden="true">↗</span></button>
         <button class="back small tile-path" data-careers="${index}" aria-label="${escapeHTML(row.title)} · 畢業出路">畢業出路</button>
         ${teacherButton(index)}
       </div>
-    </details>
+    </details>`}
   </article>`;
 }
 let catalogueSuggestion;
 function filteredCourses(query,undo) {
   catalogueSuggestion=null;
   if (!catalogue.browse && !hasCatalogueFilter() && !query.terms.length && !query.year && !catalogue.job.trim()) {
-    return `<p class="hint catalog-count" id="catalog-count" role="status">共 ${catalogueScope().length} 個選項。<button type="button" class="path-text" data-browse-all>瀏覽全部課程 →</button></p>`;
+    return `<p class="hint catalog-count" id="catalog-count" role="status">共 ${catalogueScope().length} 個選項。<button type="button" class="path-text" data-browse-all>瀏覽全部課程 →</button></p>
+      ${planning.grade===6&&state.page===0?'<button class="cta small" data-try-quick>用示例課程試做 5 分鐘短練 →</button>':""}`;
   }
   const job=catalogue.job.trim();
   const rank=exactFirst(query)??(()=>0);
@@ -561,7 +582,7 @@ function filteredCourses(query,undo) {
   ${!matches.length && job && !yearConflict(query) ? `<div class="no-path">
     <button class="outline small" data-career-list>瀏覽職業一覽</button>
     ${hasCatalogueFilter() || catalogue.search ? '<button class="outline small" data-career-widen>只按職業搜尋</button>':""}</div>`:""}
-  ${!matches.length && !changed.length && !job && query.terms.length && !yearConflict(query) ? '<button class="outline small" data-career-mode="use-query">改按職業搜尋</button>':""}
+  ${planning.grade!==6 && !matches.length && !changed.length && !job && query.terms.length && !yearConflict(query) ? '<button class="outline small" data-career-mode="use-query">改按職業搜尋</button>':""}
   ${!matches.length && hasCatalogueFilter() && query.terms.length && !yearConflict(query) ? '<button class="outline small" data-catalog-query="clear-filters">只按關鍵字搜尋</button>' : ""}
   ${visible.length ? `<div class="courses">${visible.map(courseTile).join("")}</div>` : ""}
   ${pages > 1 ? `<nav class="catalog-pagination" aria-label="課程分頁">
@@ -670,11 +691,11 @@ function catalogueContents(undo) {
     </div>
     <div class="path-line search-header">
       <label for="catalog-search">搜尋課程</label>
-      <button type="button" class="path-text" data-career-mode="${catalogue.byJob?"close":"open"}" aria-expanded="${catalogue.byJob}">
-        ${catalogue.byJob?"移除職業條件":"按職業搵課程"} <span aria-hidden="true">${catalogue.byJob?"−":"＋"}</span></button>
+      ${planning.grade===6?"":`<button type="button" class="path-text" data-career-mode="${catalogue.byJob?"close":"open"}" aria-expanded="${catalogue.byJob}">
+        ${catalogue.byJob?"移除職業條件":"按職業搵課程"} <span aria-hidden="true">${catalogue.byJob?"−":"＋"}</span></button>`}
     </div>
     <div class="catalog-field catalog-search">
-      <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="例如 我想做護士、VTC、JS3648" aria-describedby="catalog-query-note catalog-count" enterkeyhint="search">
+      <input type="search" id="catalog-search" data-catalog-search value="${escapeHTML(catalogue.search)}" placeholder="例如 ${planning.grade===6?"護理":"我想做護士"}、VTC、JS3648" aria-describedby="catalog-query-note catalog-count" enterkeyhint="search">
     </div>
     <p role="status" class="hint" id="career-status"></p>
     ${catalogue.byJob?careerTools.jobSearch(catalogue.job):""}
@@ -690,7 +711,7 @@ function catalogueContents(undo) {
     </div>
     <div id="catalog-query-note" class="hint" role="status">${catalogueNote(query)}</div>
     </div>
-    <div id="career-tray">${careerTools?.comparisonTray(selectedPaths)??""}</div>
+    ${planning.grade===6?"":`<div id="career-tray">${careerTools?.comparisonTray(selectedPaths)??""}</div>`}
     <div id="catalog-results">${filteredCourses(query,undo)}</div>${returnControl("catalogue")}`;
 }
 function choicesOfProgramme() {
@@ -740,7 +761,7 @@ document.addEventListener("click",event => {
   const start = tile.querySelector("[data-start-course]");
   if (!start) return;
   const index = Number(start.dataset.startCourse);
-  catalogueOrigin = {index, recent: Boolean(tile.closest(".recent-courses")),
+  catalogueOrigin = {index, recent: Boolean(tile.closest(".recent-courses")), saved:Boolean(tile.closest("[data-apply-target]")),
     action:button.getAttributeNames().find(name=>name.startsWith("data-")),
     expanded:[...tile.parentElement.querySelectorAll(".tile-more[open]")].map(more=>
       more.closest(".course-tile").querySelector("[data-start-course]").dataset.startCourse),
@@ -748,9 +769,9 @@ document.addEventListener("click",event => {
 },true);
 function restoreCatalogueFocus() {
   if (!catalogueOrigin) return;
-  const {index,recent,action,expanded,scroll} = catalogueOrigin;
+  const {index,recent,saved,action,expanded,scroll} = catalogueOrigin;
   catalogueOrigin = null;
-  const root = recent ? "#recent-practices" : "#catalog-results";
+  const root = saved?"[data-apply-target]":recent?"#recent-practices":"#catalog-results";
   const tile = screen.querySelector(`${root} [data-start-course="${index}"]`)?.closest(".course-tile");
   if (!tile) return;
   const directory=tile.closest("details.course-section");
@@ -843,8 +864,8 @@ function reviewNote(row) {
 function libraryActions(index) {
   const row = catalogueRows[index];
   return `<div class="library-actions" role="group" aria-label="${escapeHTML(row.title)} · ${escapeHTML(cohortLabel(row))}">
-    <button type="button" class="cta small" data-start-course="${index}">開始這個課程</button>
-    ${quickButton(index)} ${teacherButton(index)}
+    <button type="button" class="cta small" data-start-course="${index}">${planning.grade===6?"完整模擬面試":"開始這個課程"}</button>
+    ${quickButton(index)} ${planning.grade===6?"":teacherButton(index)}
   </div>`;
 }
 
@@ -879,7 +900,7 @@ function openLibrary(index) {
       <p class="course-cohort">${escapeHTML(cohortLabel(official))} · ${escapeHTML(scheduleCaption(catalogueRows[index].schedule))}</p>
       ${libraryActions(index)}
       ${planning.tools(index)}
-      <button class="outline small library-careers" data-careers="${index}">畢業出路及升學方向 →</button>
+      ${planning.grade===6?"":`<button class="outline small library-careers" data-careers="${index}">畢業出路及升學方向 →</button>`}
       ${interviewPanel(catalogueRows[index],catalogueRows)}
       ${fundingDetails(official)}
       <p class="hint">${[area,subject !== area ? subject : "",info.duration,official.route].filter(Boolean).map(escapeHTML).join(" · ")}</p>
@@ -958,7 +979,7 @@ function openAdmissions(index) {
       </header>
       ${libraryActions(index)}
       ${planning.tools(index)}
-      <button class="outline small library-careers" data-careers="${index}">畢業出路及升學方向 →</button>
+      ${planning.grade===6?"":`<button class="outline small library-careers" data-careers="${index}">畢業出路及升學方向 →</button>`}
       <button class="back small" data-library="${index}">院校資料及題庫</button>
       ${interviewPanel(catalogueRows[index],catalogueRows)}
       <h4>HKDSE 最低科目要求</h4>
@@ -1026,6 +1047,8 @@ function expireRecentUndo() {
   if (undoWasFocused) screen.focus({preventScroll:true});
 }
 function privacyHint() {
+  if(planning.grade===6)return sharedDevice?"共用模式只在本分頁暫存。用完請按「清除並交機」。":
+    "本機會記住最近練習的課程和題號。申請清單可另存，答案和錄音只留在本分頁。";
   if(planning.grade===5)return sharedDevice?"共用模式不會讀寫私人計劃。用完請按「清除並交機」。":
     "成績只留在本分頁。可在「我的計劃」儲存收藏及行動。";
   if(planning.grade===4)return sharedDevice?"共用模式不會讀寫私人計劃。用完請按「清除並交機」。":
@@ -1043,8 +1066,7 @@ function clearDevice() {
   clearPractice();
   haltTimer(true);
   catalogueOrigin=null;
-  Object.assign(catalogue,initialCatalogue);
-  expandedFilters=false;
+  resetCatalogues();
   resetPaths();
   if(!planning.focused)refreshCatalogue();
   cancelRecentUndo();
@@ -1063,6 +1085,18 @@ function clearDevice() {
     "已清除分頁紀錄，但未能確認本機儲存。請檢查瀏覽器網站資料。")?.focus();
 }
 function home() {
+  if(choosingPractice&&planning.grade===6)return `<section class="apply-practice">
+    <div class="apply-top"><button class="path-text" data-step="0">← 中六首頁</button>
+      ${sharedDevice?'<button class="back small" data-finish-shared>清除並交機</button>':""}</div>
+    <h1>面試實戰</h1>
+    <nav aria-label="面試準備">
+      <button class="outline small" data-planner="list">申請清單</button>
+      <button class="outline small" data-planner="progress" data-training-tab="count">面試倒數</button>
+      <button class="outline small" data-planner="progress" data-training-tab="history">練習紀錄</button>
+    </nav>
+    <p class="hint">可打字或錄音回聽，試答追問，再看練習報告。模擬題目及流程只供練習。</p>
+    <div class="planner" data-apply-saved>${planning.practiceChoices()}</div>
+    ${homeDirectory()}</section>`;
   const intro=planning.focused?"":`<section class="hero">
     <div class="hero-copy"><p class="eyebrow">香港 · <span data-study-title>${planning.label}</span></p>
     <h1>你讀中幾？</h1></div>${sceneStage("campus",{className:"campus-hero"})}</section>`;
@@ -1079,7 +1113,7 @@ function home() {
 function homeDirectory(){
   return `<details class="course-section" ${planning.grade<=5&&!catalogue.search&&!hasCatalogueFilter()&&!catalogue.browse&&!catalogue.byJob?"":"open"}>
     <summary ${planning.grade<=5?"":"hidden"}>搜尋課程及練習面試</summary>
-    <p class="plan-note" data-teacher-note hidden>先搜尋課程，再按「教師同題」。</p>
+    ${planning.grade===6?"":'<p class="plan-note" data-teacher-note hidden>先搜尋課程，再按「教師同題」。</p>'}
     ${choicesOfProgramme()}
     <div class="catalog-extras">
       <button class="back small" data-action="catalog-scope">名錄覆蓋及來源</button>
@@ -1133,7 +1167,7 @@ function noticeBody() {
   </article>`;
 }
 function notice() {
-  return `${title("面試通知","先看報到時間和地點")}
+  return `${title(state.grade===6?"模擬面試通知":"面試通知","先看報到時間和地點")}
   ${sceneStage("study",{className:"campus-strip"})}
   <div class="panel">
     <p class="simulation-info">${escapeHTML(cohortLabel(officialCourse()))} · ${escapeHTML(scheduleCaption(catalogueRows[state.course].schedule))}<br>模擬邀請只供練習，實際安排以院校通知為準。</p>
@@ -1725,6 +1759,7 @@ function presentScreenScene() {
 
 function render() {
   clearPlayback();
+  catalogue=planning.grade===6?practiceCatalogue:generalCatalogue;
   const focused=state.page===0&&planning.focused;
   document.body.toggleAttribute("data-interests",focused);
   document.title=focused?"面試見｜"+(planning.grade<=2?"校園嘉年華":planning.label+planning.heading):standardTitle;
@@ -1801,12 +1836,15 @@ function go(page,transition) {
   cancelRecentUndo();
   const startedPractice = page === 5 && state.page !== 5;
   state.page = page;
-  if (!preserve && sharedDevice && (page===0 || page===9)) planning.reset();
-  if (!preserve && sharedDevice && (page===0 || page===9) && from>=5) {
+  // An S6 student can use the same applications across several interviews.
+  // A pause returns to the two doors with a resume button. Handover resets all.
+  if(transition==="pause")choosingPractice=false;
+  const resetShared=!preserve&&sharedDevice&&(page===9||page===0&&(planning.grade!==6||transition==="handover"));
+  if(resetShared)planning.reset();
+  if(resetShared&&from>=5) {
     catalogueOrigin=null;
     resetPaths();
-    Object.assign(catalogue,initialCatalogue);
-    expandedFilters=false;
+    resetCatalogues();
   }
   if (page === 5) {
     if (!state.draw) beginQuestionDraw();
@@ -2079,13 +2117,20 @@ document.addEventListener("click", event => {
   if (data.pausePractice!==undefined)return pausePractice();
   if (state.page===0){
     if(planning.focused&&data.step==="0"){
+      if(choosingPractice){
+        choosingPractice=false;
+        cancelRecentUndo();
+        render();
+        screen.querySelector("[data-entry-action=catalogue]").focus({preventScroll:true});
+        return window.scrollTo(0,0);
+      }
       screen.querySelector('[data-audience][aria-pressed=true]')?.focus();
       return window.scrollTo(0,0);
     }
-    if(data.resume==="practice"&&!planning.focused)return resumePractice();
+    if(data.resume==="practice"&&(!planning.focused||planning.grade===6))return resumePractice();
     if(data.discardPractice!==undefined&&paused)return exitWithConfirmation(()=>{
       clearPractice();haltTimer(true);planning.refreshProgress();
-      focusCatalogueItem(screen.querySelector("[data-task-menu]"));
+      focusCatalogueItem(screen.querySelector("[data-task-menu],[data-entry-action=catalogue]"));
     });
     if(data.resume||data.fairOpen||data.fairMission!==undefined||data.fairExplore!==undefined||data.finishShared!==undefined||data.toggleVisits!==undefined)return planning.action(data);
   }
@@ -2094,6 +2139,7 @@ document.addEventListener("click", event => {
     target.focus({preventScroll:true});
     return openDialog("今日你想做咩？",taskMenu(planning.grade),true);
   }
+  if(data.tryQuick!==undefined&&planning.grade===6&&state.page===0)return openTask("quick");
   if (data.studentTask&&state.page===0)return openTask(data.studentTask);
   if (data.readAnswer!==undefined&&state.page===6){
     const reference=screen.querySelector(".reference-answer");
@@ -2105,7 +2151,7 @@ document.addEventListener("click", event => {
   if (data.planner || data.bookmark!==undefined || data.planBack!==undefined || data.prevTool!==undefined || data.audience || data.entryAction || data.savedAlert!==undefined) return planning.action(data);
   if (Object.keys(data).some(key=>key.startsWith("career") || key==="job")) return careerAction(target);
   if (data.interviewCalendar!==undefined) {
-    openDialog("面試日程及限期",calendarView(catalogueRows),true);
+    openDialog("面試日程及限期",planning.back()+calendarView(catalogueRows),true);
     dialog.querySelector("[data-calendar-school]")?.addEventListener("change",({target})=>{
       let count=0;
       for (const item of dialog.querySelectorAll("[data-school]")) {
@@ -2130,9 +2176,10 @@ document.addEventListener("click", event => {
     if (lesson) return startLesson(lesson);
     return;
   }
-  if (data.quick!==undefined || data.teacher!==undefined) {
-    return openPracticeSetup(Number(data.quick??data.teacher),data.teacher!==undefined,
-      {dialog,openDialog,start:startLesson,renderMaterial,renderActivity,grade:planning.grade,back:planning.back()});
+  if (data.quick!==undefined || data.teacher!==undefined || data.groupDrill!==undefined) {
+    return openPracticeSetup(Number(data.quick??data.teacher??data.groupDrill),data.teacher!==undefined,
+      {dialog,openDialog,start:startLesson,renderMaterial,renderActivity,grade:planning.grade,back:planning.back(),
+        topic:data.groupDrill!==undefined?"collaboration":""});
   }
   if (data.action==="join-lesson" && invitation && state.page===9) return startLesson(invitation);
   if (data.role!==undefined && state.short && state.page===6) {
@@ -2437,6 +2484,9 @@ document.addEventListener("change",event => {
     document.getElementById("retry-buttons").innerHTML=retryButtons(event.target.value);
     return;
   }
+  if(event.target.hasAttribute("data-apply-pick")){
+    return planning.pickPractice(event.target.value);
+  }
   if (event.target.id === "shared-device") {
     if((paused||planning.hasTrip||planning.hasWorksheet)&&!confirm("轉換模式會清除本分頁所有年級的遊戲進度、收藏、答案、錄音及未另存的資料。確定轉換？")){
       event.target.checked=sharedDevice;
@@ -2447,8 +2497,7 @@ document.addEventListener("change",event => {
     planning.reset(undefined,planning.focused);
     screen.querySelector(".privacy-controls [data-finish-shared]").hidden=!sharedDevice;
     resetPaths();
-    Object.assign(catalogue,initialCatalogue);
-    expandedFilters=false;
+    resetCatalogues();
     if(!planning.focused)screen.querySelector("[data-course-directory]").innerHTML=catalogueContents();
     cancelRecentUndo();
     recentDraws.clear();

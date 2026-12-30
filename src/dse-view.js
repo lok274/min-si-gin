@@ -198,7 +198,8 @@ export function renderDse(root,ctx) {
       <div class="plan-row">
         ${open(row,"課程詳情")}
         ${showNext?"":save}
-        <button type="button" class="back small" data-dse-path="${row.index}">${ctx.studyPair?"途徑及學費":"升學路線"}</button>
+        ${ctx.applying?`<button type="button" class="back small" data-admissions="${row.index}">核對入讀要求</button>`:
+          `<button type="button" class="back small" data-dse-path="${row.index}">${ctx.studyPair?"途徑及學費":"升學路線"}</button>`}
       </div>
       <details class="dse-details"><summary>查看完整要求及來源${remaining>0?`（另有 ${remaining} 項要留意）`:""}</summary>
         ${problems.length?`<p class="dse-gaps">未達要求 · ${esc(problems.join("　"))}</p>`:""}

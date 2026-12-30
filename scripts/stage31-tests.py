@@ -30,19 +30,10 @@ def verify(browser, site, width):
         page.goto(site+"?shared=1")
         button(grade).click()
         keys=loc(".planner-home [data-planner]").evaluate_all("els=>els.map(e=>e.dataset.planner)")
-        if grade in ("中三","中五"):
-            assert keys==(["junior"] if grade=="中三" else ["dse","match"])
-            expect(loc(".choice-doors button")).to_have_count(2)
-            button(task).click()
-            expect(loc(".tool-switch")).to_have_count(0)
-            return
-        assert len(set(keys))==len(keys)==9
-        expect(loc("[data-suggestion] button")).to_have_count(1)
+        assert keys=={"中三":["junior"],"中五":["dse","match"],"中六":["list","catalogue"]}[grade]
+        expect(loc(".choice-doors button")).to_have_count(2)
         button(task).click()
-        if grade!="中六":
-            expect(loc(".tool-switch nav")).to_be_hidden()
-            expect(loc(".tool-switch button")).to_have_count(8)
-            expect(loc(".tool-switch button[data-planner="+keys[0]+"]")).to_have_count(0)
+        expect(loc(".tool-switch")).to_have_count(0)
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         assert loc("dialog[open]").evaluate_all("ds=>ds.every(d=>d.scrollWidth<=d.clientWidth+1)")
@@ -94,7 +85,7 @@ def verify(browser, site, width):
         switch("職業探索")
         page.get_by_label("搜職業名稱").fill("護士")
         # The full task menu opens from S5. Its career view starts with requirements.
-        expect(loc("[data-audience=apply]")).to_have_attribute("aria-pressed","true")
+        expect(loc("[data-audience=teacher]")).to_have_attribute("aria-pressed","true")
         before(loc("[data-route-requirements]"),loc("[data-route-subjects]"))
         before(loc("[data-route-subjects]"),loc("[data-route-activity]"))
         switch("初中選科")
@@ -118,7 +109,6 @@ def verify(browser, site, width):
         expect(main.locator(".jr-warning")).to_contain_text("未見同欄重複")
         report("中三 首選、後備、單次確認及修正撞欄")
         page.goto(site+"?shared=1")
-        button("中六").click()
         tool(page,"role")
         page.get_by_label("搜職業名稱").fill("我想做護士")
         before(loc("#occupation-course"),loc("[data-route-requirements]"))
@@ -143,7 +133,7 @@ def verify(browser, site, width):
         button("← 返回職業探索").click()
         expect(path).to_be_in_viewport()
         assert abs(path.bounding_box()["y"]-y)<5
-        report("中六 職業入行條件、訓練篩選與多層返回")
+        report("完整工具 職業入行條件、訓練篩選與多層返回")
         begin("中五","升學規劃")
         expect(loc(".dse-pair")).to_have_count(6)
         assert loc(".dse-pair").evaluate_all("""els=>els.length>=6&&els.every(e=>{
@@ -167,7 +157,7 @@ def verify(browser, site, width):
         expect(loc("[data-dse-path]").last).to_be_focused()
         expect(query).to_have_value("VTC 軟件工程")
         report("中五 雙欄輸入、篩選提示與返回原課程")
-        begin("中六","揀課程練面試")
+        begin("中六","面試實戰")
         page.get_by_label("搜尋課程",exact=True).fill("VTC 軟件工程")
         page.locator("#catalog-year").select_option("2026/27")
         expect(loc("#catalog-count")).to_contain_text("可試放寬「學年」")

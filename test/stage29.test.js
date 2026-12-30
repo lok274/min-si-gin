@@ -17,13 +17,13 @@ function setup(row,lang,seed=0){
   const draw=drawPractice(interviewVariants(course,lang),{},lang,()=>seed);
   return {course,lang,draw,page:5,style:autoInterviewer(row).style,styleChoice:"auto",answers:new Map()};
 }
-test("tool order limits S1–2 to activities, S3 to subjects, S4 to careers and S5 to study",()=>{
+test("tool order limits S1–2 to activities, S3 to subjects, S4 to careers, S5 to study and S6 to applications",()=>{
   const keys="junior match role dse path list progress updates portfolio".split(" ");
   assert.deepEqual(Object.values(audiences).map(x=>x.grade),[...students,undefined]);
   for(const [key,{grade,label,first}] of Object.entries(audiences)){
-    const order=toolOrder(keys,key);
+    const order=toolOrder(grade===6?[...keys,"catalogue"]:keys,key);
     assert.deepEqual(order.slice(0,first.length),first);
-    assert.deepEqual(order.toSorted(),grade<=2?[]:grade===3?["junior"]:grade===4?["portfolio","role"]:grade===5?["dse","match"]:keys.toSorted());
+    assert.deepEqual(order.toSorted(),grade<=2?[]:grade===3?["junior"]:grade===4?["portfolio","role"]:grade===5?["dse","match"]:grade===6?["catalogue","list"]:keys.toSorted());
     if(grade)assert.equal(gradeAim(grade).name,label);
   }
   assert.deepEqual(toolOrder(keys,""),keys);

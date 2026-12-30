@@ -119,8 +119,8 @@ export function renderProgress(root,ctx){
       <div class="plan-row pg-tabs">${Object.entries(names).map(([key,title])=>`<button class="outline small" data-pg-tab="${key}" aria-pressed="${key===tab}">${title}</button>`).join("")}</div>
       <p role="status" class="plan-feedback" data-pg-status>${esc(message)}</p>
       ${{skills,history,stars,count:schedule}[tab]()}
-      <p class="hint">只記錄練習資料及自評，不保存答案及錄音。${ctx.store.shared?"共用裝置交機時清除。":"要保留進度，請到生涯檔案儲存。"}</p>
-      ${ctx.store.shared?'<button class="outline small" data-pg-handover>清除資料並交機</button>':'<button class="outline small" data-pg-portfolio>前往生涯檔案</button>'}
+      <p class="hint">只記錄練習資料及自評，不保存答案及錄音。${ctx.store.shared?"共用裝置交機時清除。":ctx.applying?"進度只留在本分頁。":"要保留進度，請到生涯檔案儲存。"}</p>
+      ${ctx.store.shared?'<button class="outline small" data-pg-handover>清除資料並交機</button>':ctx.applying?"":'<button class="outline small" data-pg-portfolio>前往生涯檔案</button>'}
       <button class="back small plan-remove" data-pg-clear>清除面試訓練資料</button>
     </section>`;
     const filter=$("[data-pg-filter]");

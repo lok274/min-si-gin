@@ -1,7 +1,7 @@
 """S5 programme exploration, planning, privacy and handover on isolated profiles."""
 import re
 from playwright.sync_api import expect
-from stage38_support import close, run, student, tool
+from stage38_support import close, run, student
 
 KEY = "min-si-gin.s5-study.v1"
 
@@ -166,7 +166,8 @@ def verify(browser, site, width):
         verify_view("選首選和後備、記下行動和回顧日，首頁不披露內容")
         click("[data-audience=apply]")
         expect(loc("[data-resume=dse],[data-resume=match]")).to_have_count(0)
-        tool(page, "dse")
+        click("[data-entry-action=list]")
+        click("[data-apply-tab=dse]")
         expect(loc("#dse-zh")).to_have_value("")
         close(page)
         click("[data-audience=plan]")
