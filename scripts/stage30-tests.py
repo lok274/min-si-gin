@@ -30,6 +30,12 @@ def verify(browser, site, width):
         page.goto(site+"?shared=1")
         button(grade).click()
         keys=loc(".planner-home [data-planner]").evaluate_all("els=>els.map(e=>e.dataset.planner)")
+        if grade=="中三":
+            assert keys==["junior"]
+            expect(loc(".choice-doors button")).to_have_count(2)
+            button(task).click()
+            expect(loc(".tool-switch")).to_have_count(0)
+            return
         assert len(set(keys))==len(keys)==9
         expect(loc("[data-suggestion] button")).to_have_count(1)
         button(task).click()
@@ -61,7 +67,7 @@ def verify(browser, site, width):
         expect(card.get_by_text("可探索的方向")).to_be_visible()
         button("關閉").click()
         expect(loc("[data-task-menu]")).to_be_focused()
-        report("中三試活動 畫畫及海報活動")
+        report("高中試活動 畫畫及海報活動")
         page.goto(site+"?shared=1")
         activity_mode(page, compare=True)
         search("做實驗")
@@ -74,7 +80,7 @@ def verify(browser, site, width):
         expect(loc(".jr-card h4")).to_contain_text("食品")
         button("清除篩選").click()
         expect(loc(".jr-card")).to_have_count(22)
-        report("中三比較活動 比較活動及清除篩選")
+        report("高中比較活動 比較活動及清除篩選")
         begin("中三","揀高中選修科")
         search("實驗")
         for subject in ("生物","化學"):

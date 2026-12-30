@@ -19,7 +19,7 @@ def resume(page, key):
 
 def fits(page, label):
     problems = page.evaluate("""() => {
-      const root=document.querySelector("dialog[open] .fair") || document.querySelector(".planner-home .fair-entry");
+      const root=document.querySelector("dialog[open] .fair") || document.querySelector(".planner-home .fair-entry,.choice-doors");
       if(!root)return ["no fair"];
       const issues=[];
       for(const e of root.querySelectorAll("button,a,.cf-period,.cf-panel,.cf-response,.cf-picture,.cf-badge,.cf-news,.cf-journal")){
@@ -57,6 +57,8 @@ def verify(browser, site, width):
                 expect(loc("[data-entry-action]")).to_have_count(0)
             else:
                 expect(loc("[data-entry-action=junior]")).to_be_visible()
+                loc("[data-entry-action=activity]").click()
+                loc(".jr-carnival summary").click()
             loc(f"[data-fair-open={mode}]").click()
             expect(loc("[data-cf-title]")).to_be_focused()
 
@@ -209,7 +211,7 @@ def verify(browser, site, width):
         # disclosure. Wait for its new position before opening that disclosure.
         expect(loc(".continue-card > .continue-row [data-resume=fair-2]")).to_be_visible()
         expect(loc("[data-resume=junior]")).to_have_count(0)
-        loc("[data-audience=choose]").click()
+        loc("[data-audience=senior]").click()
         resume(page, "junior")
         expect(loc("#jr-query")).to_have_value("做實驗")
         expect(loc("[data-j-pair]")).to_contain_text("2/2")
@@ -279,6 +281,13 @@ def verify(browser, site, width):
         click("shelf", 1)
         expect(loc(".cf-journal")).to_contain_text("雪糕")
         click("shelf", 3)
+        click("connect", "art")
+        expect(button("pickSubject", "art")).to_contain_text("視覺藝術")
+        expect(loc(".cf-directory a,[data-cf=sample]")).to_have_count(0)
+        close(page)
+        # A deliberate switch to the full tools retains the original library.
+        loc("[data-audience=senior]").click()
+        resume(page, "fair-3")
         click("subject", "art")
         expect(loc(".cf-directory a")).to_have_attribute("target", "_blank")
         click("catalogue")
@@ -300,6 +309,7 @@ def verify(browser, site, width):
         close(page)
         expect(loc(".continue-card > .continue-row [data-resume=fair-3]")).to_be_visible()
         expect(panel).not_to_contain_text("版畫工房")
+        loc("[data-audience=choose]").click()
         resume(page, "junior")
         expect(loc("[data-j-block=bio]")).to_have_count(2)
         assert real_plans() == before
@@ -313,7 +323,8 @@ def verify(browser, site, width):
         expect(loc("[data-resume^=fair-]")).to_have_count(3)
         loc("[data-toggle-visits]").click()
         expect(panel).to_have_count(0)
-        expect(loc("[data-fair-label]")).to_have_text("開始冒險")
+        expect(loc("[data-fair-label]")).to_have_count(0)
+        expect(loc("[data-entry-action=activity]")).to_be_visible()
         loc("[data-toggle-visits]").click()
         resume(page, "fair-2")
         click("restart")

@@ -41,13 +41,18 @@ export function activityList(saved){
     ${bridges(Object.keys(connections).filter(id=>!saved.has(id)),saved.size?"其他活動":"",saved)}
   </div>`;
 }
-export function activityCard(topic,saved){
+export function activityCard(topic,saved,choosing=false){
   const [,symbol,activity,,tryIt]=connections[topic];
   const selected=saved.has(topic);
+  const mark=button("interest",selected?"✓ 想再試":"想再試",topic,selected);
   return `<div class="cf-directory cf-discovery">
     <div class="cf-work-title">${icon(symbol)}${title(activity)}</div>
     <p class="cf-news">${tryIt}</p>
-    ${button("interest",selected?"✓ 想再試":"想再試",topic,selected)}
+    ${choosing?`<h4>相關科目 · ${subjectNames[topic]}</h4><p>${esc(juniorOptions[topic].learn)}</p>
+      <div class="cf-options">
+        ${button("pickSubject","查看"+subjectNames[topic]+"選科卡 →",topic,null,'class="cf-main"')}
+        ${mark}
+      </div>`:mark}
   </div>`;
 }
 export function careerCard(topic){

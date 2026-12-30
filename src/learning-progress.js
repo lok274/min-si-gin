@@ -11,12 +11,14 @@ export function progressHint({tab,visit},state,saved){
   const {junior,match,dse,progress,profile}=state;
   switch(tab){
     case "junior":{
+      const step=visit.step??junior.step;
+      if(step==="activity")return ["試一個科目活動","再揀一科對照","比較兩科的學習方式"][junior.pair?.length??0];
       const pair=visit.taskMode!==1&&visit.pair?.length;
-      if(pair&&junior.step==="pick")return pair===1?"已揀 1 科，再揀一科對照":"已揀 2 科，對照學習活動";
+      if(pair&&step==="pick")return pair===1?"已揀 1 科，再揀一科對照":"已揀 2 科，對照學習活動";
       const [first,backup]=junior.plans.map(p=>p.ids.length);
-      if(junior.step==="school")return junior.school?"已套用校本表，核對欄次":"繼續核對校本選科表";
+      if(step==="school")return junior.school?"已套用校本表，核對欄次":"繼續核對校本選科表";
       if(first||backup)return `首選 ${first} 科，後備 ${backup} 科`;
-      return steps[junior.step];
+      return steps[step];
     }
     case "match":{
       const n=match.areas.length+match.skills.length+match.styles.length;
@@ -45,8 +47,10 @@ export function continuation(entries,state,saved,tabs,practice,shared,exploring=
   const items=entries.map(entry=>{
     const {tab,visit}=entry;
     const grade=year[visit.grade];
-    const title=visit.fair?"校園嘉年華":tab==="catalogue"?"課程名錄":tabs[tab];
-    return {id:tab,title:(grade?grade+" · ":"")+title,hint:progressHint(entry,state,saved)};
+    const activity=entry.choice&&visit.step==="activity";
+    const title=entry.choice?(activity?"探索興趣":"揀高中選修科"):
+      visit.fair?"校園嘉年華":tab==="catalogue"?"課程名錄":tabs[tab];
+    return {id:activity?"activity":tab,title:(grade?grade+" · ":"")+title,hint:progressHint(entry,state,saved)};
   });
   if(practice)items.unshift(practice);
   const row=({id,title,hint},first=false)=>`<div class="continue-row">

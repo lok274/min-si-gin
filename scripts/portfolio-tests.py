@@ -68,7 +68,7 @@ def verify(browser, url, width):
     try:
         page.goto(url)
         fits()
-        for who, first, label in (("start",None,"中一"), ("explore",None,"中二"), ("choose","junior","中三"),
+        for who, first, label in (("start",None,"中一"), ("explore",None,"中二"), ("choose","activity","中三"),
                                   ("senior","role","中四"), ("plan","dse","中五"), ("apply","catalogue","中六"),
                                   ("teacher","school","教師")):
             click(f"[data-audience={who}]")
@@ -85,7 +85,7 @@ def verify(browser, url, width):
         click("[data-entry-action=teacher]")
         expect(loc("[data-teacher-note]")).to_be_visible()
         expect(loc("#catalog-search")).to_be_focused()
-        click("[data-audience=choose]")
+        click("[data-audience=senior]")
         tab("match")
         loc("#guide-job").fill("護士")
         loc('.guide [name=year]').select_option("2027/28")

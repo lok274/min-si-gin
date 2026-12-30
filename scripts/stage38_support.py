@@ -66,8 +66,8 @@ def task(page, key):
 
 
 def activity_mode(page, *, compare=False):
-    # The original subject activities are still available through the S3 task menu.
-    page.locator("[data-audience=choose]").click()
+    # The full cross-tool activity flow is available through the senior task menu.
+    page.locator("[data-audience=senior]").click()
     task(page, "activity")
     expect(page.locator("[data-planning=junior]:not([aria-busy])")).to_be_visible()
     if compare:

@@ -235,6 +235,8 @@ def verify(browser, site, width):
         expect(loc("#dialog")).to_be_hidden()
         expect(loc("[data-resume^=fair-]")).to_have_count(0)
         loc("[data-audience=choose]").click()
+        loc("[data-entry-action=activity]").click()
+        loc(".jr-carnival summary").click()
         loc("[data-fair-explore]").click()
         expect(btn("travel", "hall")).to_have_attribute("aria-pressed", "true")
         expect(btn("wardrobe")).to_have_attribute("aria-label", "換造型，而家係短髮、蜜糖膚色、湖水綠外套、無配飾")

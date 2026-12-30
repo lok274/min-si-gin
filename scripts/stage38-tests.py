@@ -29,7 +29,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc("[data-entry-action]").click()
+        loc("[data-entry-action=junior]" if grade=="中三" else "[data-entry-action]").click()
     def check(label):
         assert not errors, errors
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
@@ -88,7 +88,7 @@ def verify(browser, site, width):
         expect(loc("#catalog-search")).to_have_value("JS3648")
         check("未選年級直接探索、配對和短練，可保留課程搜尋")
 
-        button("中三").click()
+        button("中四").click()
         task("activity")
         loc("#jr-query").fill("畫畫")
         panel=next_actions("activity")
@@ -103,8 +103,8 @@ def verify(browser, site, width):
         task("subjects")
         expect(loc("[data-j-add=art]").first).to_be_visible()
         close()
-        expect(button("中三")).to_have_attribute("aria-pressed","true")
-        check("中三試活動 試相關活動、了解職業及跨任務保留年級")
+        expect(button("中四")).to_have_attribute("aria-pressed","true")
+        check("高中試活動 試相關活動、了解職業及跨任務保留年級")
 
         page.goto(site+"?shared=1")
         activity_mode(page, compare=True)
@@ -115,7 +115,7 @@ def verify(browser, site, width):
         expect(loc("#occupation-role")).to_have_value("化學師")
         button("← 返回初中選科").click()
         expect(loc("[data-j-pair]")).to_contain_text("2/2")
-        check("中三比較活動 對照後探索職業及返回原組合")
+        check("高中比較活動 對照後探索職業及返回原組合")
 
         begin("中三")
         loc("[data-j-step=compare]").click()
@@ -128,8 +128,9 @@ def verify(browser, site, width):
         for slot,key in enumerate(["bio","chem"],1):
             loc(f'[data-j-block="{key}"]').select_option(str(slot))
         expect(next_actions("plan").locator('[data-plan-guide="2"]')).to_be_visible()
-        loc("[data-j-jump]").click()
-        expect(loc("#jr-course-search")).to_be_focused()
+        expect(loc("[data-j-jump],#jr-course-search")).to_have_count(0)
+        loc('[data-plan-guide="2"]').click()
+        expect(loc("[data-j-message]")).to_contain_text("加入後備")
         check("中三 按選科進度建議首選、核對欄次及排後備")
 
         begin("中四")

@@ -9,6 +9,20 @@ export const newPlan=()=>({ids:[],ext:"",blocks:{}});
 export const newJunior=()=>({step:"intro",grade:3,school:null,offered:false,plans:[newPlan(),newPlan()],checks:[],
   search:"",area:"",group:"",courseQuery:"",target:"JS1801"});
 
+// An activity search must not hide unrelated electives when switching to the
+// full list. Keep both sets of filters in memory, never in the school link.
+export function choiceStep(s,step){
+  if(s.step===step)return;
+  if(s.step==="activity"||s.step==="pick"){
+    s.filters??={};
+    s.filters[s.step]={search:s.search,area:s.area,group:s.group};
+  }
+  if(step==="activity"||step==="pick"){
+    Object.assign(s,s.filters?.[step]??{search:"",area:"",group:""});
+  }
+  s.step=step;
+}
+
 const technology=id=>id==="food"||id==="living";
 export function toggleSubject(plan,id){
   if(!Object.hasOwn(subjectNames,id))throw Error("無效的選修科");

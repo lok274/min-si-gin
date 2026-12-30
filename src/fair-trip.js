@@ -51,6 +51,7 @@ export const spots={
     choices:[["畫筆","畫筆同顏料一出，路過嘅人就知道有設計工作可以試。"],["機械人","有機械人做招牌，同學都想試吓寫指令。"]]}
 };
 export const stopIds=Object.keys(spots);
+export const spotName=(id,choosing)=>choosing&&id==="street"?"體驗街":spots[id].name;
 export const stopFor=(year,mission=false)=>stopIds.find(id=>spots[id].year===year&&Boolean(spots[id].mission)===mission);
 
 // Names and requirements of locked badges never go into the displayed card.

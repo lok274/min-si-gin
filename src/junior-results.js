@@ -127,7 +127,7 @@ export function showSuggestions(out,s,index,row,apply){
   const none=review?"此課程另有條件，請先核對上列要求及向院校查詢。":
     "在現有科目和欄次下找不到合適方案。請檢查未開辦科目或向老師查詢其他時段。";
   out.innerHTML=`<section tabindex="-1" class="jr-proposals"><h4>${title}</h4>
-    ${choices.length?`<p>${row?"只對照科名及認可科數。":"只按校本選科表，未套用目標課程要求。"}
+    ${choices.length?`<p>${row?"只對照科名及認可科數。":"只按校本選科表試排。"}
       ${s.school?"已按校本表排欄，學額及獨立安排需另查。":"假設可選 2 至 3 科，新增科目的欄次待查。"}
       增、減或替換一科各計一次，改動數學延伸另計一次。下列為改動較少的例子，同分只列部分。</p>
       ${choices.map(({plan,change},i)=>`<div class="jr-proposal"><div><b>${titles(planKeys(plan))}</b>

@@ -81,18 +81,18 @@ let sharedDevice = sharedEntrance;
 const standardTitle="面試見｜香港選科、升學及面試練習";
 const standardSubtitle=document.querySelector(".brand-sub").textContent;
 const planning=planner({dialog,pausedPractice,
-  // A class link can open the fair directly. Explicit school and lesson links keep their own entry.
-  initialGrade:schoolEntry||entryParams.has("lesson")?null:entryParams.get("grade"),
+  // A lesson remains a lesson. A shared timetable opens the S3 worksheet.
+  initialGrade:entryParams.has("lesson")?null:schoolEntry?"3":entryParams.get("grade"),
   changeMode(){
-    // Rebuild the home view only when entering/leaving exploration. Keep the
+    // Rebuild the home view when changing the available tools. Keep the
     // other grades' drafts in memory, outside the visible and keyboard UI.
     cancelRecentUndo();
     render();
     screen.querySelector('[data-audience][aria-pressed=true]')?.focus({preventScroll:true});
   },shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
   handover:()=>{
-    if(!sharedDevice||!confirm(planning.exploring?
-      "清除本分頁所有年級的遊戲進度、印章、造型、收藏及其他暫存資料（包括答案和錄音），然後交機？":
+    if(!sharedDevice||!confirm(planning.focused?
+      "清除本分頁所有年級的遊戲進度、印章、造型、收藏及其他暫存資料（包括"+(planning.grade===3?"選科組合、":"")+"答案和錄音），然後交機？":
       "清除本分頁的選科、成績、清單、嘉年華進度、印章、造型和收藏、面試答案、錄音及暫存資料，然後交機？"))return;
     recentDraws.clear();
     nextTicketByBlock.clear();
@@ -1024,7 +1024,11 @@ function expireRecentUndo() {
   if (undoWasFocused) screen.focus({preventScroll:true});
 }
 function privacyHint() {
-  if(planning.exploring&&!sharedDevice)return "重新載入或關閉分頁會清除遊戲紀錄。";
+  if(planning.grade===3){
+    const reminder="重載後會清除選科和活動紀錄。";
+    return sharedDevice?"共用模式已開啟。用完請按「清除並交機」。":reminder;
+  }
+  if(planning.focused&&!sharedDevice)return "重新載入或關閉分頁會清除遊戲紀錄。";
   if (sharedEntrance) return "共用模式已開啟。網站不會讀取或儲存私人紀錄。";
   return sharedDevice ? "暫停讀寫私人紀錄。重新載入後要再開啟共用模式。"
     : "預設只記住最近課程和題號。清單和檔案由你選擇是否儲存。";
@@ -1036,13 +1040,13 @@ function clearDevice() {
   Object.assign(catalogue,initialCatalogue);
   expandedFilters=false;
   resetPaths();
-  if(!planning.exploring)refreshCatalogue();
+  if(!planning.focused)refreshCatalogue();
   cancelRecentUndo();
   recentDraws.clear();
   recentCourseIds = [];
   let cleared = planning.clear();
   try { clearHistory(localStorage); } catch { cleared = false; }
-  if(planning.exploring){
+  if(planning.focused){
     const status=screen.querySelector("#privacy-hint");
     status.textContent=cleared?"已清除所有年級的紀錄。":"已清除分頁紀錄，但未能確認本機儲存。請檢查瀏覽器網站資料。";
     status.focus();
@@ -1053,7 +1057,7 @@ function clearDevice() {
     "已清除分頁紀錄，但未能確認本機儲存。請檢查瀏覽器網站資料。")?.focus();
 }
 function home() {
-  const intro=planning.exploring?"":`<section class="hero">
+  const intro=planning.focused?"":`<section class="hero">
     <div class="hero-copy"><p class="eyebrow">香港 · <span data-study-title>${planning.label}</span></p>
     <h1>你讀中幾？</h1></div>${sceneStage("campus",{className:"campus-hero"})}</section>`;
   return `${intro}${planning.entry()}
@@ -1063,8 +1067,8 @@ function home() {
     ${sharedEntrance ? "" : `<button class="back small" data-action="clear-device">清除此裝置的紀錄</button>`}
   </div>
   <p class="hint" id="privacy-hint" tabindex="-1">${privacyHint()}</p>
-  ${sharedEntrance||planning.exploring ? "" : '<a class="school-entry" href="?shared=1">學校共用入口 ↗</a>'}
-  ${planning.exploring?"":homeDirectory()}`;
+  ${sharedEntrance||planning.focused ? "" : '<a class="school-entry" href="?shared=1">學校共用入口 ↗</a>'}
+  ${planning.focused?"":homeDirectory()}`;
 }
 function homeDirectory(){
   return `<details class="course-section" ${planning.grade<=5&&!catalogue.search&&!hasCatalogueFilter()&&!catalogue.browse&&!catalogue.byJob?"":"open"}>
@@ -1715,10 +1719,11 @@ function presentScreenScene() {
 
 function render() {
   clearPlayback();
-  const exploring=state.page===0&&planning.exploring;
-  document.body.toggleAttribute("data-interests",exploring);
-  document.title=exploring?"面試見｜校園嘉年華":standardTitle;
-  document.querySelector(".brand-sub").textContent=exploring?"興趣探索":standardSubtitle;
+  const focused=state.page===0&&planning.focused;
+  const choosing=focused&&planning.grade===3;
+  document.body.toggleAttribute("data-interests",focused);
+  document.title=choosing?"面試見｜中三選科與興趣探索":focused?"面試見｜校園嘉年華":standardTitle;
+  document.querySelector(".brand-sub").textContent=choosing?"高中選科與興趣探索":focused?"興趣探索":standardSubtitle;
   document.body.dataset.page = state.page;
   document.body.toggleAttribute("data-lesson",Boolean(state.short && state.page!==0) || state.page===9);
   screen.innerHTML = renderPage[state.page]();
@@ -2068,11 +2073,11 @@ document.addEventListener("click", event => {
   if (state.page===5 && event.detail>1 && ["submit","skip","confirm-exit"].includes(data.action)) return;
   if (data.pausePractice!==undefined)return pausePractice();
   if (state.page===0){
-    if(planning.exploring&&data.step==="0"){
+    if(planning.focused&&data.step==="0"){
       screen.querySelector('[data-audience][aria-pressed=true]')?.focus();
       return window.scrollTo(0,0);
     }
-    if(data.resume==="practice"&&!planning.exploring)return resumePractice();
+    if(data.resume==="practice"&&!planning.focused)return resumePractice();
     if(data.discardPractice!==undefined&&paused)return exitWithConfirmation(()=>{
       clearPractice();haltTimer(true);planning.refreshProgress();
       focusCatalogueItem(screen.querySelector("[data-task-menu]"));
@@ -2080,7 +2085,7 @@ document.addEventListener("click", event => {
     if(data.resume||data.fairOpen||data.fairMission!==undefined||data.fairExplore!==undefined||data.finishShared!==undefined||data.toggleVisits!==undefined)return planning.action(data);
   }
   if (data.helpGuide)return launchGuide(target);
-  if (data.taskMenu!==undefined&&state.page===0&&!planning.exploring){
+  if (data.taskMenu!==undefined&&state.page===0&&!planning.focused){
     target.focus({preventScroll:true});
     return openDialog("今日你想做咩？",taskMenu(planning.grade),true);
   }
@@ -2207,7 +2212,7 @@ document.addEventListener("click", event => {
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "clear-device":
-      if(planning.exploring)return openDialog("清除所有年級的紀錄？",`<p>這會刪除本瀏覽器內《面試見》的所有紀錄，包括遊戲進度、收藏、清單、已儲存的檔案、答案和錄音。清除後不能還原。</p>
+      if(planning.focused)return openDialog("清除所有年級的紀錄？",`<p>這會刪除本瀏覽器內《面試見》的所有紀錄，包括遊戲進度、收藏、清單、已儲存的檔案、答案和錄音。清除後不能還原。</p>
         <div class="actions"><button data-action="close" class="quiet">保留紀錄</button>
         <button class="cta" data-action="confirm-clear-device">清除這些紀錄</button></div>`);
       return openDialog("清除本機練習及升學紀錄？", `<p>清除後不能還原。</p><ul class="list"><li>最近課程和抽題紀錄</li><li>升學清單、申請進度和已存生涯檔案</li><li>本分頁的成績配對、嘉年華進度、印章、造型和收藏、訓練紀錄和暫停中的練習（包括答案及錄音）</li></ul><p>只影響這個瀏覽器內的「面試見」資料。</p>
@@ -2428,18 +2433,18 @@ document.addEventListener("change",event => {
     return;
   }
   if (event.target.id === "shared-device") {
-    if((paused||planning.hasTrip)&&!confirm("轉換模式會清除本分頁所有年級的遊戲進度、收藏、答案、錄音及未另存的資料。確定轉換？")){
+    if((paused||planning.hasTrip||planning.hasWorksheet)&&!confirm("轉換模式會清除本分頁所有年級的遊戲進度、收藏、答案、錄音及未另存的資料。確定轉換？")){
       event.target.checked=sharedDevice;
       return;
     }
     clearPractice();haltTimer(true);catalogueOrigin=null;
     sharedDevice = sharedEntrance || event.target.checked;
-    planning.reset(undefined,planning.exploring);
+    planning.reset(undefined,planning.focused);
     screen.querySelector(".privacy-controls [data-finish-shared]").hidden=!sharedDevice;
     resetPaths();
     Object.assign(catalogue,initialCatalogue);
     expandedFilters=false;
-    if(!planning.exploring)screen.querySelector("[data-course-directory]").innerHTML=catalogueContents();
+    if(!planning.focused)screen.querySelector("[data-course-directory]").innerHTML=catalogueContents();
     cancelRecentUndo();
     recentDraws.clear();
     recentCourseIds = [];
@@ -2574,3 +2579,12 @@ window.addEventListener("beforeunload",event=>{
 });
 go(entryParams.has("lesson") ? 9 : 0);
 if(schoolEntry&&!entryParams.has("lesson"))planning.action({planner:"junior"});
+// Opening a teacher's QR URL from ?shared=1 can change only the fragment.
+// The browser then keeps the current document, including any teacher dialog.
+window.addEventListener("hashchange",()=>{
+  if(entryParams.has("lesson")||!location.hash.startsWith("#school="))return;
+  if(!sharedEntrance||state.page!==0)return location.reload();
+  document.querySelector("dialog[data-student-guide][open]")?.close();
+  planning.action({audience:"choose"});
+  planning.action({entryAction:"junior"});
+});

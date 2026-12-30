@@ -1,4 +1,5 @@
 import {workExamples,planSuggestions,relatedActivities} from "./next-steps.js";
+import {choiceTabs,choiceHeader,choiceDetails,choicePair,choiceSubject,mathsBasics,topicButtons} from "./choice-view.js";
 import "./next-steps.css";
 import {readPhrase,negativeHint} from "./interest-words.js";
 import {guideFocus,helpButton,shorterSearch} from "./student-help.js";
@@ -12,7 +13,7 @@ import {schoolPanel,bindSchool,schoolLabels} from "./school-view.js";
 import {contrast} from "./junior-analysis.js";
 import {outcome,renderAnalysis,showSuggestions} from "./junior-results.js";
 import {referenceFor} from "./junior-reference.js";
-import {subjectNames,extensionNames,planNames,blockNames,newJunior,toggleSubject,
+import {subjectNames,extensionNames,planNames,blockNames,newJunior,choiceStep,toggleSubject,
   switchExtension,setBlock,schoolWarnings,comparePlans,freeBlocks,replacements} from "./junior-plan.js";
 import "./junior.css";
 
@@ -66,14 +67,14 @@ function intro(){
       <p>家長可以問「如果朋友選了另一科，你還會選這科嗎？如果功課比預期多，你打算怎樣分配時間？」</p>
       <p>把首選和後備組合拿給老師看，問清校內分配方法。比較頁有四條問題可逐項勾選。</p></details>`;
 }
-function pick(s,mode){
+function pick(s,mode,game){
   const tip=["","先試一個活動。你喜歡哪一步？","試兩個活動。你較喜歡哪個？","揀首選和後備，再按「比較組合」檢查撞堂。"][s.grade];
-  return `<p class="jr-task"><b>${mode?["","試活動","比較活動","揀選修科"][mode]:grades[s.grade]}</b>　${tip}</p>
+  return `${s.choosing?choiceHeader(s.step==="activity",game):`<p class="jr-task"><b>${mode?["","試活動","比較活動","揀選修科"][mode]:grades[s.grade]}</b>　${tip}</p>`}
     ${s.grade===1?`<details class="jr-example"><summary>唔知點開始？睇個例子</summary>
       <p>試畫兩張校運會海報。一張把跑手畫在中間，另一張放在左邊。問同學第一眼看到甚麼。</p>
       <p>試完可以這樣說：「我最鍾意移動跑手的位置，因為同一幅畫會有不同感覺。」</p>
       <button type="button" class="outline recovery" data-j-start>試做海報活動</button></details>
-      <div class="student-help" data-j-topics>${["畫畫及設計","做實驗","電腦及遊戲","閱讀及創作","幫助別人","我仲未知道"].map(word=>`<button class="outline recovery" data-j-topic="${word}">${word}</button>`).join("")}</div>`:""}
+      ${topicButtons()}`:""}
     ${mode===1||mode===2?`<button type="button" class="back small" data-j-activity-mode>${mode===1?"比較兩個活動":"返回試活動"}</button>`:""}
     <label class="plan-field">搜尋科目或活動<input id="jr-query" type="search" placeholder="例如 我鍾意畫畫、做實驗" maxlength="60" value="${esc(s.search)}"></label>
     <details class="jr-more" ${s.area||s.group?"open":""}>
@@ -89,11 +90,11 @@ function pick(s,mode){
       ${s.school?`<label class="plan-chip"><input type="checkbox" data-j-offered ${s.offered?"checked":""}>只看校本開辦科目</label>`:""}
       <span data-j-count tabindex="-1" role="status"></span></div>
     <div class="student-help" data-j-help></div>
-    ${s.grade===2?'<section class="study-step" data-j-pair tabindex="-1" hidden></section>':""}
+    ${s.grade===2||s.step==="activity"?'<section class="study-step" data-j-pair tabindex="-1" hidden></section>':""}
     <div class="jr-basket" data-j-basket aria-live="polite"></div>
     <p class="plan-feedback" role="status" data-j-message></p>
     <div class="plan-grid" data-j-cards></div>
-    <p class="hint">共 19 個甲類選修科，另有應用學習及其他語言。科技與生活分兩個範疇，只計一科。每個組合最多三科，可在「比較組合」加選 M1 或 M2。大專入學要求以報讀當年為準。</p>`;
+    ${s.choosing?"":'<p class="hint">共 19 個甲類選修科，另有應用學習及其他語言。科技與生活分兩個範疇，只計一科。每個組合最多三科，可在「比較組合」加選 M1 或 M2。大專入學要求以報讀當年為準。</p>'}`;
 }
 
 function picks(s){
@@ -116,13 +117,16 @@ function card(s,id,group){
   const label=id==="apl"?"乙類":id==="lang"?"丙類":"甲類";
   const actions=`<div class="jr-actions${s.grade===1?" jr-optional":""}">${planNames.map((name,i)=>`<button class="outline small" data-j-add="${id}" data-j-plan="${i}"
        aria-label="${subjectNames[id]} · ${name}" aria-pressed="${s.plans[i].ids.includes(id)}">${name}</button>`).join("")}</div>`;
+  const heading=`<h4>${subjectNames[id]}</h4>
+    ${s.school?`<span class="jr-chip">校本表 · ${schoolLabels(s.school,id)}</span>`:""}`;
+  if(s.choosing)return `<article class="plan-card jr-card" data-j-subject="${id}">
+    ${heading}${choiceDetails(id,s.step==="activity",actions)}</article>`;
   const activity=s.grade===1
     ? o.tryIt.split(/(?<=，)(?=再|然後|請|比較|試|記下|寫下|想想)/u).map(part=>`<span>${esc(part)}</span>`).join("")
     : esc(o.tryIt);
   const directions=o.areas?`<p><b>可探索的方向</b>　${o.areas.map(esc).join("、")}</p>`:"";
   return `<article class="plan-card jr-card" data-j-subject="${id}">
-    <h4>${subjectNames[id]}</h4>
-    ${s.school?`<span class="jr-chip">校本表 · ${schoolLabels(s.school,id)}</span>`:""}
+    ${heading}
     ${s.grade===3?`${actions}<p>${esc(o.learn)}</p>`:`<p class="jr-try"><b>試一試</b>${activity}</p>`}
     ${s.grade===2?`<p><b>想一想</b>　${esc(o.interest)}</p>${directions}`:""}
     ${s.grade===2?`<button class="outline recovery" data-pair-id="${id}">加入對照</button>`:""}
@@ -143,11 +147,12 @@ function card(s,id,group){
 function filtered(s){
   const {text,activity,job,negative}=readPhrase(s.search);
   if(negative)return [];
-  const interest=activity??job;
+  const interest=activity??(s.choosing?null:job);
   const results=groups.filter(g=>!s.group||g.label===s.group).flatMap(g=>g.ids.filter(id=>{
-    const o=subjects[id];
-    return (!s.school||!s.offered||s.school.slots[id])&&(!s.area||o.areas?.includes(s.area))&&
-      (interest&&text!=="畫畫"?interest.subjects.includes(id):[subjectNames[id],o.learn,o.interest,o.tryIt,aliases[id],...(o.areas??[]).flatMap(k=>[k,fields[k][0]])].join(" ").normalize("NFKC").toLowerCase().includes(text));
+    const o=s.choosing?choiceSubject(id):subjects[id];
+    const fieldsForSubject=subjects[id].areas??[];
+    return (!s.school||!s.offered||s.school.slots[id])&&(!s.area||fieldsForSubject.includes(s.area))&&
+      (interest&&(s.choosing||text!=="畫畫")?interest.subjects.includes(id):[subjectNames[id],o.learn,o.interest,o.tryIt,aliases[id],...fieldsForSubject.flatMap(k=>[k,fields[k][0]])].join(" ").normalize("NFKC").toLowerCase().includes(text));
   }).map(id=>({id,label:g.label})));
   // Prioritise available electives without changing a student's explicit filter.
   if(s.grade===3 && s.school)results.sort((a,b)=>Number(!!s.school.slots[b.id])-Number(!!s.school.slots[a.id]));
@@ -198,22 +203,22 @@ function compare(s){
   const diff=comparePlans(s.plans);
   const empty=s.plans.every(p=>!p.ids.length&&!p.ext);
   const states=s.plans.map(p=>feasibility(p,s.school));
-  const {message,steps}=planSuggestions(states,s.plans[0].ids.length>0);
-  const jump='<button class="path-text" data-j-jump>按目標課程試排 →</button>';
+  const {message,steps}=planSuggestions(states,s.plans[0].ids.length>0,s.choosing);
+  const jump=s.choosing?"":'<button class="path-text" data-j-jump>按目標課程試排 →</button>';
   return `<h3>比較首選和後備</h3>
     ${s.grade===3?`<section class="study-step" data-next-steps="plan"><strong>下一步 · ${message}</strong>
-      <div class="student-help">${steps.map((n,i)=>`<button class="${i===0?"cta":"back"} small" data-plan-guide="${n}">${["揀首選","核對欄次","排後備","看升學方向"][n]}</button>`).join("")}
+      <div class="student-help">${steps.map((n,i)=>`<button class="${i===0?"cta":"back"} small" data-plan-guide="${n}">${["揀首選","核對欄次","排後備","看升學方向","向老師確認"][n]}</button>`).join("")}
       ${jump}</div></section>`:""}
     <p>這是練習，不會向學校提交志願。<br>${s.school?"已按校本表排欄，如要試其他時段，可手動改選。":"對照學校選科表逐科填欄。X1 即第 1 欄。也可用校本表自動排欄。"}</p>
     ${s.grade===3?"":`<div class="plan-row">${jump}</div>`}
     ${empty?'<button class="outline small" data-j-example>試用例子 · 生物配化學或經濟</button>':""}
-    <details data-j-maths><summary>M1 還是 M2？</summary>${mathNote}</details>
+    <details data-j-maths><summary>M1 還是 M2？</summary>${s.choosing?mathsBasics:mathNote}</details>
     <div class="plan-grid">${s.plans.map((p,i)=>planCard(p,i,s.school)).join("")}</div>
     ${s.school&&s.plans[0].ids.length?`<button class="outline small" data-j-backup>根據首選試排後備</button><div data-j-backup-options></div>`:""}
     ${diff?`<div class="plan-note" data-j-diff><b>兩邊都選了</b>　${titles(diff.common)||"沒有相同科目"}
       <p>${!diff.onlyFirst.length&&!diff.onlySecond.length?"組合選科相同，可再看時段有沒有不同。":
          "只在首選　"+(titles(diff.onlyFirst)||"無")+"<br>只在後備　"+(titles(diff.onlySecond)||"無")}</p></div>`:""}
-    <section class="jr-analysis" data-j-analysis></section>
+    ${s.choosing?"":`<section class="jr-analysis" data-j-analysis></section>
     <section class="jr-reference">
       <h3>大專課程會指定選修科嗎？</h3>
       <p><b>以下是 2027/28 學年聯招例子。</b> 例如 2026/27 年讀中三的同學，正常進度是 2030 年考 DSE，屆時要求可能改變。現階段先了解科目，報名前再看當屆公布。</p>
@@ -223,7 +228,7 @@ function compare(s){
       <label class="plan-field">搜尋聯招例子<input type="search" id="jr-course-search" maxlength="80" value="${esc(s.courseQuery)}" placeholder="輸入 JS 編號、院校或課程"></label>
       <label class="plan-field"><span data-j-course-count></span><select id="jr-course"></select></label>
       <div data-j-reference aria-live="polite"></div>
-    </section>
+    </section>`}
     <details class="jr-tasks" open><summary>帶去問老師的四個問題 <span data-j-progress>${s.checks.length} / 4</span></summary>
       ${prompts.map((x,i)=>`<label><input type="checkbox" data-j-check="${i}" ${s.checks.includes(i)?"checked":""}>${x}</label>`).join("")}
     </details>
@@ -253,36 +258,65 @@ export function renderJunior(root,ctx){
   const s=ctx.state.junior??=newJunior();
   // The study view defaults to S3. An activity shortcut or a year from an
   // older portfolio must not change the home audience or rewrite a saved year.
-  const view=()=>({...s,grade:ctx.visit.taskMode??3});
-  if(location.hash.startsWith("#school=")&&!s.schoolHash){
-    s.schoolHash=true;
+  const {choosing}=ctx;
+  const view=()=>({...s,grade:ctx.visit.taskMode??3,choosing});
+  if(choosing&&s.step==="intro")choiceStep(s,"pick");
+  if(choosing&&location.hash.startsWith("#school=")&&s.schoolHash!==location.hash){
+    s.schoolHash=location.hash;
     try{
       s.school=schoolFromHash(location.hash);
+      s.gridDraft=null;
+      s.gridNotice="";
+      s.offered=false;
       s.plans.forEach(p=>autoAssign(p,s.school));
       s.linkNotice="從分享連結載入，請先核對本屆校方通告。";
-      if(s.step==="intro")s.step="pick";
-    }catch{s.linkNotice="分享連結無效，未有套用。請向老師索取新連結。";}
+    }catch{s.linkNotice="分享連結無效，"+(s.school?"仍沿用原來的選科表。":"未有套用。")+"請向老師索取新連結。";}
   }
   const $=selector=>root.querySelector(selector);
   const all=selector=>root.querySelectorAll(selector);
   let courses;
-  const pair=ctx.visit.pair??=[];
+  const pair=choosing?(s.pair??=[]):(ctx.visit.pair??=[]);
+  function dismissSwap(){
+    const prompt=$("[data-swap-activity]");
+    if(!prompt)return;
+    prompt.previousElementSibling.hidden=false;
+    prompt.remove();
+  }
+  function offerSwap(button,id){
+    dismissSwap();
+    const help=document.createElement("div");
+    help.className="student-help";
+    help.dataset.swapActivity=id;
+    help.textContent="已揀兩科，要換走哪一科？";
+    for(const [index,old] of pair.entries())helpButton(help,subjectNames[old],()=>{
+      pair[index]=id;
+      if(s.step==="activity")renderPair();
+      else changeStep("activity");
+      guideFocus($("[data-j-pair] h3"));
+    });
+    helpButton(help,"取消",()=>{dismissSwap();button.focus();});
+    button.hidden=true;
+    button.after(help);
+    help.querySelector("button").focus();
+  }
   function renderPair(){
     const panel=$("[data-j-pair]");
     if(!panel)return;
+    dismissSwap();
     for(const b of all("[data-pair-id]")){
       const selected=pair.includes(b.dataset.pairId);
-      b.disabled=!selected&&pair.length===2;
+      b.disabled=!choosing&&!selected&&pair.length===2;
       b.setAttribute("aria-pressed",String(selected));
-      b.textContent=selected?"取消對照":"加入對照";
+      b.textContent=selected?"取消對照":choosing&&pair.length===2?"換入對照":"加入對照";
       b.setAttribute("aria-label",b.textContent+" · "+subjectNames[b.dataset.pairId]);
     }
     panel.hidden=!pair.length;
     if(!pair.length){panel.replaceChildren();return;}
-    const line=(name,describe)=>`<div class="pair-line"><strong>${name}</strong>${pair.map(id=>`<p><b>${subjectNames[id]}</b>　${esc(describe(subjects[id]))}</p>`).join("")}</div>`;
+    const line=(name,describe)=>`<div class="pair-line"><strong>${name}</strong>${pair.map(id=>`<p><b>${subjectNames[id]}</b>　${esc(describe(choosing?choiceSubject(id):subjects[id]))}</p>`).join("")}</div>`;
     panel.innerHTML=`<h3 tabindex="-1">活動對照 · ${pair.length}/2</h3>
       <div class="student-help">${pair.map(id=>`<button class="back small" data-pair-remove="${id}">換走${subjectNames[id]}</button>`).join("")}</div>
       ${pair.length===1?'<p>再揀一科。改搜尋詞會保留已選活動。</p>':
+        choosing?choicePair(pair,line):
         line("試做甚麼",o=>o.tryIt)+line("喜歡哪種學習方式",o=>o.interest)+line("探索方向",o=>o.areas?.join("、")||o.learn)+
         `<p>哪份工作會用到剛才試的技巧？</p>
         <div class="student-help" data-next-steps="pair">
@@ -302,12 +336,14 @@ export function renderJunior(root,ctx){
     const previous={search:s.search,area:s.area,group:s.group,offered:s.offered};
     s.search=$("#jr-query").value=word;
     // An activity demonstration is not a claim about a school's provision.
-    if(subject&&!filtered(view()).some(r=>r.id===subject)){
+    const sampling=choosing&&!word&&!subject;
+    if(sampling||(subject&&!filtered(view()).some(r=>r.id===subject))){
       s.area=s.group=$("#jr-area").value=$("#jr-group").value="";
       s.offered=false;
       if($("[data-j-offered]"))$("[data-j-offered]").checked=false;
     }
-    refreshCards(previous);
+    const changed=Object.keys(previous).some(k=>previous[k]!==s[k]);
+    refreshCards(!choosing||changed?previous:undefined);
     const target=(subject&&$(`[data-j-subject="${subject}"] .jr-try`))||$("[data-j-count]");
     target.tabIndex=-1;
     guideFocus(target);
@@ -337,15 +373,18 @@ export function renderJunior(root,ctx){
     }
     const current=view(),results=filtered(current);
     const {text,activity,job,negative}=readPhrase(s.search);
-    const direction=text==="畫畫"?null:(activity??job);
-    count.textContent=negative?negativeHint:results.length+" 個選項"+(direction?" · 按「"+direction.label+"」探索，並非必修科目":"");
+    const direction=choosing?activity:text==="畫畫"?null:(activity??job);
+    count.textContent=negative?(choosing?"請直接輸入想試的活動或科目。":negativeHint):
+      results.length+" 個選項"+(direction&&!choosing?" · 按「"+direction.label+"」探索，並非必修科目":"");
     $("[data-j-all]").hidden=!s.search&&!s.area&&!s.group&&!s.offered;
     $(".jr-more summary").textContent=s.area||s.group?"已篩選 · "+[s.area,s.group].filter(Boolean).join("、"):"按興趣或學習領域篩選";
     $("[data-j-cards]").before($("[data-j-message]"));
     $("[data-j-message]").textContent="";
-    const preview=current.grade===1&&!s.search&&!s.group&&!s.area&&!s.offered&&!ctx.visit.showAll;
-    if(current.grade===1){
-      $("[data-j-topics]").hidden=!!s.search;
+    const activityView=current.grade===1||s.step==="activity";
+    const preview=activityView&&!s.search&&!s.group&&!s.area&&!s.offered&&!ctx.visit.showAll;
+    if(activityView){
+      if(!choosing)$("[data-j-topics]").hidden=!!s.search;
+      else for(const b of all("[data-j-topic]"))b.setAttribute("aria-pressed",String(b.dataset.jTopic===s.search));
       if(preview){
         count.textContent="先試 3 個活動";
         helpButton(help,"查看全部 "+results.length+" 個選項",()=>{
@@ -358,12 +397,12 @@ export function renderJunior(root,ctx){
     const visible=preview?results.filter(r=>["bio","art","clit"].includes(r.id)):results;
     $("[data-j-cards]").innerHTML=visible.map(x=>card(current,x.id,x.label)).join("");
     if(previous){
-      count.textContent+=s.search?" · 已改用「"+s.search+"」":" · 已清除關鍵字";
+      if(!choosing)count.textContent+=s.search?" · 已改用「"+s.search+"」":" · 已清除關鍵字";
       helpButton(help,"復原搜尋",()=>change(previous));
     }
     if(!results.length){
       const before={search:s.search,area:s.area,group:s.group};
-      const hits=search=>filtered({...s,search}).length;
+      const hits=search=>filtered({...current,search}).length;
       const short=shorterSearch(s.search,hits);
       const words=negative?[]:[...new Set([short,"做實驗","畫畫","電腦科","煮嘢食"].filter(word=>word&&hits(word)))].slice(0,3);
       if(words.length){
@@ -418,31 +457,44 @@ export function renderJunior(root,ctx){
     $(`[data-j-combination="${index}"]`).scrollIntoView({block:"start"});
   }
   function draw(){
-    root.innerHTML=`<div class="junior">
-      <div class="jr-steps" role="group" aria-label="初中選科步驟">${Object.entries(stages).map(([k,v],i)=>
-        `<button type="button" data-j-step="${k}" ${s.step===k?'aria-current="step"':""}><span>${i+1}</span>${v}</button>`).join("")}</div>
+    const browsing=s.step==="pick"||s.step==="activity";
+    root.innerHTML=`<div class="junior${choosing?" jr-choice":""}">
+      <div class="jr-steps" role="group" aria-label="${choosing?"選科與興趣探索":"初中選科步驟"}">${Object.entries(choosing?choiceTabs:stages).map(([k,v],i)=>
+        `<button type="button" data-j-step="${k}" ${s.step===k?'aria-current="step"':""}>${choosing?"":`<span>${i+1}</span>`}${v}</button>`).join("")}</div>
       ${s.school||s.linkNotice?`<aside class="jr-school-status" role="status"><span>${esc(s.linkNotice||"")}
       ${s.school?`已套用校本表 · ${s.school.min===s.school.max?s.school.min:s.school.min+" 至 "+s.school.max} 科，M1／M2 另計。`:""}</span>
       </aside>`:""}
-      <div class="jr-page">${s.step==="intro"?intro():s.step==="pick"?pick(view(),ctx.visit.taskMode):s.step==="school"?schoolPanel(s):compare(view())}</div>
-      <div class="jr-foot"><small>${ctx.store.shared?"共用模式下選科練習只留在本分頁。":"可在生涯檔案保存選科組合，未保存的選擇會在重載後清除。"}資料整理於 2026 年 12 月。</small>
-      <button class="outline small" data-j-portfolio>生涯檔案</button>
+      <div class="jr-page">${s.step==="intro"?intro():browsing?pick(view(),ctx.visit.taskMode,ctx.fairGame):s.step==="school"?schoolPanel(s):compare(view())}</div>
+      <div class="jr-foot">${choosing?"<small>重載後會清除選科紀錄。可在「比較組合」列印或另存 PDF。</small>":`<small>${ctx.store.shared?"共用模式下選科練習只留在本分頁。":"可在生涯檔案保存選科組合，未保存的選擇會在重載後清除。"}資料整理於 2026 年 12 月。</small>
+      <button class="outline small" data-j-portfolio>生涯檔案</button>`}
       <button class="back small" data-j-reset>重設選科練習</button>
       ${ctx.store.shared?'<button class="outline small" data-j-handover>清除資料並交機</button>':""}</div></div>`;
     const dialog=root.closest("dialog");
     root.style.setProperty("--jr-sticky-top",Math.ceil(dialog.querySelector(".dialog-head").getBoundingClientRect().height)+"px");
-    if(s.step==="pick")refreshCards();
+    if(browsing)refreshCards();
     if(s.step==="school")bindSchool(root,s,draw,changeStep);
-    if(s.step==="compare"){
+    if(s.step==="compare"&&!choosing){
       updateCourses();
       renderAnalysis($("[data-j-analysis]"),courses,s,selectCode);
     }
   }
   function changeStep(step){
-    s.step=step;
+    if(choosing){
+      ctx.rememberChoice();
+      choiceStep(s,step);
+    }else s.step=step;
     draw();
     $(".jr-steps [aria-current]").focus({preventScroll:true});
     root.closest("dialog").scrollTop=0;
+  }
+  function focusSubject(id){
+    ctx.rememberChoice();
+    choiceStep(s,"pick");
+    Object.assign(s,{search:subjectNames[id],area:"",group:""});
+    if(!s.school?.slots[id])s.offered=false;
+    draw();
+    const heading=$(`[data-j-subject="${id}"] h4`);
+    if(heading){heading.tabIndex=-1;guideFocus(heading);}
   }
   function modify(el,fn,focus){
     const y=el.getBoundingClientRect().top;
@@ -491,6 +543,17 @@ export function renderJunior(root,ctx){
     const button=e.target.closest("button");
     if(!button)return;
     const d=button.dataset;
+    if(choosing&&d.pickSubject)return focusSubject(d.pickSubject);
+    const candidate=d.trySubject||d.pairId;
+    if(choosing&&candidate&&pair.length===2&&!pair.includes(candidate))return offerSwap(button,candidate);
+    if(choosing&&d.trySubject){
+      const id=d.trySubject;
+      if(!pair.includes(id))pair.push(id);
+      changeStep("activity");
+      if(pair.length===2)return guideFocus($("[data-j-pair] h3"));
+      ctx.visit.showAll=true;
+      return startActivity("",id);
+    }
     if(d.jRole)return ctx.openRole(null,workExamples[d.jRole]);
     if(d.jRelated)return startActivity(subjectNames[d.jRelated],d.jRelated);
     if(d.jStart!==undefined)return startActivity("畫畫","art");
@@ -517,12 +580,16 @@ export function renderJunior(root,ctx){
       renderPair();
       if(pair.length===2)return guideFocus($("[data-j-pair] h3"));
       if(!d.pairId)return guideFocus($("#jr-query"));
-      button.textContent=pair.includes(id)?"已揀一科，再揀一科":"加入對照";
+      if(!choosing)button.textContent=pair.includes(id)?"已揀一科，再揀一科":"加入對照";
       guideFocus(button);
       return;
     }
     if(d.planGuide!==undefined){
       const n=Number(d.planGuide);
+      if(n===4){
+        $(".jr-tasks").open=true;
+        return guideFocus($(".jr-tasks summary"));
+      }
       if(n===0||n===2&&!s.plans[1].ids.length){
         changeStep("pick");
         const message=$("[data-j-message]");
@@ -588,7 +655,7 @@ export function renderJunior(root,ctx){
       $("[data-j-activity-mode]").focus();
       return;
     }
-    if(d.jGrade==="1"||d.jGrade==="2")return ctx.exploreYear(Number(d.jGrade));
+    if(d.jGrade==="1"||d.jGrade==="2"||d.jGrade==="3"&&!ctx.grade&&!ctx.isTeacher)return ctx.exploreYear(Number(d.jGrade));
     if(d.jGrade)return modify(button,()=>{s.grade=Number(d.jGrade);ctx.changeJuniorGrade(s.grade);},`[data-j-grade="${d.jGrade}"]`);
     if(d.jAll!==undefined){
       s.offered=false;
@@ -623,7 +690,7 @@ export function renderJunior(root,ctx){
     if(d.jExample!==undefined){
       s.plans[0].ids=["bio","chem"];s.plans[1].ids=["bio","econ"];
       s.plans.forEach(p=>autoAssign(p,s.school));
-      s.target="JS1801";s.courseQuery="";
+      if(!choosing){s.target="JS1801";s.courseQuery="";}
       draw();$("[data-j-combination] [data-j-remove]").focus();
     }
     if(d.jExampleCourse){
@@ -635,8 +702,15 @@ export function renderJunior(root,ctx){
     if(d.jHandover!==undefined&&ctx.store.shared)return ctx.handover();
     if(d.jReset!==undefined&&confirm("清除兩個選科組合、選科篩選、未套用的草稿和問題清單？已套用的校本表會保留。")){
       pair.length=0;ctx.visit.showAll=false;
-      Object.assign(s,newJunior(),{grade:ctx.grade && ctx.grade<=3?s.grade:3,school:s.school,gridDraft:null,gridNotice:""});changeStep("intro");
+      delete s.filters;
+      Object.assign(s,newJunior(),{grade:ctx.grade && ctx.grade<=3?s.grade:3,school:s.school,gridDraft:null,gridNotice:""});
+      changeStep(choosing?"pick":"intro");
+      ctx.resetChoice();
     }
   };
-  draw();
+  if(choosing&&ctx.state.fromFair){
+    const id=ctx.state.fromFair;
+    delete ctx.state.fromFair;
+    focusSubject(id);
+  }else draw();
 }

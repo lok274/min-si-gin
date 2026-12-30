@@ -11,6 +11,7 @@ import {catalogueRows} from "../src/course-library.js";
 import {referenceFor} from "../src/junior-reference.js";
 import {occupationIndex} from "../src/career-directory.js";
 import {juniorOptions} from "../src/junior-subjects.js";
+import {choiceHeader} from "../src/choice-view.js";
 import {homeTools,audiences,missionLabel,fairLabel} from "../src/study-entry.js";
 import {continuation} from "../src/learning-progress.js";
 
@@ -19,7 +20,7 @@ const cards=[0,1,2];
 
 test("each invitation is junior-only, independent of the original route and free of choice data",()=>{
   for(const [key,{grade}] of Object.entries(audiences)){
-    const html=homeTools(key,[],()=>"");
+    const html=homeTools(key,[],()=>"")+(grade===3?choiceHeader(true):"");
     assert.equal(html.includes("data-fair-mission"),grade<=3);
     if(!(grade<=3))continue;
     const g=Object.assign(newGame(grade),{onlyMission:true,inMission:true,mission:fresh(grade,2)});

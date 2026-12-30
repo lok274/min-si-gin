@@ -29,7 +29,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc("[data-entry-action]").click()
+        loc("[data-entry-action=junior]" if grade=="中三" else "[data-entry-action]").click()
     def check(label):
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
@@ -51,14 +51,14 @@ def verify(browser, site, width):
         loc(".jr-card summary").first.press("Enter")
         loc(".jr-card summary").first.press("Enter")
         expect(loc(".jr-try")).to_be_visible()
-        check("中三試活動 分段閱讀、展開及收起後繼續")
+        check("高中試活動 分段閱讀、展開及收起後繼續")
         page.goto(site+"?shared=1")
         activity_mode(page, compare=True)
         page.get_by_label("搜尋科目或活動").fill("做實驗")
         expect(loc(".jr-card h4")).to_have_text(["生物","化學","物理"])
         expect(loc(".jr-card .jr-try b")).to_have_text(["試一試"]*3)
         expect(loc(".jr-card").get_by_text("想一想",exact=True)).to_have_count(3)
-        check("中三比較活動 逐科對照活動和興趣")
+        check("高中比較活動 逐科對照活動和興趣")
         begin("中三")
         page.get_by_label("搜尋科目或活動").fill("做實驗")
         for label in ["生物 · 首選","化學 · 首選","物理 · 後備"]:

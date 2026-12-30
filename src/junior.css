@@ -5,6 +5,25 @@
 .jr-steps button[aria-current] {color:var(--strong);border-color:var(--teal)}
 .jr-steps span {display:inline-grid;place-items:center;border-radius:100%;width:23px;height:23px;background:#e5ebdc;font-size:13px}
 .jr-steps button[aria-current] span {color:white;background:var(--teal)}
+.jr-choice .jr-discover {display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:12px;align-items:start}
+.jr-choice .jr-discover>div {flex:2 1 26rem}
+.jr-choice .jr-discover h3 {margin:0 0 10px}
+.jr-choice .jr-discover .student-help {margin:0}
+.jr-choice .jr-discover [aria-pressed=true] {color:white;background:var(--teal)}
+.jr-choice .jr-carnival {flex:1 1 15rem;border:1px solid #c9d7b6;background:#f4f8eb;border-radius:12px;padding:0 12px}
+.jr-choice .jr-games {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:6px;padding-bottom:12px}
+.jr-choice .jr-games button {min-height:44px;padding-inline:6px}
+.jr-choice .jr-basics-toggle {margin-bottom:12px}
+.jr-choice .jr-steps button {overflow-wrap:anywhere}
+.jr-choice .jr-steps button[aria-current] {background:#e4efdf;border-radius:8px 8px 0 0}
+.jr-choice .jr-try b {display:block}
+.jr-choice .jr-card .jr-actions {margin:8px 0}
+.jr-choice .jr-card [data-pair-id] {min-height:44px}
+.jr-choice .jr-card [data-pair-id][aria-pressed=true] {color:white;background:var(--teal)}
+@media(max-width:365px) {
+  .jr-choice .jr-steps {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+html.reading-large .jr-choice .jr-steps {grid-template-columns:repeat(2,minmax(0,1fr))}
 .junior .jr-lead {padding:18px 22px 22px;border-radius:16px;background:linear-gradient(118deg,#e1edda,#faf2d7)}
 .jr-lead .plan-row {margin-top:0}
 .junior .jr-lead h3 {font-size:clamp(20px,3.7vw,26px);margin-top:15px}

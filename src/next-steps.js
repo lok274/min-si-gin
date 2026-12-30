@@ -16,13 +16,14 @@ export const relatedActivities={
   pe:"bio",living:"design",food:"chem",tourism:"geog",apl:"tourism",lang:"elit"
 };
 
-export function planSuggestions([first,backup],hasFirst){
+export function planSuggestions([first,backup],hasFirst,schoolOnly=false){
   if(!hasFirst)return {message:"先揀首選科目",steps:[0]};
   if(first.status!=="fit")return {message:first.message,steps:[1,0]};
   if(backup.status!=="fit")return {
     message:backup.status==="empty"?"首選已排好，試排一個後備組合":backup.message,
-    steps:[2,3]
+    steps:schoolOnly?[2]:[2,3]
   };
+  if(schoolOnly)return {message:"兩個組合都排到，向老師確認開科和學額",steps:[4,2]};
   return {message:"兩個組合都排到，看看哪些課程指定選修科",steps:[3,2]};
 }
 

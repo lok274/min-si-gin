@@ -29,7 +29,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc("[data-entry-action]").click()
+        loc("[data-entry-action=junior]" if grade=="中三" else "[data-entry-action]").click()
     def activate(control):
         control.evaluate("el=>el.style.fontSize='200%'")
         assert control.evaluate("el=>el.scrollWidth<=el.clientWidth+1 && el.offsetHeight>=44")
@@ -57,7 +57,7 @@ def verify(browser, site, width):
         button("再試一個活動").click()
         button("電腦及遊戲").click()
         expect(loc("[data-j-subject=ict]")).to_be_visible()
-        check("中三試活動 興趣、完整名錄及海報示例直達")
+        check("高中試活動 興趣、完整名錄及海報示例直達")
 
         page.goto(site+"?shared=1")
         activity_mode(page, compare=True)
@@ -75,7 +75,7 @@ def verify(browser, site, width):
         expect(panel).to_contain_text("2/2")
         button("換走生物").click()
         expect(panel).to_contain_text("1/2")
-        check("中三比較活動 跨搜尋詞對照、探索及返回")
+        check("高中比較活動 跨搜尋詞對照、探索及返回")
 
         begin("中三")
         loc("#jr-query").fill("做實驗")
@@ -101,11 +101,12 @@ def verify(browser, site, width):
         reserve=loc('[data-j-combination="1"]')
         for slot,key in enumerate(["bio","phy"],1):
             reserve.locator("[data-j-block="+key+"]").select_option(str(slot))
-        loc('[data-plan-guide="3"]').click()
-        expect(loc("[data-j-analysis] h3")).to_be_focused()
+        loc('[data-plan-guide="4"]').click()
+        expect(loc(".jr-tasks summary")).to_be_focused()
+        expect(loc("[data-j-analysis]")).to_have_count(0)
         expect(loc("[data-j-diff]")).to_contain_text("化學")
         expect(loc("[data-j-diff]")).to_contain_text("物理")
-        check("中三 未載入校本表不猜欄次，換科、復原及比較後備出路")
+        check("中三 未載入校本表不猜欄次，換科、復原及比較後備組合")
 
         # A fictional timetable with biology in columns 2/3 and chemistry in 2.
         page.goto("about:blank")

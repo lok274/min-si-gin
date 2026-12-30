@@ -29,7 +29,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc("[data-entry-action]").click()
+        loc("[data-entry-action=junior]" if grade=="中三" else "[data-entry-action]").click()
     def check(label):
         assert not errors, errors
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
@@ -53,7 +53,7 @@ def verify(browser, site, width):
         activate(loc("[data-j-start]"))
         expect(loc(".jr-try")).to_be_focused()
         expect(loc(".jr-try")).to_be_in_viewport()
-        check("中三試活動 由示例移至活動")
+        check("高中試活動 由示例移至活動")
 
         page.goto(site+"?shared=1")
         activity_mode(page, compare=True)
@@ -68,7 +68,7 @@ def verify(browser, site, width):
         expect(loc("#jr-group")).to_have_value("科學教育")
         button("返回修改關鍵字").click()
         expect(loc("#jr-query")).to_be_focused()
-        check("中三比較活動 保留學習領域及復原搜尋")
+        check("高中比較活動 保留學習領域及復原搜尋")
 
         begin("中三")
         loc("#jr-query").fill("做實驗")

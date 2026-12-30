@@ -2,9 +2,9 @@ import {button} from "./fair-boards.js";
 import {icon} from "./fair-art.js";
 import {directions,stepTo} from "./fair-game.js";
 import {hunt,location,till,startCash,priceTags,unitCost,cashText} from "./fair-missions.js";
-import {workbenches,connections,workshop} from "./fair-work.js";
+import {workbenches,connections,workshop,activityStory} from "./fair-work.js";
 import {bridges} from "./fair-discovery.js";
-import {missionTitles} from "./study-entry.js";
+import {missionTitle} from "./study-entry.js";
 
 const heading=text=>`<h3 data-cf-title tabindex="-1">${text}</h3>`;
 const action=(key,text,enabled=true,value="",cls="")=>button(key,text,value,null,`class="${cls}" ${enabled?"":"disabled"}`);
@@ -12,9 +12,9 @@ const finish=(text,enabled)=>action("finish",text,enabled,"","cf-main");
 const feedback=text=>`<p class="cf-response" data-cf-feedback>${text}</p>`;
 const tools=(title,buttons,cls="")=>`<div><h4>${title}</h4><div class="cf-options ${cls}">${buttons}</div></div>`;
 const changeButton=()=>button("redeal","換個任務","",null,'class="cf-link"');
-export function invitation(g,grade){
+export function invitation(g,grade,choosing=false){
   const label=g?.mission?.end?"重溫結局":g?.mission?"繼續任務":"隨機任務";
-  return button("mission",icon("ticket")+label+" · "+missionTitles[grade]+" →","",null,'class="cf-invite"');
+  return button("mission",icon("ticket")+label+" · "+missionTitle(grade,choosing)+" →","",null,'class="cf-invite"');
 }
 
 function treasure(m){
@@ -94,20 +94,20 @@ function market(m){
     </div>
   </div>`;
 }
-function workStreet(m){
+function workStreet(m,choosing){
   const w=workshop(m);
   if(!w){
     const stalls=Object.entries(workbenches).map(([id,job])=>{
-      const [role,symbol]=connections[id],count=m.projects[id]?.length;
-      return button("visit",`<span class="cf-awning"></span>${icon(symbol)}<b>${role}</b>
+      const [role,symbol,activity]=connections[id],count=m.projects[id]?.length;
+      return button("visit",`<span class="cf-awning"></span>${icon(symbol)}<b>${choosing?activity:role}</b>
         <span>${job.task}</span>${count?`<small>繼續 · ${count}/3</small>`:""}`,id);
     }).join("");
-    return `<div class="cf-street">${heading("職業體驗街")}
+    return `<div class="cf-street">${heading(missionTitle(3,choosing))}
       <p>揀一檔試吓，轉檔會保留進度。</p>
       <div class="cf-stalls">${stalls}</div></div>`;
   }
   const {task,tools:items,steps,focus,count}=w;
-  const [job,symbol]=connections[m.role];
+  const [job,symbol,activity]=connections[m.role];
   const cards=Array.from({length:3},(_,i)=>{
     if(steps[i]===undefined)return `<span class="cf-empty">${i+1}</span>`;
     const [label,,,picture]=items[steps[i]];
@@ -119,7 +119,7 @@ function workStreet(m){
     (count?focus[2]:`可以試「${focus[0]}」，或者交畀拍檔處理。`)+(steps.length===3?"三格排好喇，可以睇結局。":"再放一格啦！");
   return `<div class="cf-arcade cf-work">
     <div>
-      <div class="cf-work-title">${icon(symbol)}<div>${heading(job)}<p>${task}。</p></div></div>
+      <div class="cf-work-title">${icon(symbol)}<div>${heading(choosing?activity:job)}<p>${task}。</p></div></div>
       <div class="cf-project"><div class="cf-awning"></div>
         <div class="cf-slots">${cards}</div>
         <p>已排 ${steps.length} / 3 格</p>
@@ -127,18 +127,18 @@ function workStreet(m){
       </div>${incident}
     </div>
     <div class="cf-panel">
-      ${tools("揀工作卡，可重複",buttons,"cf-jobs")}
+      ${tools(choosing?"揀活動卡，可重複":"揀工作卡，可重複",buttons,"cf-jobs")}
       ${feedback(result)}
       <span class="cf-sr" data-cf-detail>${steps.length?focus[1]:""}已排 ${steps.length} 格。${steps.map(i=>items[i][0]).join("、")}</span>
       ${finish("開場睇結局 →",steps.length===3)}
-      ${button("leave","← 試其他職業")}
+      ${button("leave",choosing?"← 試其他活動":"← 試其他職業")}
     </div></div>`;
 }
-function ending(m,notice,saved){
+function ending(m,notice,saved,choosing){
   const {title,text,icon:symbol,links}=m.end;
   return `<div class="cf-ending">
     <div class="cf-finale">${icon(symbol)}</div>
-    <p class="cf-kicker">今次結局</p>${heading(title)}<p class="cf-result">${text}</p>
+    <p class="cf-kicker">今次結局</p>${heading(title)}<p class="cf-result">${choosing?activityStory(text):text}</p>
     ${notice}
     ${bridges(links,saved?"仲想試咩？":"由遊戲睇工作同選科",saved)}
     <div class="cf-actions">${action("draw","再抽一個任務 →",true,"","cf-main")}
@@ -146,10 +146,10 @@ function ending(m,notice,saved){
       ${button("repeat",m.grade===3?"同一檔再試":"同一局再試")}</div>
   </div>`;
 }
-export function missionScreen(m,notice="",saved=null){
+export function missionScreen(m,notice="",saved=null,choosing=false){
   const board=m.grade===1?treasure:m.grade===2?market:workStreet;
   return `<div data-cf-mission="${m.grade}" data-card="${m.card}">
-    ${m.end?ending(m,notice,saved):board(m)}
+    ${m.end?ending(m,notice,saved,choosing):board(m,choosing)}
     <div class="cf-mission-foot"><span>任務唔影響主線同印章。</span>${m.end?"":changeButton()}</div>
   </div>`;
 }

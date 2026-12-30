@@ -2,8 +2,7 @@
 export const audiences={
   start:{grade:1,label:"中一",actions:[],first:[]},
   explore:{grade:2,label:"中二",actions:[],first:[]},
-  choose:{grade:3,label:"中三",title:"高中怎樣選科？",detail:"先揀想讀的科目，再檢查有沒有撞堂。",
-    actions:[["揀高中選修科","junior"]],first:["junior","match","path","role","portfolio"]},
+  choose:{grade:3,label:"中三",actions:[["探索興趣","activity"],["揀高中選修科","junior"]],first:["junior"]},
   senior:{grade:4,label:"中四",title:"我想做甚麼工作？",detail:"輸入一個職業，看看每天要做甚麼。",
     actions:[["探索職業","role"]],first:["role","match","path","portfolio","progress"]},
   plan:{grade:5,label:"中五",title:"我可以報讀哪些課程？",detail:"先填一科預計成績。",
@@ -14,9 +13,11 @@ export const audiences={
     actions:[["編排校本選科","school"],["建立同題練習","teacher"]],first:["junior","progress","match"]}
 };
 export const interestsOnly=grade=>grade===1||grade===2;
+export const homeMode=grade=>interestsOnly(grade)?"interests":grade===3?"choice":"full";
 
 export function toolOrder(keys,audience){
   if(interestsOnly(audiences[audience]?.grade))return [];
+  if(audience==="choose")return keys.filter(key=>key==="junior");
   const first=audiences[audience]?.first??[];
   return [...new Set([...first,...keys])];
 }
@@ -24,15 +25,14 @@ export function toolOrder(keys,audience){
 const fairArt=new URL("./fair-campus.svg",import.meta.url).href;
 const themes=["","發現自己","體驗不同工作","選擇自己的路"];
 export const missionTitles=["","機械人尋寶","開一日小店","職業體驗街"];
+export const missionTitle=(year,choosing)=>choosing&&year===3?"興趣體驗街":missionTitles[year];
 export const missionLabel=game=>game?.mission?(game.mission.end?"重溫結局":"繼續任務"):"隨機任務";
-function fairEntry({grade,label},actions,game){
-  const exploring=interestsOnly(grade);
-  const heading=exploring?"h1":"h2";
+function fairEntry({grade,label},game){
   return `<section class="fair-entry" aria-label="校園嘉年華">
     <div class="fair-welcome">
       <img src="${fairArt}" width="840" height="310" alt="">
-      <div><span>${exploring?`<span data-study-title>${label}</span>`:label} · ${themes[grade]}</span>
-        <${heading}>校園嘉年華</${heading}><p>3 關 · 約 3–5 分鐘</p>
+      <div><span><span data-study-title>${label}</span> · ${themes[grade]}</span>
+        <h1>校園嘉年華</h1><p>3 關 · 約 3–5 分鐘</p>
       </div>
     </div>
     <div class="fair-invites">
@@ -53,22 +53,36 @@ function fairEntry({grade,label},actions,game){
         <path d="M23 19Q10 4 23 2q13 2 0 17Z" fill="#ff9368"/><circle cx="23" cy="9" r="2" fill="white"/>
       </svg>自由探索
     </button></div>
-    ${exploring?
-      '<button type="button" class="fair-interests" data-fair-open="interests" aria-haspopup="dialog">探索興趣 <span aria-hidden="true">→</span></button>':
-      `<div data-suggestion><span>直接選科</span>${actions}</div>`}
+    <button type="button" class="fair-interests" data-fair-open="interests" aria-haspopup="dialog">探索興趣 <span aria-hidden="true">→</span></button>
   </section>`;
 }
 export const fairLabel=game=>!game||game.onlyMission?"開始冒險":game.phase==="done"?"重溫冒險":"繼續冒險";
 
+const choiceArt=new URL("./choice-art.svg",import.meta.url).href;
+const choicePlan=new URL("./choice-plan.svg",import.meta.url).href;
+function choiceEntry(selection){
+  return `<section class="choice-entry">
+    <h1><span data-study-title>${selection.label}</span>選科與興趣探索</h1>
+    <div class="choice-doors">${selection.actions.map(([name,id])=>`
+      <button type="button" data-entry-action="${id}" ${id==="junior"?'data-planner="junior"':""} aria-label="${name}" aria-describedby="choice-${id}" aria-haspopup="dialog">
+        <img src="${id==="activity"?choiceArt:choicePlan}" width="300" height="158" alt="">
+        <span><strong>${name}</strong><small id="choice-${id}">${id==="activity"?"試活動，比較兩科":"試排首選和後備"}</small></span>
+        <span class="choice-arrow" aria-hidden="true">→</span>
+      </button>`).join("")}
+    </div>
+  </section>`;
+}
+
 // A recommended tool has one button, whether it is featured or in the grid.
 export function homeTools(audience,keys,chip,game){
   const selection=audiences[audience];
-  if(interestsOnly(selection?.grade))return fairEntry(selection,"",game);
+  if(interestsOnly(selection?.grade))return fairEntry(selection,game);
+  if(selection?.grade===3)return choiceEntry(selection);
   const actions=selection?.actions??[];
   const remaining=toolOrder(keys,audience).filter(key=>!actions.some(([,tab])=>tab===key));
   const buttons=`<div class="entry-actions">${actions.map(([label,tab])=>
     `<button type="button" data-entry-action="${tab}" ${keys.includes(tab)?`data-planner="${tab}"`:""}>${label} <span aria-hidden="true">→</span></button>`).join("")}</div>`;
-  const feature=selection?.grade<=3?fairEntry(selection,buttons,game):selection?`<div data-suggestion>
+  const feature=selection?`<div data-suggestion>
     <div><h2>${selection.title}</h2><p>${selection.detail}</p></div>${buttons}</div>`:"";
   return feature+`<button type="button" data-task-menu aria-haspopup="dialog">今日你想做咩？<span>按任務開始 →</span></button>
   <details class="other-tools">

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {choiceHeader} from "../src/choice-view.js";
 import {audiences,homeTools} from "../src/study-entry.js";
 import {looks,newTrip,freshLook,describeLook,dress,shuffleLook,spots,stopIds,stopFor,items,shelfItems,
   discover,afterStamp,afterMission,pinItem} from "../src/fair-trip.js";
@@ -15,7 +16,7 @@ import {work,workResult} from "../src/fair-work.js";
 
 test("the new door is junior-only and the existing three invitations remain available",()=>{
   for(const [key,{grade}] of Object.entries(audiences)){
-    const html=homeTools(key,[],()=>"");
+    const html=homeTools(key,[],()=>"")+(grade===3?choiceHeader(true):"");
     for(const token of ['data-fair-open="play"','data-fair-open="book"',"data-fair-mission","data-fair-explore"])
       assert.equal(html.split(token).length,grade<=3?2:1);
   }

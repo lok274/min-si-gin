@@ -35,24 +35,25 @@ function finish(g){
   assert.equal(stamp(g),false);
   assert.equal(g.earned,3);
 }
-test("the fair offers interest activities in years one and two and planning in year three",()=>{
+test("the fair is on S1 and S2 home pages and inside S3 interest activities",()=>{
   const keys="junior match role dse path list progress updates portfolio".split(" ");
   const chip=k=>`<button data-planner="${k}"></button>`;
   for(const id of ["",...Object.keys(audiences)]){
     const page=homeTools(id,keys,chip),junior=audiences[id]?.grade<=3;
-    assert.equal(page.includes("校園嘉年華"),junior);
+    assert.equal(page.includes("校園嘉年華"),audiences[id]?.grade<=2);
     const exploring=["start","explore"].includes(id);
-    assert.equal(page.match(/data-fair-open/g)?.length??0,exploring?3:junior?2:0);
-    assert.equal(page.match(/data-planner=/g)?.length??0,exploring?0:9);
-    assert.equal(page.match(/data-task-menu/g)?.length??0,exploring?0:1);
+    assert.equal(page.match(/data-fair-open/g)?.length??0,exploring?3:0);
+    assert.equal(page.match(/data-planner=/g)?.length??0,exploring?0:junior?1:9);
+    assert.equal(page.match(/data-task-menu/g)?.length??0,junior?0:1);
     if(exploring){
       assert.match(page,/data-fair-open="interests"/);
       assert.doesNotMatch(page,/選科|科目|升學|課程|入學|面試|聯招|DSE/);
       continue;
     }
     if(junior){
-      assert.ok(page.indexOf("開始冒險")<page.indexOf('data-entry-action="junior"'));
-      assert.match(page,/直接選科/);
+      assert.doesNotMatch(page,/開始冒險|升學|課程|入學|面試|聯招|DSE/);
+      assert.match(page,/探索興趣/);
+      assert.match(page,/揀高中選修科/);
     }
   }
 });

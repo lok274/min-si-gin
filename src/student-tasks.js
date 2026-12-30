@@ -17,12 +17,13 @@ export function taskRoute(id,grade){
   const key=id==="unsure"?(starts[grade]??"activity"):id;
   if(key==="activity")return {tab:"junior",mode:1};
   if(key==="subjects")return {tab:"junior",mode:3};
+  if(grade===3)return null;
   return {tab:key};
 }
 
 export function taskMenu(grade){
-  if(interestsOnly(grade))return "";
-  const first={3:"試排首選組合",4:"按興趣找職業",5:"填一科預計成績",6:"揀一個課程練面試"}[grade]??"試一個科目活動";
+  if(interestsOnly(grade)||grade===3)return "";
+  const first={4:"按興趣找職業",5:"填一科預計成績",6:"揀一個課程練面試"}[grade]??"試一個科目活動";
   return `<div class="task-grid">${tasks.map(([id,title,detail,path])=>{
       const hint=id==="unsure"?"建議先"+first:detail;
       return `<button type="button" data-student-task="${id}">

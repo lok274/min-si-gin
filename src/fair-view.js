@@ -7,10 +7,10 @@ import {icon,pieces,seal} from "./fair-art.js";
 import {button,boardFor} from "./fair-boards.js";
 import {setLayout,bindPoster,shiftPart} from "./fair-poster.js";
 import {newMission,repeatMission,walk,trade,till,huntResult,shopResult} from "./fair-missions.js";
-import {work,workResult} from "./fair-work.js";
+import {work,workResult,activityStory} from "./fair-work.js";
 import {missionBar,missionScreen,invitation,confirmNew} from "./fair-mission-view.js";
 import {bridges,connectionsFor,interests,careerCard,exampleScreen,activityList,activityCard} from "./fair-discovery.js";
-import {spots,stopFor,years,discover,afterStamp,afterMission} from "./fair-trip.js";
+import {spots,spotName,stopFor,years,discover,afterStamp,afterMission} from "./fair-trip.js";
 import {mapScreen,mapBar,moveMarker,neighbour} from "./fair-map.js";
 import {profile,lockerButtons,gains,locker} from "./fair-locker.js";
 export {newTrip} from "./fair-trip.js";
@@ -74,7 +74,7 @@ function reflection(g,exploring){
     </div>`;
 }
 
-function passport(grade,getGame,selected,trip,saved){
+function passport(grade,getGame,selected,trip,saved,choosing){
   const game=getGame(grade);
   const seen=getGame(selected);
   const count=[1,2,3].reduce((sum,y)=>sum+(getGame(y)?.earned??0),0);
@@ -95,7 +95,7 @@ function passport(grade,getGame,selected,trip,saved){
       <h4>${years[selected]} · ${seen?.phase==="done"?"今局完成":"活動紀錄"}</h4>
       ${seen?.favorite?`<p class="cf-favorite">${seen.favorite==="我仲未知道"?"我仲未知道 · 慢慢試，唔使急。":`${selected===3?"我想保留":"我想再試"} · ${seen.favorite}`}
       ${selected===grade?button("rethink","改一改",selected):""}</p>`:""}
-      ${latest?`<p class="cf-last"><b>上次任務 · ${latest.title}</b>${latest.text}</p>`:""}
+      ${latest?`<p class="cf-last"><b>上次任務 · ${latest.title}</b>${choosing?activityStory(latest.text):latest.text}</p>`:""}
       ${bridges([...favorite,...(latest?.links??[]),...ids],saved?"延伸活動":"由活動認識工作同科目",saved)}
       ${ids.length?`<div class="cf-diary">${seen.log.map((_,i)=>`<p><b>${routes[selected][i][0]}</b>　${recordText(seen,i,saved)}</p>`).join("")}</div>
         ${saved?"":`<p>相關科目只供探索，唔會替你揀科。</p>
@@ -104,7 +104,7 @@ function passport(grade,getGame,selected,trip,saved){
       ${selected!==grade?button("locateYear","去"+years[selected]+"嘅地圖 →",selected):""}
       ${saved?button("interests","探索興趣 →"):button("catalogue","查看全部 22 個選項 →","",null,'class="cf-link"')}
     </div>
-    <div class="cf-actions">${invitation(game,grade)}${done?mainButton("restart","再玩一次 · "+years[grade]):game&&!game.onlyMission?replayButton():""}</div>
+    <div class="cf-actions">${invitation(game,grade,choosing)}${done?mainButton("restart","再玩一次 · "+years[grade]):game&&!game.onlyMission?replayButton():""}</div>
     </div>`;
 }
 
@@ -148,11 +148,12 @@ async function deliver(root,g){
   const animation=bot.animate(frames,{duration:250*g.moves.length,easing:"linear"});
   await animation.finished.catch(()=>{});
 }
-export function renderFair(root,{grade,mode,trip,shared,exploring=false,getGame,rememberGame}){
+export function renderFair(root,{grade,mode,trip,shared,exploring=false,openSubject,getGame,rememberGame}){
+  const choosing=Boolean(openSubject);
   const saved=exploring?trip.interests:null;
   let g=getGame(grade);
   let pane=exploring&&mode==="interests"?"interests":mode==="map"||mode==="mission"?mode:mode==="book"||g?.phase==="done"?"book":"play";
-  const drawer=locker(trip);
+  const drawer=locker(trip,choosing);
   let returnY=0;
   let found=[];
   let swap="",selected=grade,topic="",fromList=false,busy=false,previous="book";
@@ -160,6 +161,7 @@ export function renderFair(root,{grade,mode,trip,shared,exploring=false,getGame,
   const dialog=root.closest("dialog");
   root.innerHTML=pieces()+`<div class="cf-screen"></div>
     <div class="cf-foot"><span>重新載入或關閉分頁會清除所有遊戲紀錄。</span>
+      ${choosing?'<button type="button" data-entry-action="activity">返回探索興趣</button>':""}
       ${shared?'<button type="button" data-finish-shared>清除並交機</button>':""}</div>
     <div class="cf-sr" role="status" data-cf-live aria-atomic="true"></div>`;
   const body=root.querySelector(".cf-screen");
@@ -201,21 +203,21 @@ export function renderFair(root,{grade,mode,trip,shared,exploring=false,getGame,
   }
   function screen(){
     if(pane==="interests")return activityList(saved);
-    if(pane==="activity")return activityCard(job,saved);
-    if(pane==="mission")return missionScreen(g.mission,gains(found),saved);
+    if(pane==="activity")return activityCard(job,saved,choosing);
+    if(pane==="mission")return missionScreen(g.mission,gains(found),saved,choosing);
     if(pane==="redeal")return confirmNew();
     if(pane==="career")return careerCard(job);
     if(pane==="sample")return exampleScreen(job,elective);
     if(pane==="read")return information(job,false,true);
     if(pane==="subject")return information(topic,fromList);
     if(pane==="catalogue")return catalogue();
-    if(pane==="book")return passport(grade,getGame,selected,trip,saved);
-    if(pane==="map")return mapScreen(trip,getGame,found);
+    if(pane==="book")return passport(grade,getGame,selected,trip,saved,choosing);
+    if(pane==="map")return mapScreen(trip,getGame,found,choosing);
     if(pane==="restart")return `<div class="cf-review">${headline("再玩一次"+years[grade]+"？")}
       <p>會換走主線嘅選擇同活動紀錄。已蓋嘅章、隨機任務、造型、收藏同其他年級嘅進度會保留。</p>
       <div class="cf-actions">${mainButton(previous,"保留進度")}${button("again","確認重玩")}</div></div>`;
     if(g.phase==="stamp")return award(g,found,saved);
-    if(g.phase==="reflect")return reflection(g,exploring);
+    if(g.phase==="reflect")return reflection(g,exploring&&!choosing);
     return challenge(g,swap,"");
   }
 
@@ -313,7 +315,7 @@ export function renderFair(root,{grade,mode,trip,shared,exploring=false,getGame,
     showMap(id);
     draw(null,"",["travel",id]);
     moveMarker(body,was);
-    status.textContent=spots[id].name+"。"+spots[id].prompt;
+    status.textContent=spotName(id,choosing)+"。"+spots[id].prompt;
     if(!showDetails)return;
     const panel=body.querySelector(".cf-destination");
     if(keyboard)panel.querySelector(".cf-main").focus({preventScroll:true});
@@ -408,6 +410,8 @@ export function renderFair(root,{grade,mode,trip,shared,exploring=false,getGame,
     if(["play","mission","next","retry","book","restart"].includes(key))found=[];
     if(key==="mission"){
       startMission();
+    }else if(key==="pickSubject"&&choosing&&pane==="activity"){
+      return openSubject(job);
     }else if(key==="connect"){
       sourcePane=pane;job=value;elective=job;pane=exploring?"activity":"career";
     }else if(key==="interests"&&exploring){

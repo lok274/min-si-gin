@@ -15,6 +15,15 @@ export const connections={
   pe:["運動教練","ball","設計籃球練習","觀察動作同隊友點配合，再按需要調整練習次序。","為第一次打籃球嘅同學安排兩個簡單練習，講出先後原因。","JS8726"]
 };
 
+// A completed game can be opened from a different year, including from
+// the album. Keep the story, but use its activity title on the S3 worksheet.
+export function activityStory(text){
+  for(const [job,,activity] of Object.values(connections)){
+    if(text.startsWith(job+" · "))return activity+text.slice(job.length);
+  }
+  return text;
+}
+
 // Each job has three tools. The second line of each tool describes one
 // possible incident and the third describes its visible consequence.
 export const workbenches={

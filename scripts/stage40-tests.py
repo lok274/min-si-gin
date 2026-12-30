@@ -15,7 +15,7 @@ def fits(page, stage):
     # A misplaced named CSS grid area can squeeze an entire scene to a few
     # pixels without overflowing the window. Check both columns explicitly.
     bad = page.evaluate("""() => {
-      const scope = document.querySelector("dialog[open] .fair") || document.querySelector(".fair-entry");
+      const scope = document.querySelector("dialog[open] .fair") || document.querySelector(".fair-entry,.choice-doors");
       const errors=[];
       for(const e of scope.querySelectorAll("button,a,.cf-tile,.cf-slots,.cf-maze,.cf-shopfront,.cf-project,.cf-stalls,.cf-arcade>div,.cf-directory,.cf-response,.cf-pocket")){
         const r=e.getBoundingClientRect(), id=e.dataset.cf||e.className||e.tagName;
@@ -72,6 +72,9 @@ def verify(browser, site, width):
         def enter(y, mode="mission"):
             loc(f"[data-audience={YEARS[y]}]").click()
             fits(page, "home")
+            if y==3:
+                loc("[data-entry-action=activity]").click()
+                loc(".jr-carnival summary").click()
             loc("[data-fair-mission]" if mode == "mission" else f"[data-fair-open={mode}]").click()
             expect(loc("[data-cf-title]")).to_be_focused()
             if mode == "mission":
@@ -111,7 +114,10 @@ def verify(browser, site, width):
         def explore(id_, name):
             click("connect", id_)
             if loc("body[data-interests]").count():
-                activity = {"ict": "帶機械人搵路", "bafs": "記低收入同支出"}[id_]
+                activity = {"ict": "帶機械人搵路", "bafs": "記低收入同支出", "bio": "觀察昆蟲"}[id_]
+                if id_=="bio":
+                    expect(btn("pickSubject", id_)).to_contain_text("生物")
+                    expect(loc(".cf-directory")).not_to_contain_text(name)
                 expect(loc("[data-cf-title]")).to_have_text(activity)
                 expect(btn("interest", id_)).to_be_visible()
                 expect(loc("[data-cf=sample],[data-cf=read]")).to_have_count(0)
@@ -301,6 +307,14 @@ def verify(browser, site, width):
         click("finish")
         expect(loc(".cf-result")).to_contain_text("看花圃 → 看樹冠 → 看水池")
         explore("bio", "保育項目助理")
+        # Only the senior view can open programme examples from the same story.
+        close(page)
+        loc("[data-audience=senior]").click()
+        loc("[data-resume=fair-3]").click()
+        explore("bio", "保育項目助理")
+        close(page)
+        loc("[data-audience=choose]").click()
+        loc("[data-resume=fair-3]").click()
         click("street")
         expect(btn("visit", "art")).to_contain_text("1/3")
         expect(btn("visit", "bio")).to_contain_text("3/3")
@@ -320,7 +334,8 @@ def verify(browser, site, width):
         click("finish")
         expect(loc("[data-cf-title]")).to_have_text("集中出擊")
         click("book")
-        expect(loc(".cf-last")).to_contain_text("平面設計師")
+        expect(loc(".cf-last")).to_contain_text("排海報版面")
+        expect(loc(".cf-last")).not_to_contain_text("平面設計師")
         click("shelf", 1)
         expect(loc(".cf-last")).to_contain_text(ending)
         click("shelf", 2)
@@ -339,7 +354,7 @@ def verify(browser, site, width):
         expect(loc(".jr-grid-editor [name=max]")).to_have_value("2")
         expect(loc('.jr-grid-editor [name=bio][value="3"]')).to_be_checked()
         close(page)
-        check("六個職業攤位、換檔及重排工作、具體情境和結局，對照聯招例子後真實選科及校本表不變")
+        check("中三六個活動攤位及結局，切到高中才有聯招例子，真實選科及校本表不變")
 
         enter(3)
         expect(loc("[data-cf-title]")).to_have_text("集中出擊")
@@ -358,7 +373,12 @@ def verify(browser, site, width):
         close(page)
         for i in (1, 2, 3):
             loc(f"[data-audience={YEARS[i]}]").click()
-            expect(loc("[data-mission-label]")).to_have_text("隨機任務")
+            if i==3:
+                loc("[data-entry-action=activity]").click()
+                loc(".jr-carnival summary").click()
+                expect(loc("[data-fair-mission]")).to_have_text("隨機任務")
+            else:
+                expect(loc("[data-mission-label]")).to_have_text("隨機任務")
         check("共用裝置取消交機可繼續，確認後各年級主線、任務、印章與結局清空")
 
 
@@ -404,6 +424,9 @@ def keyboard(browser, site):
             raise AssertionError(selector)
 
         reach("[data-audience=choose]")
+        reach("[data-entry-action=activity]")
+        expect(page.locator(".jr-carnival summary")).to_be_visible()
+        reach(".jr-carnival summary")
         reach("[data-fair-mission]")
         expect(page.locator("[data-cf-title]")).to_be_focused()
         reach("[data-cf=visit][data-value=music]", "Space")
@@ -412,14 +435,16 @@ def keyboard(browser, site):
         expect(button(page, "finish")).to_be_focused()
         page.keyboard.press("Enter")
         reach("[data-cf=connect][data-value=music]")
-        reach("[data-cf=sample]")
-        reach("[data-cf=elective][data-value=bio]")
-        expect(button(page, "elective", "bio")).to_be_focused()
+        expect(button(page,"pickSubject","music")).to_contain_text("音樂")
+        expect(page.locator("[data-cf=sample],[data-cf=elective]")).to_have_count(0)
+        reach("[data-cf=interest]")
         reach("[data-cf=back]")
         expect(button(page, "connect", "music")).to_be_focused()
         page.keyboard.press("Escape")
-        expect(page.locator("[data-fair-mission]")).to_be_focused()
-        check("純鍵盤遊玩職業攤位、試換學科及返回原來工作卡")
+        # The fair also has a return-to-activities action until the close event runs.
+        expect(page.locator("#dialog")).to_be_empty()
+        expect(page.locator(".choice-doors [data-entry-action=activity]")).to_be_focused()
+        check("純鍵盤遊玩活動攤位、了解學科及返回原來活動卡")
 
 
 if __name__ == "__main__":

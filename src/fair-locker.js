@@ -2,7 +2,8 @@ import {escapeHTML as esc} from "./interview-view.js";
 import {icon} from "./fair-art.js";
 import {button} from "./fair-boards.js";
 import {mirror,avatar} from "./fair-avatar.js";
-import {spots,shelves,items,shelfItems,itemFor,owned,dress,pinItem,shuffleLook,describeLook} from "./fair-trip.js";
+import {spotName,shelves,items,shelfItems,itemFor,owned,dress,pinItem,shuffleLook,describeLook} from "./fair-trip.js";
+import {activityStory} from "./fair-work.js";
 
 export const heading=text=>`<h3 data-cf-title tabindex="-1">${text}</h3>`;
 const patch=(item,got)=>`<span class="cf-patch cf-${item.shelf} ${got?"":"cf-mystery"}" aria-hidden="true">${got?icon(item.icon):"?"}</span>`;
@@ -19,7 +20,7 @@ export function gains(found){
   return `<div class="cf-gains">${button("album",patch(rewards[0],true)+
     `<span><b>新收藏</b>　${rewards.map(i=>i.name).join("、")}</span><span aria-hidden="true">→</span>`,rewards[0].id)}</div>`;
 }
-function album(trip,shelf){
+function album(trip,shelf,choosing){
   const list=shelfItems(shelf);
   const selected=itemFor(trip.pin);
   const hint={stickers:"每站玩「小發現」可攞一張貼紙。",cards:"每種任務結局一張卡，各自保留最新故事。",
@@ -36,31 +37,33 @@ function album(trip,shelf){
     <p class="cf-note" data-cf-feedback>${guidance}</p>
     <div class="cf-case">${list.map((item,i)=>{
       const got=owned(trip,item.id),pinned=trip.pin===item.id;
-      const name=got?item.name:item.shelf==="badges"?"神秘徽章 "+(i+1):spots[item.spot].name+(shelf==="cards"?" "+(list.slice(0,i).filter(v=>v.spot===item.spot).length+1):"");
+      const name=got?item.name:item.shelf==="badges"?"神秘徽章 "+(i+1):spotName(item.spot,choosing)+(shelf==="cards"?" "+(list.slice(0,i).filter(v=>v.spot===item.spot).length+1):"");
       return button("inspect",patch(item,got)+`<b>${name}</b><small>${pinned?"✓ 已佩戴":got?"查看收藏":"睇提示"}</small>`,item.id,null,
         `class="cf-piece${got?" is-found":""}${pinned?" is-pinned":""}"`);
     }).join("")}</div>
     </div>`;
 }
-function inspect(trip,id){
+function inspect(trip,id,choosing){
   const info=itemFor(id);
   const got=owned(trip,id),pinned=trip.pin===id;
   const spot=id==="campus"?shelfItems("stickers").find(i=>!owned(trip,i.id))?.spot??info.spot:info.spot;
+  const hint=info.shelf==="stickers"?"去"+spotName(spot,choosing)+"試一個小發現。":info.hint;
+  const story=got?trip.collection.get(id):hint;
   return `<section class="cf-inspect">
     ${patch(info,got)}
     <p class="cf-kicker">${shelves[info.shelf]} · ${got?"已收藏":"提示"}</p>
     ${heading(got?info.name:"可以點樣搵到？")}
-    <p class="cf-result">${esc(got?trip.collection.get(id):info.hint)}</p>
+    <p class="cf-result">${esc(choosing?activityStory(story):story)}</p>
     ${got?`<div class="cf-wearing">${avatar(trip.look,id)}
       <div><p data-cf-feedback>${pinned?"已佩戴 · ":"效果預覽 · "}${info.name}</p>
       ${button("pin",pinned?"放回收藏冊":"扣喺外套",id,pinned,'class="cf-main"')}</div></div>`:""}
-    <div class="cf-actions">${button("locate","去"+spots[spot].name+" →",spot,null,got?'':'class="cf-main"')}</div>
+    <div class="cf-actions">${button("locate","去"+spotName(spot,choosing)+" →",spot,null,got?'':'class="cf-main"')}</div>
     </section>`;
 }
 
 // These are temporary views on top of a single game. They never call start,
 // stamp, restart or draw a new mission. Closing the dialog discards a draft.
-export function locker(trip){
+export function locker(trip,choosing=false){
   let source=null,draft=null,shelf="stickers",item="";
   const hide=()=>{
     const focus=source;
@@ -71,7 +74,7 @@ export function locker(trip){
     if(!source)return "";
     const nav=`<div class="cf-toolbar cf-drawerbar">${button("returnToFair","← "+(draft?"取消":"返回"))}${
       draft?heading("換個造型"):item?button("showAlbum","全部收藏"):button("showMap","自由探索 →")}</div>`;
-    return nav+(draft?mirror(draft,trip.pin):item?inspect(trip,item):album(trip,shelf));
+    return nav+(draft?mirror(draft,trip.pin):item?inspect(trip,item,choosing):album(trip,shelf,choosing));
   }
   function act(key,value){
     if(!source){

@@ -30,6 +30,12 @@ def verify(browser, site, width):
         page.goto(site+"?shared=1")
         button(grade).click()
         keys=loc(".planner-home [data-planner]").evaluate_all("els=>els.map(e=>e.dataset.planner)")
+        if grade=="中三":
+            assert keys==["junior"]
+            expect(loc(".choice-doors button")).to_have_count(2)
+            button(task).click()
+            expect(loc(".tool-switch")).to_have_count(0)
+            return
         assert len(set(keys))==len(keys)==9
         expect(loc("[data-suggestion] button")).to_have_count(1)
         button(task).click()
@@ -62,7 +68,9 @@ def verify(browser, site, width):
         expect(loc("[data-planning]")).not_to_have_attribute("aria-busy","true")
         expect(loc("[data-retry-tool]")).to_have_count(0)
     def before(first,second):
-        assert first.bounding_box()["y"]<second.bounding_box()["y"]
+        # Measure both in the same frame even if a scroll is still settling.
+        assert first.evaluate("(a,b)=>a.getBoundingClientRect().top<b.getBoundingClientRect().top",
+                              second.element_handle())
     try:
         page.goto(site+"?shared=1")
         activity_mode(page)
@@ -77,7 +85,7 @@ def verify(browser, site, width):
         expect(explore).to_be_focused()
         expect(explore).to_be_in_viewport()
         expect(page.get_by_label("搜尋科目或活動")).to_have_value("畫畫")
-        report("中三試活動 試活動、探索興趣及返回原科目")
+        report("高中試活動 試活動、探索興趣及返回原科目")
         page.goto(site+"?shared=1")
         activity_mode(page, compare=True)
         search("做實驗")
@@ -85,13 +93,14 @@ def verify(browser, site, width):
         expect(loc(".jr-card").first.get_by_text("可探索的方向")).to_be_visible()
         switch("職業探索")
         page.get_by_label("搜職業名稱").fill("護士")
-        # This task starts from S3. Switching tools follows the S3 home year.
-        before(loc("[data-route-subjects]"),loc("[data-route-requirements]"))
-        before(loc("[data-route-requirements]"),loc("[data-route-activity]"))
+        # The full task menu opens from S4. Its career view starts with requirements.
+        expect(loc("[data-audience=senior]")).to_have_attribute("aria-pressed","true")
+        before(loc("[data-route-requirements]"),loc("[data-route-subjects]"))
+        before(loc("[data-route-subjects]"),loc("[data-route-activity]"))
         switch("初中選科")
         expect(loc("[data-prev-tool]")).to_have_count(0)
         expect(page.get_by_label("搜尋科目或活動")).to_have_value("做實驗")
-        report("中三比較活動 比較實驗、試工作任務及切回原工具")
+        report("高中比較活動 比較實驗、試工作任務及切回原工具")
         begin("中三","揀高中選修科")
         search("做實驗")
         for label in ("生物 · 首選","化學 · 首選","物理 · 後備"):
