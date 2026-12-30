@@ -1,5 +1,6 @@
 import { isUncertain } from "./report-feedback.js";
 import { scanAnswer, excerpt } from "./answer-signals.js";
+import {answerClues} from "./answer-clues.js";
 
 const vagueChinese = /(?:我哋|我們|我们|我|其實|其实|覺得|觉得|認為|认为|可能|只係|只是|就係|就是|會|会|先|想|應該|应该|都|真係|真的|非常|好|很|太|比較|比较|有啲|有|呢個|这个|這個|呢件事|這件事|这件事|會做|去做|做|係|是|嘅|的|喇|啦|呀|啫|啊|吧|了|咗|不清楚|唔清楚|不知道|唔知道|唔知|唔識|點答|怎麼答|諗唔到|沒想法|冇諗法|唔記得|忘記|隨便|努力|盡力|學習|学习|感興趣|興趣|兴趣|有用|重要|想試|做好|做到|幾好|唔錯|差唔多|可以|沒甚麼|没什么|提升自己|好多嘢|很多東西|很多东西|想學|想学|負責|负责|分析|核對|核对|測試|测试|試下|睇下|睇吓)/gu;
 const fillerWords = new Set("a an the i me my myself we our us they it this that these those is was are were be to of in on for and or but at by with so very really just then first would will could can should did do was not no don't didn't can't maybe think thing things stuff something know best fine good interested interest like want some anything well".split(" "));
@@ -108,7 +109,7 @@ function hasDetail(text) {
   return han.join("").replace(vagueChinese,"").length >= 2 || new Set(useful).size >= 2 || /\d/.test(text);
 }
 
-function nextProbe(key,text) {
+function nextProbe(key,text,senior) {
   const cue = scanAnswer(text);
   const action = cue.individual ?? cue.action ?? cue.choice;
   const change = cue.change ?? (cue.baseline && cue.later);
@@ -117,6 +118,17 @@ function nextProbe(key,text) {
   const short = {probe:prompts[key]};
   if (isUncertain({key,mode:"type",text})) return cue.noExperience
     ? {probe:key==="motive" ? "exploreInterest" : "firstTry"} : short;
+  // Use the same distinction as the S6 report. A verb in "I like designing"
+  // or "I would design" does not imply a design was actually completed.
+  if(senior&&key==="experience"){
+    const clues=answerClues({key,mode:"type",text});
+    if(!clues.action){
+      if(clues.observe)return {probe:"observation",detail:{text:clues.observe,index:0}};
+      if(!cue.noExperience&&!cue.future&&clues.intent&&action&&!cue.learning)
+        return {probe:"testPlan",detail:{text:clues.intent,index:0}};
+      if(clues.interest&&!cue.noExperience&&!clues.plan)return short;
+    }
+  }
   if (cue.noExperience && !cue.individual && !(action && (key === "scenario" || cue.future))) {
     if (cue.observer)
       return {probe:key === "motive" ? "courseLink" : "observation",detail:cue.observer};
@@ -156,10 +168,10 @@ function nextProbe(key,text) {
 const earlier = {motive:["intro"],experience:["motive-follow","motive","intro"],
   scenario:["study-plan","experience-follow","experience","motive-follow","motive","intro"]};
 
-export function typedFollowUp(key, answer, language, {previousAnswers,automatic=false,task} = {}) {
+export function typedFollowUp(key, answer, language, {previousAnswers,automatic=false,task,senior=false} = {}) {
   if (!Object.hasOwn(prompts,key) || !answer?.trim()) return undefined;
   const text = answer.trim();
-  let {probe,detail} = nextProbe(key,text);
+  let {probe,detail} = nextProbe(key,text,senior);
   let sourceKey;
   const unrelated = previous.test(text) && declines.test(text);
   if (unrelated && (!detail || detail.text === text && ["verifyPlan","courseLink"].includes(probe))) {
@@ -172,7 +184,7 @@ export function typedFollowUp(key, answer, language, {previousAnswers,automatic=
       const prior = previousAnswers.get(priorKey);
       if (!prior || prior.mode === "skip") continue;
       if (prior.mode !== "type" || !prior.text?.trim()) break;
-      const context = nextProbe(key,prior.text.trim());
+      const context = nextProbe(key,prior.text.trim(),senior);
       if (context.detail && !["firstTry","exploreInterest"].includes(context.probe)) {
         ({probe,detail} = context);
         sourceKey = priorKey;

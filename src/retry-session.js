@@ -1,8 +1,9 @@
 import { interviewVariants,catalogueRows } from "./course-library.js";
 import { practiceSlots,standardQuestions,practiceQuestionLanguage } from "./practice-plan.js";
 import { groupPractice } from "./group-practice.js";
+import {baseTopic,interviewTurns} from "./interview-turns.js";
 
-export const baseTopic = key => key.replace(/-follow$/,"");
+export {baseTopic};
 export function nextRound(last) {
   return [0,1,2].includes(last) ? (last+1)%3 : 0;
 }
@@ -17,10 +18,11 @@ export function beginRetry(state,key,changed=false,previous,random=Math.random) 
   if (state.retry || !practiceSlots.includes(topic) || !state.answers.has(topic)) return false;
   if (changed && !canChangeContext(topic)) return false;
   const saved = {answers:state.answers,index:state.index,groupTask:state.groupTask,draw:state.draw,round:state.round};
-  // In a five-minute drill the third turn revisits just the original main prompt.
-  const keys=state.short ? [topic] : standardQuestions.filter(k=>baseTopic(k)===topic);
+  // An ordinary short retry has one turn. Keep the whole conversation for a
+  // chained retry, deriving each new probe from the new answers only.
+  const keys=state.short ? (state.chained?state.short.keys:[topic]) : standardQuestions.filter(k=>baseTopic(k)===topic);
   const answers=new Map(state.answers);
-  for (const k of state.short?.keys ?? keys) answers.delete(k);
+  for (const k of interviewTurns(state.short?.keys??keys,new Map(),state.chained))answers.delete(k);
   const retry={topic,keys,saved,changed};
   if (changed) {
     const row=catalogueRows[state.course];
@@ -45,7 +47,7 @@ export function beginRetry(state,key,changed=false,previous,random=Math.random) 
 export function endRetry(state,commit=true) {
   if (!state.retry) return;
   const {topic,saved,keys,changed}=state.retry;
-  const entries=keys.map(k=>state.answers.get(k)).filter(Boolean);
+  const entries=interviewTurns(keys,state.answers,state.chained).map(k=>state.answers.get(k)).filter(Boolean);
   const result=commit && entries.some(item=>item.mode!=="skip") ? {
     topic,changed,entries,round:state.round,checks:[false,false],note:"",
     context:(topic==="collaboration" && state.groupTask) || state.draw[topic].questions[topic],

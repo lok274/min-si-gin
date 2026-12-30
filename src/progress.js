@@ -69,7 +69,7 @@ export function renderProgress(root,ctx){
         const lesson=restore(id);
         return `<article class="plan-card">
           ${lesson?`<small>${esc(courseLabel(pick(lesson.course)))}</small>
-          <h4>${topics[lesson.short.topic]} · ${languages[lesson.lang]}${lesson.timeLimit?" · "+lesson.timeLimit+" 秒":""}</h4>
+          <h4>${topics[lesson.short.topic]} · ${languages[lesson.lang]}${lesson.chained?" · 連環追問":""}${lesson.timeLimit?" · "+lesson.timeLimit+" 秒":""}</h4>
           <p>${esc(lesson.short.prompt)}</p>
           <button class="outline small" data-pg-repeat="${i}">重練這題</button>`:"<p>題庫已更新，請重新選題。</p>"}
           <button class="back small plan-remove" data-pg-remove="${i}">移除收藏</button></article>`;
@@ -82,7 +82,7 @@ export function renderProgress(root,ctx){
         const {lesson}=fromRef(h.ref);
         const notes=h.ratings.map((n,k)=>n?abilities[k][0]+(n===1?"想加強":"已做到"):"").filter(Boolean);
         return `<article class="plan-card">
-          <small>${h.day} · ${h.short?"短練 · "+topics[lesson.short.topic]:"完整面試"} · ${languages[lesson.lang]}</small>
+          <small>${h.day} · ${h.short?"短練 · "+topics[lesson.short.topic]:"完整面試"}${lesson.chained?" · 連環追問":""} · ${languages[lesson.lang]}</small>
           <h4>${esc(courseLabel(pick(lesson.course)))}</h4>
           <p>已回答 ${h.count} / ${h.total} 題　${notes.join("、")||"未自評"}</p>
           <button class="outline small" data-pg-again="${i}">再練${topics[lesson.short.topic]}</button>

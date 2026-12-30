@@ -156,6 +156,23 @@ const guides={
 };
 
 export function studentGuideFor(kind,grade,section){
+  if(grade===6&&kind==="catalogue")return {...guides.catalogue,steps:[
+    guides.catalogue.steps[0],
+    ["認清課程和學年","核對院校、編號和學年。「面試題庫」可以預覽模擬題目。","#catalog-results [data-library]"],
+    ["揀練習長度","短練集中一個主題，完整面試包括報到。兩者都可選「連環追問」。","#catalog-results [data-quick]"]
+  ]};
+  if(grade===6&&kind==="practice")return {...guides.practice,
+    steps:[
+      guides.practice.steps[0],guides.practice.steps[1],
+      ["試答追問","一般短練有兩題。想練多一次追問，可勾選「連環追問」，再按「開始短練」。","[data-chain]"]
+    ],
+    demo:[
+      ["阿琪想練報讀動機","報讀動機 · 廣東話 · 連環追問","她先說想學護理溝通，再在追問中補充自己探訪長者的經歷。"],
+      ["再追問一次","「後來有兩位長者能夠自己完成。」","面試官問她可以怎樣核實。她說會向當天的社工查問。"],
+      ["揀一點重答","「我負責用圖卡解釋活動步驟。」","她揀「個人行動」，把這句放進主答，再看兩次對照。"]
+    ],
+    terms:[["連環追問","主答後最多追問兩次。打字可以觸發不同問題，錄音只供自己回聽。"],guides.practice.terms[1]]
+  };
   if(kind!=="junior")return Object.hasOwn(guides,kind)?guides[kind]:null;
   if(section==="school")return school;
   if(section==="compare")return {...plan,steps:[
@@ -175,7 +192,7 @@ export function studentGuideFor(kind,grade,section){
 }
 
 function currentGuide(kind,grade,root){
-  if(kind!=="junior")return studentGuideFor(kind);
+  if(kind!=="junior")return studentGuideFor(kind,grade);
   const section=root.querySelector("[data-j-step][aria-current]")?.dataset.jStep;
   // The junior tool has its own year selector, even without a home grade.
   const local=Number(root.querySelector("[data-j-grade][aria-pressed=true]")?.dataset.jGrade);

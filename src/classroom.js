@@ -5,6 +5,7 @@ import { languages } from "./practice-plan.js";
 import { timerLimits } from "./answer-timer.js";
 import { topics, quickTopics, sets, yearChoices, prepareLesson, lessonUrl } from "./short-practice.js";
 import { twoChecks } from "./retry-session.js";
+import {chainSetting} from "./interview-turns.js";
 
 const esc = value => String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const letter = index => "ABCDE"[index];
@@ -32,7 +33,8 @@ function summary({short:{topic,settings}}) {
 
 export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderMaterial,renderActivity,grade,back="",sample="",topic=""}) {
   const years = yearChoices(index);
-  const choices = teacher ? Object.keys(topics) : quickTopics;
+  const senior=grade===6&&!teacher;
+  const choices = teacher||senior ? Object.keys(topics) : quickTopics;
   const goBack=back||'<button class="back small" data-action="close">返回選課</button>';
   const launchButton=`<button class="cta" data-launch>${teacher?"產生同題連結及 QR 碼":"開始短練 →"}</button>`;
   const actions=`<div class="actions">${teacher?goBack+launchButton:launchButton+goBack}</div>`;
@@ -40,11 +42,12 @@ export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderM
     ${teacher?"":`<div class="study-step quick-start">
       ${sample?`<p class="hint">${esc(sample)}</p>`:""}
       <strong id="lesson-summary" role="status"></strong>
+      ${senior?chainSetting(true):""}
       ${actions}
       <button type="button" class="path-text" data-change-lesson>更改練習設定 ↓</button>
       ${guideButton("practice")}
     </div>`}
-    <p class="hint">${teacher?"先選課程及學年，再設定全班共用的練習。追問會隨學生的回答改變。":"不用報到。建議 1 分鐘閱讀、2 分鐘答主題和追問、2 分鐘回顧和重答。時間到也可繼續。"}</p>
+    <p class="hint">${teacher?"先選課程及學年，再設定全班共用的練習。追問會隨學生的回答改變。":senior?"文字可觸發不同追問。錄音只供回聽，按情境追問。":"不用報到。建議 1 分鐘閱讀、2 分鐘答主題和追問、2 分鐘回顧和重答。時間到也可繼續。"}</p>
     <form id="lesson-form" class="lesson-grid">
       ${picker("course","課程與學年",years.map(r=>[r.index,cohortLabel(r)+" · "+r.title]),index)}
       ${picker("topic","練習主題",choices.map(key=>[key,topics[key]]),teacher?"evidence":choices.includes(topic)?topic:([null,"intro","intro","motive","intro","motive","evidence"][grade]??"intro"))}
@@ -62,6 +65,7 @@ export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderM
   const share=dialog.querySelector("#lesson-share");
   const brief=dialog.querySelector("#lesson-brief");
   const launch=dialog.querySelector("[data-launch]");
+  const chain=dialog.querySelector("[data-chain]");
   let lesson;
   function refresh() {
     share.replaceChildren();
@@ -76,7 +80,8 @@ export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderM
     dialog.querySelector("#lesson-course").innerHTML=courseCaption(catalogueRows[lesson.course]);
     if(!teacher){
       const row=catalogueRows[lesson.course];
-      dialog.querySelector("#lesson-summary").textContent=[row.code,row.title].filter(Boolean).join(" · ")+" ｜ 兩題 · "+summary(lesson);
+      if(chain?.checked)lesson.chained=true;
+      dialog.querySelector("#lesson-summary").textContent=[row.code,row.title].filter(Boolean).join(" · ")+(lesson.chained?" ｜ 最多三題 · ":" ｜ 兩題 · ")+summary(lesson);
     }
     const {topic,language,prompt}=lesson.short;
     const item=lesson.groupTask ?? lesson.draw[topic].questions[topic];
@@ -95,6 +100,7 @@ export function openPracticeSetup(index,teacher,{dialog,openDialog,start,renderM
     brief.after(again);
   }
   fields.addEventListener("change",refresh);
+  chain?.addEventListener("change",refresh);
   fields.addEventListener("submit",event=>event.preventDefault());
   refresh();
   launch.addEventListener("click",()=>{

@@ -1,4 +1,5 @@
 import {lessonUrl, prepareLesson, readLesson, topics} from "./short-practice.js";
+import {baseTopic} from "./interview-turns.js";
 import {answerLimit} from "./answer-timer.js";
 import {interviewerStyles} from "./interviewer-style.js";
 import {createInterviewSession} from "./interview-session.js";
@@ -72,13 +73,15 @@ export function questionRef(state,topic,role=-1){
     return toRef(lesson,style,"job"+role);
   }
   const solo=topic==="collaboration"&&!state.groupTask&&!lesson.draw[topic].questions[topic].activity;
-  return toRef(lesson,style,solo?"solo":"main");
+  return toRef(lesson,style,(solo?"solo":"main")+(state.chained?"-chain":""));
 }
 export function fromRef(ref){
   if(typeof ref!=="string"||ref.length>130)reject();
   const parts=ref.split("~");
-  const [id,style,kind]=parts;
+  const [id,style,mode]=parts;
   if(parts.length!==3||!Object.hasOwn(interviewerStyles,style))reject();
+  const chained=mode==="main-chain"||mode==="solo-chain";
+  const kind=chained?mode.slice(0,-6):mode;
   const lesson=readLesson(new URLSearchParams({shared:"1",lesson:id}));
   if(!lesson || (style==="timed")!==(lesson.style==="timed"))reject();
   const {topic,settings}=lesson.short;
@@ -91,6 +94,7 @@ export function fromRef(ref){
     position=Number(kind[3]);
   }else if(kind!=="main")reject();
   lesson.style=style;
+  if(chained)lesson.chained=true;
   lesson.short.prompt=createInterviewSession(lesson).currentPrompt(topic);
   return {lesson,position};
 }
@@ -111,7 +115,8 @@ export function validateProgress(value){
       const {day,ref,short,count,total,ratings}=item;
       const lesson=known(ref);
       if(!validDay(day)||typeof short!=="boolean"||!Number.isInteger(count)||count<1||count>total||
-         !(short?total===2 : [14,15].includes(total))||!Array.isArray(ratings)||ratings.length!==abilities.length||
+         !Number.isInteger(total)||!(short?total===2||lesson.chained&&total===3:
+            total>=14&&total<=(lesson.chained?19:15))||!Array.isArray(ratings)||ratings.length!==abilities.length||
          ![...ratings].every(n=>[0,1,2].includes(n))||!short&&ref.includes("~job")||!lesson)reject();
       return {day,ref,short,count,total,ratings:[...ratings]};
     }),
@@ -144,7 +149,7 @@ export function progressSummary(value){
 export function recordPractice(progress,state,entries,ratings,previous,role=-1,day=hongKongDay()){
   const done=entries.filter(e=>["choice","type","mic"].includes(e.mode));
   if(!done.length)return null;
-  const topic=done[0].key.replace(/-follow$/,"");
+  const topic=baseTopic(done[0].key);
   const ref=questionRef(state,topic,role);
   if(!ref)return null;
   const item={day:previous?.day||day,ref,short:Boolean(state.short),count:done.length,total:entries.length,ratings:[...ratings]};

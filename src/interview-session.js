@@ -7,6 +7,8 @@ import { followModel, openingModel } from "./follow-up-examples.js";
 import { resolveMaterialCitation, materialFollowUp } from "./interview-materials.js";
 import {gradeAim,gradeCue,motivationAtGrade,juniorFollow} from "./grade-practice.js";
 import { typedFollowUp } from "./typed-follow-up.js";
+import {baseTopic,interviewTurns,isSecondProbe} from "./interview-turns.js";
+import {secondProbe} from "./second-probe.js";
 
 // One interview, with no dependency on storage, DOM or recording hardware.
 export function createInterviewSession(state) {
@@ -18,20 +20,20 @@ export function createInterviewSession(state) {
   function officialCourse() { return admissionExamples[state.course]; }
   function courseDetails() { return courseLibrary[state.course]; }
   function freeQuestion(key) {
-    return content(key).choices.length === 0;
+    return state.chained || content(key).choices.length === 0;
   }
   function parentOf(key) { return key.endsWith("-follow") ? key.slice(0,-7) : null; }
   function questionLabel(key,index = state.course) {
     if (key === "collaboration" && state.groupTask && index === state.course && [5,6].includes(state.page)) return "自選小組討論";
     const parent = parentOf(key);
-    const topic = parent || key;
+    const topic = baseTopic(key);
     const label = activityLabel(topic,admissionExamples[index],catalogueRows[index].area) || questionLabels[topic];
+    if(isSecondProbe(key))return label+"再追問";
     return parent ? label + "追問" : label;
   }
   function route() {
     const keys = state.retry?.keys ?? state.short?.keys ?? standardQuestions;
-    return state.answers.get("motive")?.mode === "skip"
-      ? keys.filter(key => key !== "motive-follow") : keys;
+    return interviewTurns(keys,state.answers,state.chained);
   }
   function question() {
     return route()[state.index];
@@ -47,8 +49,12 @@ export function createInterviewSession(state) {
   }
 
 
-  function selectedVariant(key) { return state.draw[parentOf(key) || key]; }
-  function content(key, answers) {
+  function selectedVariant(key) { return state.draw[baseTopic(key)]; }
+  function content(key, answers=state.answers) {
+    if(isSecondProbe(key)){
+      const topic=baseTopic(key);
+      return secondProbe(topic,answers.get(topic),answers.get(parentOf(key)),questionLanguage(key));
+    }
     if (state.short?.follow && key === state.short.keys[1]) return state.short.follow;
     if (key === "collaboration" && state.groupTask) return state.groupTask;
     const variant=selectedVariant(key);
@@ -77,6 +83,7 @@ export function createInterviewSession(state) {
   }
   function automatic() { return state.styleChoice==="auto" && !state.short; }
   function cueFor(key,lang=questionLanguage(key),answers=state.answers) {
+    if(isSecondProbe(key))return "";
     // Prioritise the actual answer, A/B record or choice over another
     // question. A simulated objection is a condition, not a second task.
     if(automatic() && gradeAim(state.grade)){
@@ -115,7 +122,7 @@ export function createInterviewSession(state) {
     const freeAnswer = before && ["type","mic"].includes(before.mode) ? before.mode : null;
     return {
       mode:previous && previous.mode !== "skip" ? previous.mode
-        : freeQuestion(key) ? (key === "motive-follow" && freeAnswer ? freeAnswer : "type")
+        : freeQuestion(key) ? ((state.chained||key === "motive-follow") && freeAnswer ? freeAnswer : "type")
         : (freeAnswer || "choice"),
       choice: previous?.choice ?? null,
       typed: previous?.mode === "type" ? previous.text : "",
@@ -210,6 +217,7 @@ export function createInterviewSession(state) {
     const selected = !skip && response.mode === "choice" ? response.choice : undefined;
     const rawPrompt=content(key)[isEnglish(key) ? "en" : "zh"];
     const questionDetails = {key, rawPrompt, english:isEnglish(key), language:questionLanguage(key), prompt:currentPrompt(key), preceding:parentEntry(key), ...reportGuidance(key,selected)};
+    if(isSecondProbe(key))questionDetails.second=content(key).second;
     if(key==="motive" && automatic() && gradeAim(state.grade))questionDetails.grade=state.grade;
     if (skip) return {...questionDetails, mode:"skip", text:"", skill:"你略過了這一題。",
       next:freeQuestion(key) ? reflectionFor(key) : "可以先用選擇題試一種應對方式。"};
@@ -223,7 +231,7 @@ export function createInterviewSession(state) {
       ? resolveMaterialCitation(material,text,response.materialCitation) : {};
     let followUp = material ? (citedMaterial || needsCitationChoice ? materialFollowUp(material,citedMaterial) : undefined)
       : text ? typedFollowUp(key,text,questionDetails.language,{previousAnswers:state.answers,
-        automatic:automatic(),task:automatic()?starterTask(catalogueRows[state.course]):undefined}) : undefined;
+        automatic:automatic(),senior:state.grade===6,task:automatic()?starterTask(catalogueRows[state.course]):undefined}) : undefined;
     if(automatic() && key==="motive")followUp=juniorFollow(state.grade,questionDetails.language,followUp);
     // A first attempt or an observation need not claim a completed project.
     const opening = openingModel(followUp?.probe,questionDetails.language);

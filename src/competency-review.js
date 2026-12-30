@@ -1,5 +1,6 @@
 import {gradeAim} from "./grade-practice.js";
 import { isUncertain } from "./report-feedback.js";
+import {isSecondProbe} from "./interview-turns.js";
 
 // One home per question. A missing conditional follow-up is never counted as a skip.
 const areas = [
@@ -59,6 +60,7 @@ function prompts(entry) {
   const previous = entry.preceding?.followUp?.probe;
   const current = entry.followUp?.probe;
   let items = probeCriteria[previous] ?? gradeAim(entry.grade)?.checks ?? criteria[entry.key];
+  if(isSecondProbe(entry.key))items=["我有回應第二次追問的新要求。","我用一個具體例子、做法或理由解釋。"];
   if (["firstTry","exploreInterest","observation"].includes(current)) items = probeCriteria[current];
   if (entry.key === "experience" && ["testPlan","planLimit","tradeOff"].includes(current))
     items = ["我分清楚計劃同已做過嘅事。","我提出一個可行嘅做法。"];
@@ -72,7 +74,7 @@ function prompts(entry) {
 export function competencyResults(entries, checks = new Map()) {
   const byKey = new Map(entries.map(entry => [entry.key, entry]));
   return areas.map(([title, keys, tip]) => {
-    const questions = keys.map(key => byKey.get(key)).filter(Boolean);
+    const questions = keys.flatMap(key => [byKey.get(key),key.endsWith("-follow")&&byKey.get(key+"-follow")]).filter(Boolean);
     const attempted = questions.filter(entry => !["skip", "pending"].includes(entry.mode));
     const demonstrated = attempted.find(entry => {
       const items = prompts(entry);
@@ -133,7 +135,7 @@ export function updateCompetencyReview(target, entries, checks) {
   const key = target.dataset.competencyCheck;
   const point = Number(target.dataset.point);
   const entry = entries.find(item => item.key === key);
-  if (!entry || !Object.hasOwn(criteria, key) || !Number.isInteger(point) || point < 0 || point >= prompts(entry).length) return;
+  if (!entry || !(Object.hasOwn(criteria,key)||isSecondProbe(key)) || !Number.isInteger(point) || point < 0 || point >= prompts(entry).length) return;
   const selected = [...(checks.get(key) || [])];
   selected[point] = target.checked;
   checks.set(key, selected);

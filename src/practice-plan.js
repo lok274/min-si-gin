@@ -1,4 +1,5 @@
 import { appliedModels } from "./choice-examples.js";
+import {baseTopic} from "./interview-turns.js";
 export const languages = {
   mixed: "廣東話及英文",
   yue: "廣東話",
@@ -87,7 +88,7 @@ export function putonghuaQuestions(course, info, set) {
 }
 
 export function practiceQuestionLanguage(mode, key) {
-  const topic = key.replace(/-follow$/, "");
+  const topic = baseTopic(key);
   if (mode === "en" || (mode === "mixed" && ["scenario", "course-case", "practical", "evidence", "collaboration", "closing", "final-remarks"].includes(topic))) return "en";
   return mode === "cmn" ? "cmn-Hant" : "zh-HK";
 }

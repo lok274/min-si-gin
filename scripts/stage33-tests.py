@@ -146,7 +146,8 @@ def verify(browser, site, width):
         submit.press("Enter")
         expect(loc("#typed")).to_have_value("我會先問同學，再記低遇到的問題。")
         submit.press("Enter")
-        expect(loc(".report-cards h2").first).to_have_text("你已做到")
+        expect(loc(".report-cards h2").first).to_have_text("原答摘錄")
+        expect(loc(".coach-evidence blockquote")).to_have_text("我會先問同學，再記低遇到的問題。")
         expect(loc(".report-cards h2").last).to_contain_text("下一步練習")
         check("中六 保留追問草稿，確認後回顧")
     finally:
