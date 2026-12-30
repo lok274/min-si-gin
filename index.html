@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f7f6ef">
-<title>面試見｜香港選科、升學及面試練習</title>
+<title>面試見</title>
 <style>
+body:not([data-page]) :is(.brand-sub,.header-tools,footer){visibility:hidden}
 :root{--paper:#f7f6ef;--light:#fffefa;--ink:#142f2b;--text:#253c35;--muted:#54635a;--teal:#235347;--strong:#174337;--line:#dbdfd2;--lime:#e6eccf;--yellow:#f4e6b6;--danger:#883d2a;--radius:16px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--text);font-family:"Noto Sans HK","Noto Sans CJK TC","PingFang HK","Microsoft JhengHei",sans-serif;font-size:15px;line-height:1.65}
@@ -57,7 +58,6 @@ main{min-width:0}
 .hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);overflow:hidden;border:1px solid #d9dfcd;border-radius:22px;background:#edf0e0;min-height:213px}
 .hero-copy{padding:clamp(22px,3vw,38px);align-self:center}
 .hero h1{font-size:clamp(32px,4.3vw,53px);line-height:1.15;letter-spacing:-.05em;margin:10px 0}
-.hero .sub{line-height:1.8;max-width:320px}
 
 
 .art-note{position:absolute;left:13px;bottom:13px;padding:5px 10px;color:#fff;background:#182c25e6;font-size:11px;border-radius:4px;letter-spacing:.07em}
@@ -323,7 +323,7 @@ body[data-page="5"] .frame{padding-top:16px}
 <p id="scene-feedback" role="status"></p>
 </header>
 <div class="frame">
-<main><div id="screen" class="screen" tabindex="-1"><p role="status">載入課程名錄中…</p></div></main>
+<main><div id="screen" class="screen" tabindex="-1"><p role="status">載入中…</p></div></main>
 </div>
 <footer><div class="foot-in"><span>面試見 · 香港中學生升學練習</span><div class="foot-links"><span>個人模擬練習</span><button class="back small" data-action="sources">題庫參考</button></div></div></footer>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
+from stage38_support import activity_mode
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -44,16 +45,18 @@ def verify(browser, site, width):
             control.click()
 
     try:
-        begin("中一")
+        page.goto(site+"?shared=1")
+        activity_mode(page)
         loc("#jr-query").fill("畫畫")
         page.get_by_text("唔知點開始？睇個例子").click()
         expect(loc(".jr-example")).to_contain_text("跑手")
         activate(loc("[data-j-start]"))
         expect(loc(".jr-try")).to_be_focused()
         expect(loc(".jr-try")).to_be_in_viewport()
-        check("中一 由示例移至活動")
+        check("中三試活動 由示例移至活動")
 
-        begin("中二")
+        page.goto(site+"?shared=1")
+        activity_mode(page, compare=True)
         loc(".jr-more summary").click()
         loc("#jr-group").select_option("科學教育")
         loc("#jr-query").fill("做實驗 xyz")
@@ -65,7 +68,7 @@ def verify(browser, site, width):
         expect(loc("#jr-group")).to_have_value("科學教育")
         button("返回修改關鍵字").click()
         expect(loc("#jr-query")).to_be_focused()
-        check("中二 保留學習領域及復原搜尋")
+        check("中三比較活動 保留學習領域及復原搜尋")
 
         begin("中三")
         loc("#jr-query").fill("做實驗")

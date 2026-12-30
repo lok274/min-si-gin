@@ -22,13 +22,13 @@ export function gains(found){
 function album(trip,shelf){
   const list=shelfItems(shelf);
   const selected=itemFor(trip.pin);
-  const hint={stickers:"喺地圖揀個地方，試吓「小發現」就有貼紙。",cards:"隨機任務每種結局一張卡。重玩會保留同款卡最近一次嘅故事。",
-    badges:"唔想估？點問號睇提示。慢慢玩，唔使集齊。"};
-  const guidance=trip.collection.size===items.length?`全部 ${items.length} 件都搵齊喇！可以揀一件試戴，或者返地圖再玩。`:
-    list.every(i=>owned(trip,i.id))?shelves[shelf]+"搵齊喇！揀一件睇吓，試吓扣喺外套。":hint[shelf];
+  const hint={stickers:"每站玩「小發現」可攞一張貼紙。",cards:"每種任務結局一張卡，各自保留最新故事。",
+    badges:"點問號睇提示，唔使集齊。"};
+  const guidance=trip.collection.size===items.length?`全部 ${items.length} 件都搵齊喇！`:
+    list.every(i=>owned(trip,i.id))?shelves[shelf]+"搵齊喇！":hint[shelf];
   return `<div class="cf-album">
     <div class="cf-identity">${avatar(trip.look,trip.pin)}<div>${heading("我的收藏冊")}
-      <p>${selected?"已佩戴 · "+selected.name:"揀一件收藏，扣喺外套上面。"}</p></div></div>
+      ${selected?"<p>已佩戴 · "+selected.name+"</p>":trip.collection.size?"<p>揀一件扣喺外套。</p>":""}</div></div>
     <div class="cf-tabs" role="group" aria-label="收藏種類">${Object.entries(shelves).map(([id,label])=>{
       const group=shelfItems(id);
       return button("shelfType",label+`<small>${group.filter(i=>owned(trip,i.id)).length} / ${group.length}</small>`,id,id===shelf);
@@ -40,7 +40,7 @@ function album(trip,shelf){
       return button("inspect",patch(item,got)+`<b>${name}</b><small>${pinned?"✓ 已佩戴":got?"查看收藏":"睇提示"}</small>`,item.id,null,
         `class="cf-piece${got?" is-found":""}${pinned?" is-pinned":""}"`);
     }).join("")}</div>
-    <p class="cf-note">收藏唔會影響印章或選科。</p></div>`;
+    </div>`;
 }
 function inspect(trip,id){
   const info=itemFor(id);

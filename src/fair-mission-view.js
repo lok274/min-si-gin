@@ -30,12 +30,12 @@ function treasure(m){
     return `<span class="cf-tile cf-${kind} ${i===pos?"cf-here":""}" ${d?`data-cf-pin="walk" data-value="${d}"`:""}>
       ${sprite}${d?`<b>${directions[d][3]}</b>`:""}</span>`;
   }).join("");
-  const guide=complete?(hidden.length?"到咗失物站！可以交還物品，或者繼續搵埋其他失物。":"三件搵齊喇！可以交還物品。"):
-    found.length?"送去小店圖案嘅失物站。"+(hidden.length?"想再搵，可以行去另一個問號。":"三件都搵到喇！"):
-    home?"呢度係失物站，搵到一件失物先返嚟啦。":"行到問號格就會搵到一件失物。試吓點隔籬嘅箭嘴格。";
+  const guide=complete?(hidden.length?"到站喇！可以交還，或者繼續搵。":"搵齊喇！可以交還。"):
+    found.length?"送去失物站（小店）"+(hidden.length?"，或者繼續搵問號。":"。"):
+    home?"呢度係失物站，先去問號格搵失物。":"點隔籬嘅箭嘴，去問號格搵失物。";
   const status=`你喺${location(pos)}。${guide}`;
   return `<div class="cf-arcade cf-hunt">
-    <div>${heading(board.name)}<p>搵到一件失物，就可以送去失物站。</p>
+    <div>${heading(board.name)}<p>搵到一件就可以交還。</p>
       <div class="cf-maze" aria-hidden="true">${tiles}</div>
       <div class="cf-legend"><span><b>?</b> 藏寶格</span><span>${icon("shop")} 失物站</span><span>${icon("tree")} 唔通行</span></div>
       <p class="cf-sr">地圖四行五列。樹喺${board.blocked.map(location).join("、")}。失物站喺${location(board.goal)}。</p>
@@ -73,14 +73,14 @@ function market(m){
   const purchase=action("buy","入 1 張",t.space>=1,1)+action("buy","入 3 張",t.space>=3,3)+
     (before?action("refund","退 1 張",t.stock):"");
   const news=m.turn>0?`<p class="cf-news"><b>${t.event.title}</b>${m.turn===1?t.event.news:"最後一位客人喇，留意佢嘅預算。"}</p>`:"";
-  const hint=before?(t.stock?`已用 $${t.cost}。開檔後唔可以退貨，但可以改價。`:"每張入貨費 $3。試吓入幾張，留返啲錢補貨。"):
+  const hint=before?(t.stock?"開檔後可以改價，唔可以退貨。":"記得留錢補貨。"):
     !t.left?"呢位同學買齊喇。":!t.stock?(t.supply?"貨架空咗，補貨就可以再賣。":"今日補唔到貨。可以同顧客講聲唔好意思，再繼續。"):
     m.price>t.budget?`每張最多 $${t.budget}。可以減價，或者留貨畀下次。`:
-    `每張賣 $${m.price}，仲要交 ${t.left} 張。按一下就交一張。`;
+    `每張賣 $${m.price}，仲要交 ${t.left} 張。`;
   const next=last?"收檔睇結局":"下一位";
   const label=t.left?`跳過餘下 ${t.left} 張 · ${next}`:next+" →";
   return `<div class="cf-arcade cf-market">
-    <div>${heading("書籤小店")}${before?"<p>第一位客人離開後，會收到隨機消息。</p>":""}${shopFront(m,t)}
+    <div>${heading("書籤小店")}${shopFront(m,t)}
       <p class="cf-note">收款 $${m.income} − 入貨 $${t.cost} · ${before?"未開檔":cashText(t.net)}</p>${news}
     </div>
     <div class="cf-panel">
@@ -100,10 +100,10 @@ function workStreet(m){
     const stalls=Object.entries(workbenches).map(([id,job])=>{
       const [role,symbol]=connections[id],count=m.projects[id]?.length;
       return button("visit",`<span class="cf-awning"></span>${icon(symbol)}<b>${role}</b>
-        <span>${job.task}</span><small>${count?"繼續 · "+count+"/3":"入去試吓 →"}</small>`,id);
+        <span>${job.task}</span>${count?`<small>繼續 · ${count}/3</small>`:""}`,id);
     }).join("");
     return `<div class="cf-street">${heading("職業體驗街")}
-      <p>揀一檔，放低第一張工作卡就會收到隨機消息。中途可以轉檔，每檔都會保留進度。</p>
+      <p>揀一檔試吓，轉檔會保留進度。</p>
       <div class="cf-stalls">${stalls}</div></div>`;
   }
   const {task,tools:items,steps,focus,count}=w;
@@ -115,42 +115,42 @@ function workStreet(m){
   }).join("");
   const buttons=items.map(([label,,,pic],i)=>action("add",icon(pic)+label,steps.length<3,i)).join("");
   const incident=steps.length?`<p class="cf-news"><b>臨時消息　</b>${focus[1]}</p>`:"";
-  const result=!steps.length?"先放第一格，睇吓現場有咩新消息。":
+  const result=!steps.length?"放低第一張卡就有新消息。":
     (count?focus[2]:`可以試「${focus[0]}」，或者交畀拍檔處理。`)+(steps.length===3?"三格排好喇，可以睇結局。":"再放一格啦！");
   return `<div class="cf-arcade cf-work">
     <div>
       <div class="cf-work-title">${icon(symbol)}<div>${heading(job)}<p>${task}。</p></div></div>
       <div class="cf-project"><div class="cf-awning"></div>
         <div class="cf-slots">${cards}</div>
-        <p>已排 ${steps.length} / 3 格 · 點已放嘅卡可以移走</p>
+        <p>已排 ${steps.length} / 3 格</p>
         ${new Set(steps).size>1?button("rotate","將第一格搬到最後","",null,'class="cf-link"'):""}
       </div>${incident}
     </div>
     <div class="cf-panel">
-      ${tools("逐格放工作卡，可以重複",buttons,"cf-jobs")}
+      ${tools("揀工作卡，可重複",buttons,"cf-jobs")}
       ${feedback(result)}
       <span class="cf-sr" data-cf-detail>${steps.length?focus[1]:""}已排 ${steps.length} 格。${steps.map(i=>items[i][0]).join("、")}</span>
       ${finish("開場睇結局 →",steps.length===3)}
       ${button("leave","← 試其他職業")}
     </div></div>`;
 }
-function ending(m,notice){
+function ending(m,notice,saved){
   const {title,text,icon:symbol,links}=m.end;
   return `<div class="cf-ending">
     <div class="cf-finale">${icon(symbol)}</div>
     <p class="cf-kicker">今次結局</p>${heading(title)}<p class="cf-result">${text}</p>
     ${notice}
-    ${bridges(links,"由遊戲睇工作同選科")}
+    ${bridges(links,saved?"仲想試咩？":"由遊戲睇工作同選科",saved)}
     <div class="cf-actions">${action("draw","再抽一個任務 →",true,"","cf-main")}
       ${m.grade===3?button("street","返體驗街"):""}
       ${button("repeat",m.grade===3?"同一檔再試":"同一局再試")}</div>
   </div>`;
 }
-export function missionScreen(m,notice=""){
+export function missionScreen(m,notice="",saved=null){
   const board=m.grade===1?treasure:m.grade===2?market:workStreet;
   return `<div data-cf-mission="${m.grade}" data-card="${m.card}">
-    ${m.end?ending(m,notice):board(m)}
-    <div class="cf-mission-foot"><span>自由玩，唔影響主線三關同印章。</span>${m.end?"":changeButton()}</div>
+    ${m.end?ending(m,notice,saved):board(m)}
+    <div class="cf-mission-foot"><span>任務唔影響主線同印章。</span>${m.end?"":changeButton()}</div>
   </div>`;
 }
 export function missionBar(label,profile){

@@ -87,7 +87,7 @@ export function mirror(look,pin){
       ${button("shuffle","隨機試穿 ↻")}
     </div>
     <div class="cf-closet">${options}
-      <p class="cf-note">三個年級共用。按「用呢個造型」先會換，唔影響遊戲進度。</p>
+      <p class="cf-note">三個年級共用。按「用呢個造型」先會換。</p>
       ${button("applyLook","用呢個造型 ✓","",null,'class="cf-main"')}
     </div></section>`;
 }

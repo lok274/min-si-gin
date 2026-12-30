@@ -4,7 +4,6 @@ body {font-size:16px;line-height:1.7}
 #screen,dialog.admission-dialog {overflow-wrap:anywhere;letter-spacing:.01em}
 #screen :is(h1,h2,h3,h4),.admission-dialog :is(h2,h3,h4) {letter-spacing:normal;line-height:1.45}
 #screen .hero h1 {margin:4px 0;font-size:clamp(1.6rem,4vw,2rem)}
-#screen .hero .sub {max-width:none;margin:0}
 #screen .hero .eyebrow {font-size:15px;letter-spacing:.04em}
 #screen .entry-options {gap:7px;margin-bottom:12px}
 #screen .entry-options button {min-height:50px;font-size:1rem;border-radius:12px}

@@ -3,7 +3,7 @@ import {continuation} from "./learning-progress.js";
 import "./learning-progress.css";
 import {guideButton} from "./student-tasks.js";
 import {newProgress} from "./progress-data.js";
-import {audiences,entryGuide,fairLabel,homeTools,missionLabel,suggestAreas,toolOrder} from "./study-entry.js";
+import {audiences,entryGuide,fairLabel,homeTools,interestsOnly,missionLabel,suggestAreas,toolOrder} from "./study-entry.js";
 import {newJunior} from "./junior-plan.js";
 import {savedAlerts} from "./updates-summary.js";
 import {portfolioKey,newProfile} from "./portfolio-base.js";
@@ -121,9 +121,10 @@ function restoreLocation(root,visit){
   if(box.top<top||box.bottom>bounds.bottom)target.scrollIntoView({block:"center",behavior:"instant"});
 }
 
-export function planner({dialog,shared,openDialog,openCourse,search,start,handover,pausedPractice}){
+export function planner({dialog,shared,openDialog,openCourse,search,start,handover,pausedPractice,changeMode,initialGrade}){
   let state={},store=createPlan(rows,{shared:shared()}),origin=null;
-  let audience="",trail=[],captureVisit,visitsHidden=false;
+  const initialAudience=initialGrade==="1"?"start":initialGrade==="2"?"explore":"";
+  let audience=initialAudience,trail=[],captureVisit,visitsHidden=false;
   const visits=new Map();
   // Game progress is private to this tab, separate from the portfolio and
   // junior tool (including its two-subject comparison and school timetable).
@@ -135,9 +136,10 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     visits.set(entry.tab,entry);
   }
   function progressCard(){
-    const items=visitsHidden?[]:[...visits.values()].reverse();
-    const card=continuation(items,state,store.records.size,tabs,pausedPractice(),shared());
-    return visitsHidden&&visits.size?card+'<button type="button" class="path-text" data-toggle-visits aria-expanded="false">顯示工具進度</button>':card;
+    const exploring=interestsOnly(grade());
+    const items=[...visits.values()].reverse().filter(entry=>!exploring||entry.visit.fair);
+    const card=continuation(visitsHidden?[]:items,state,store.records.size,tabs,exploring?null:pausedPractice(),shared(),exploring);
+    return visitsHidden&&items.length?card+'<button type="button" class="path-text" data-toggle-visits aria-expanded="false">顯示進度</button>':card;
   }
   function refreshProgress(){
     const label=document.querySelector("[data-fair-label]");
@@ -161,12 +163,17 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     return n?"收藏待看 "+n+" 項，前往院校更新 →":"";
   };
   const entry=()=>`<div class="entry-guide" data-planner-home><div data-learning-progress>${progressCard()}</div>${entryGuide(audience)}
-    <nav class="planner-home" aria-label="升學規劃" aria-live="polite">${homeNav()}</nav>
-    <button class="path-text saved-alert" type="button" data-saved-alert>${alertText()}</button></div>`;
+    <nav class="planner-home" aria-label="${interestsOnly(grade())?"興趣探索":"升學規劃"}" aria-live="polite">${homeNav()}</nav>
+    ${interestsOnly(grade())?"":`<button class="path-text saved-alert" type="button" data-saved-alert>${alertText()}</button>`}</div>`;
   function selectAudience(id){
     if(id!==""&&!Object.hasOwn(audiences,id))return;
     const teacherChanged=(audience==="teacher")!==(id==="teacher");
+    const wasExploring=interestsOnly(grade());
     audience=id;
+    if(wasExploring!==interestsOnly(grade())){
+      changeMode();
+      return;
+    }
     if(teacherChanged)for(const more of document.querySelectorAll(".tile-more"))more.open=id==="teacher";
     const note=document.querySelector("[data-teacher-note]");
     if(note&&id!=="teacher")note.hidden=true;
@@ -230,9 +237,10 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(status)status.textContent=store.warning||"已加入清單 · "+catalogueRows[i].title+(store.remember?"（已記於本機）":"（只限本分頁）");
     return true;
   }
-  function reset(storage){
+  function reset(storage,keepAudience=false){
     state={};origin=null;trail=[];captureVisit=null;visitsHidden=false;visits.clear();forgetGames();
-    selectAudience("");store=createPlan(rows,{shared:shared(),storage});refresh();refreshProgress();
+    store=createPlan(rows,{shared:shared(),storage});
+    selectAudience(keepAudience?audience:initialAudience);refresh();refreshProgress();
   }
   async function showFair(year,mode){
     if(![1,2,3].includes(year))return;
@@ -246,7 +254,8 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       trip??=newTrip();
       root.removeAttribute("aria-busy");
       renderFair(root,{
-        grade:year,mode,trip,shared:shared(),getGame:n=>games.get(n),
+        // A visit to another map location must not change the home audience.
+        grade:year,mode,trip,exploring:interestsOnly(grade()),shared:shared(),getGame:n=>games.get(n),
         rememberGame(game){
           if(!active())return;
           // A walk may enter a different year without changing the homepage.
@@ -259,14 +268,14 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     }catch(error){
       if(!active())return;
       root.removeAttribute("aria-busy");
-      root.innerHTML='<p role="alert">嘉年華未能載入。可以再試一次，或關閉視窗直接選科。</p><button class="outline" type="button">重新載入</button>';
+      root.innerHTML='<p role="alert">嘉年華未能載入，請再試一次。</p><button class="outline" type="button">重新載入</button>';
       root.querySelector("button").onclick=()=>showFair(year,mode);
       root.querySelector("button").focus();
       console.error(error);
     }
   }
   async function show(tab,index=null,role="",previousVisit=null,task=null){
-    if(!Object.hasOwn(tabs,tab))return;
+    if(interestsOnly(grade())||!Object.hasOwn(tabs,tab))return;
     const resume=previousVisit!==null;
     const visit=previousVisit??{grade:grade(),...(task?{fromTask:true,taskMode:task.mode}:{})};
     captureVisit=null;
@@ -305,6 +314,11 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     layout.observe(dialog);
     dialog.style.scrollPaddingTop=(header.offsetHeight+8)+"px";
     const ctx={handover,rows,state,visit,get grade(){return visit.grade;},
+      exploreYear(n){
+        if(!interestsOnly(n))return;
+        dialog.close();
+        selectAudience(n===1?"start":"explore");
+      },
       changeJuniorGrade(n){delete visit.taskMode;changeJuniorGrade(n);visit.grade=grade();},escapeHTML,index,role:resume&&tab==="match"?"":role,store,openCourse,refresh,saveCourse:save,isSaved:i=>store.records.has(i),
       openProgress:()=>show("progress"),
       forgetTrail(restored=false){
@@ -315,7 +329,10 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         // Imported plans can be continued, but old filters and comparison pairs
         // must not be applied to a replacement portfolio.
         for(const key of ["junior","match","dse","progress"]){
-          if(state[key])remember({tab:key,index:null,role:"",visit:{grade:key==="junior"?state.junior.grade:grade()}});
+          if(!state[key])continue;
+          // Old portfolios can include a junior year. Do not label a study shortcut as S1 or S2.
+          const year=key==="junior"?state.junior.grade:grade();
+          remember({tab:key,index:null,role:"",visit:{grade:interestsOnly(year)?undefined:year}});
         }
         remember(entry);
       },
@@ -457,16 +474,17 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       if(route.tab==="junior")(state.junior??=newJunior()).step="pick";
       return show(route.tab,null,"",null,route);
     },
-    get grade(){return grade();}, get isTeacher(){return audience==="teacher";}, get label(){return audiences[audience]?.label??"中一至中六";},
+    get exploring(){return interestsOnly(grade());}, get grade(){return grade();}, get isTeacher(){return audience==="teacher";}, get label(){return audiences[audience]?.label??"中一至中六";},
     get progress(){return state.progress??=newProgress();},
+    get hasTrip(){return Boolean(trip);},
     clear(){
       // Only the explicit device-wide reset can remove a private copy in manual shared mode.
       try {
         window.localStorage.removeItem(planKey);
         window.localStorage.removeItem(portfolioKey);
-        reset();return true;
+        reset(undefined,interestsOnly(grade()));return true;
       }
-      catch {reset(()=>{throw Error("unavailable");});return false;}
+      catch {reset(()=>{throw Error("unavailable");},interestsOnly(grade()));return false;}
     }
   };
 }

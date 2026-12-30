@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
+from stage38_support import activity_mode
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -54,14 +55,16 @@ def verify(browser, site, width):
         expect(loc(".home-grid button:visible")).to_have_count(9)
         assert loc(".home-grid button, .entry-options button").evaluate_all("es=>es.every(e=>e.getBoundingClientRect().height>=44)")
         enlarged()
-        begin("中一")
+        page.goto(site+"?shared=1")
+        activity_mode(page)
         expect(loc(".jr-card .jr-actions").first).to_be_hidden()
         expect(loc("#jr-group")).to_be_hidden()
         page.get_by_label("搜尋科目或活動").fill("畫畫")
         expect(loc(".jr-try")).to_contain_text("海報")
         enlarged()
         if width==320:expect(loc(".jr-steps")).to_have_css("position","static")
-        begin("中二")
+        page.goto(site+"?shared=1")
+        activity_mode(page, compare=True)
         loc(".jr-more summary").click()
         loc("#jr-group").select_option("科學教育")
         loc(".jr-more summary").click()

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
+from stage38_support import activity_mode
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -87,7 +88,7 @@ def verify(browser, site, width):
         expect(loc("#catalog-search")).to_have_value("JS3648")
         check("未選年級直接探索、配對和短練，可保留課程搜尋")
 
-        button("中一").click()
+        button("中三").click()
         task("activity")
         loc("#jr-query").fill("畫畫")
         panel=next_actions("activity")
@@ -102,10 +103,11 @@ def verify(browser, site, width):
         task("subjects")
         expect(loc("[data-j-add=art]").first).to_be_visible()
         close()
-        expect(button("中一")).to_have_attribute("aria-pressed","true")
-        check("中一 試相關活動、了解職業及跨任務保留年級")
+        expect(button("中三")).to_have_attribute("aria-pressed","true")
+        check("中三試活動 試相關活動、了解職業及跨任務保留年級")
 
-        begin("中二")
+        page.goto(site+"?shared=1")
+        activity_mode(page, compare=True)
         loc("#jr-query").fill("做實驗")
         for key in ["bio","chem"]:
             loc(f"[data-pair-id={key}]").click()
@@ -113,7 +115,7 @@ def verify(browser, site, width):
         expect(loc("#occupation-role")).to_have_value("化學師")
         button("← 返回初中選科").click()
         expect(loc("[data-j-pair]")).to_contain_text("2/2")
-        check("中二 對照後探索職業及返回原組合")
+        check("中三比較活動 對照後探索職業及返回原組合")
 
         begin("中三")
         loc("[data-j-step=compare]").click()

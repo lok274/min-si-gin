@@ -22,17 +22,34 @@ export function connectionsFor(g,n){
   if(g.grade===3&&n===1)return ["tourism",...g.log[n].ids];
   return g.log[n].ids;
 }
-export function bridges(ids,label="想試吓邊份工作？"){
+// In exploration mode a card leads to an activity, never to a subject or programme.
+export function bridges(ids,label="想試吓邊份工作？",saved=null){
   const keys=[...new Set(ids)].filter(id=>Object.hasOwn(connections,id));
   if(!keys.length)return "";
-  return `<div class="cf-bridges"><h4>${label}</h4><div class="cf-paths">
+  return `<div class="cf-bridges">${label?`<h4>${label}</h4>`:""}<div class="cf-paths">
     ${keys.map(id=>{
-      const [job,symbol]=connections[id];
+      const [job,symbol,activity]=connections[id];
+      if(saved)return button("connect",`${icon(symbol)}<span>${activity}${saved.has(id)?"<small>✓ 想再試</small>":""}</span><span aria-hidden="true">→</span>`,id);
       return button("connect",`${icon(symbol)}<span><b>${job}</b><small>${subjectNames[id]}</small></span><span aria-hidden="true">→</span>`,id);
     }).join("")}</div></div>`;
 }
 
 const title=text=>`<h3 tabindex="-1" data-cf-title>${text}</h3>`;
+export function activityList(saved){
+  return `<div class="cf-discovery">${title("今日想試咩？")}
+    ${bridges(Object.keys(connections).filter(id=>saved.has(id)),"我想再試",saved)}
+    ${bridges(Object.keys(connections).filter(id=>!saved.has(id)),saved.size?"其他活動":"",saved)}
+  </div>`;
+}
+export function activityCard(topic,saved){
+  const [,symbol,activity,,tryIt]=connections[topic];
+  const selected=saved.has(topic);
+  return `<div class="cf-directory cf-discovery">
+    <div class="cf-work-title">${icon(symbol)}${title(activity)}</div>
+    <p class="cf-news">${tryIt}</p>
+    ${button("interest",selected?"✓ 想再試":"想再試",topic,selected)}
+  </div>`;
+}
 export function careerCard(topic){
   const [job,symbol,action,example,tryIt]=connections[topic];
   const subject=subjectNames[topic];
@@ -41,7 +58,7 @@ export function careerCard(topic){
     <h4>工作時會點做？</h4><p>${example}</p>
     <h4>相關科目 · ${subject}</h4><p>${esc(juniorOptions[topic].learn)}</p>
     <p class="cf-news">自己試吓　${tryIt}</p>
-    <p class="cf-note">一份工作可以有唔同入行方法。呢個例子唔代表你一定要讀呢科，亦唔會評定你適唔適合。</p>
+    <p class="cf-note">入行未必一定要讀呢科。遊戲唔會判斷你適唔適合。</p>
     <div class="cf-options">${button("sample","試換一科，睇課程要求 →",topic,null,'class="cf-main"')}
     ${button("read","了解"+subject,topic)}</div>
     <div class="cf-actions">${button("back","← 返回活動")}</div></div>`;
@@ -72,7 +89,7 @@ export function exampleScreen(topic,choice){
   const examples=exampleRows(topic,choice);
   return `<div class="cf-directory cf-sample">
     ${title("換一科，結果點變？")}
-    <p>假設保留「${subjectNames[fixed]}」，試換另一科。只會改呢個例子，唔會改你嘅選科表。</p>
+    <p>保留「${subjectNames[fixed]}」，試換另一科。唔會改你嘅選科表。</p>
     <div class="cf-options" role="group" aria-label="換另一科">${options.map(id=>
       button("elective",subjectNames[id],id,choice===id)).join("")}</div>
     <p class="cf-response" data-cf-feedback>${subjectNames[fixed]} ＋ ${subjectNames[choice]}。${examples.map(({row,label})=>row.code+" "+label+"。").join("")}</p>

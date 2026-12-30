@@ -1,13 +1,12 @@
 """Spoken Cantonese across subject, occupation, DSE and catalogue filters."""
 from playwright.sync_api import expect
-from stage38_support import student, tool, close, run
+from stage38_support import activity_mode, student, tool, close, run
 
 
 def verify(browser, site, width):
     with student(browser, site, width) as (page, check):
         loc = page.locator
-        loc("[data-audience=start]").click()
-        tool(page, "junior")
+        activity_mode(page)
         query = loc("#jr-query")
         query.fill("我好鍾意煮嘢食，有咩科讀？")
         expect(query).to_be_focused()

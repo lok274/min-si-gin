@@ -5,6 +5,7 @@ import os, re
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
+from stage38_support import activity_mode
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -63,7 +64,8 @@ def verify(browser, site, width):
     def before(first,second):
         assert first.bounding_box()["y"]<second.bounding_box()["y"]
     try:
-        begin("中一","試做科目活動")
+        page.goto(site+"?shared=1")
+        activity_mode(page)
         search("畫畫")
         card=loc(".jr-card").filter(has_text="視覺藝術")
         expect(card.locator(".jr-actions")).to_be_hidden()
@@ -75,18 +77,21 @@ def verify(browser, site, width):
         expect(explore).to_be_focused()
         expect(explore).to_be_in_viewport()
         expect(page.get_by_label("搜尋科目或活動")).to_have_value("畫畫")
-        report("中一 試活動、探索興趣及返回原科目")
-        begin("中二","比較科目活動")
+        report("中三試活動 試活動、探索興趣及返回原科目")
+        page.goto(site+"?shared=1")
+        activity_mode(page, compare=True)
         search("做實驗")
         expect(loc(".jr-card h4")).to_have_text(["生物","化學","物理"])
         expect(loc(".jr-card").first.get_by_text("可探索的方向")).to_be_visible()
         switch("職業探索")
         page.get_by_label("搜職業名稱").fill("護士")
-        before(loc("[data-route-activity]"),loc("[data-route-requirements]"))
+        # This task starts from S3. Switching tools follows the S3 home year.
+        before(loc("[data-route-subjects]"),loc("[data-route-requirements]"))
+        before(loc("[data-route-requirements]"),loc("[data-route-activity]"))
         switch("初中選科")
         expect(loc("[data-prev-tool]")).to_have_count(0)
         expect(page.get_by_label("搜尋科目或活動")).to_have_value("做實驗")
-        report("中二 比較實驗、試工作任務及切回原工具")
+        report("中三比較活動 比較實驗、試工作任務及切回原工具")
         begin("中三","揀高中選修科")
         search("做實驗")
         for label in ("生物 · 首選","化學 · 首選","物理 · 後備"):

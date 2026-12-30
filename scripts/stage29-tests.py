@@ -36,8 +36,13 @@ def verify(browser, site, width):
             expect(active).to_have_text(labels[i])
             expect(loc("[data-study-title]")).to_have_text(labels[i])
             buttons=loc(".planner-home [data-planner]")
+            if i<2:
+                expect(buttons).to_have_count(0)
+                expect(loc(".course-section,[data-task-menu]")).to_have_count(0)
+                expect(loc("[data-fair-open=interests]")).to_be_visible()
+                return
             expect(buttons).to_have_count(9)
-            expect(buttons.first).to_have_attribute("data-planner",["junior","junior","junior","role","dse","list"][i])
+            expect(buttons.first).to_have_attribute("data-planner",["junior","role","dse","list"][i-2])
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
         def close():
             assert loc("dialog").evaluate("d=>d.scrollWidth<=d.clientWidth+1")
@@ -48,24 +53,20 @@ def verify(browser, site, width):
         expect(active).to_have_count(0)
         for i in range(6):
             choose(i)
+            if i<2:continue
             loc("[data-entry-action]").first.click()
             if i<3:
                 expect(loc("#jr-query")).to_be_visible()
                 expect(loc(".jr-task b")).to_have_text(labels[i])
                 loc(".jr-steps [data-j-step=intro]").click()
                 expect(loc(f"[data-j-grade='{i+1}']")).to_have_attribute("aria-pressed","true")
-                if i<2:
-                    loc(".jr-steps [data-j-step=pick]").click()
-                    expect(loc("[data-j-subject=bio] .jr-try")).to_be_visible()
-                    add=loc("[data-j-add=bio][data-j-plan='0']")
-                    if not i:
-                        loc("[data-j-subject=bio] summary").click()
-                        add.click()
-                    expect(add).to_have_attribute("aria-pressed","true")
-                else:
-                    loc(".jr-steps [data-j-step=compare]").click()
-                    expect(loc("[data-j-combination='0']")).to_contain_text("生物")
-                    expect(loc(".jr-warning").first).to_be_visible()
+                loc(".jr-steps [data-j-step=pick]").click()
+                add=loc("[data-j-add=bio][data-j-plan='0']")
+                add.click()
+                expect(add).to_have_attribute("aria-pressed","true")
+                loc(".jr-steps [data-j-step=compare]").click()
+                expect(loc("[data-j-combination='0']")).to_contain_text("生物")
+                expect(loc(".jr-warning").first).to_be_visible()
             elif i==3:
                 expect(loc("[data-occ-detail]")).to_be_visible()
                 tool("path")
@@ -96,17 +97,17 @@ def verify(browser, site, width):
                 expect(loc(".planner-home [data-count-plan]")).to_have_text("0")
                 break
             close()
-        choose(0)
+        choose(2)
         loc("[data-entry-action]").first.click()
         loc(".jr-steps [data-j-step=intro]").click()
         loc("[data-j-grade='2']").click()
-        close()
+        expect(loc("dialog")).to_be_hidden()
         expect(active).to_have_text("中二")
         print("PASS",width,"six grades, tool priority, retained work and shared reset",flush=True)
         if width==390:
             prompts=set()
             checks=set()
-            for i in range(6):
+            for i in range(2,6):
                 choose(i)
                 if i<5:
                     loc(".course-section > summary").click()
@@ -134,7 +135,7 @@ def verify(browser, site, width):
                 expect(loc("#catalog-search")).to_be_visible()
                 expect(active).to_have_count(0)
                 print("PASS",width,labels[i],"VTC automatic interview and report",flush=True)
-            assert len(prompts)==len(checks)==6,(prompts,checks)
+            assert len(prompts)==len(checks)==4,(prompts,checks)
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
         assert not errors,errors
     finally:

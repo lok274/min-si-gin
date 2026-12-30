@@ -65,6 +65,16 @@ def task(page, key):
     page.locator(f"[data-student-task={key}]").click()
 
 
+def activity_mode(page, *, compare=False):
+    # The original subject activities are still available through the S3 task menu.
+    page.locator("[data-audience=choose]").click()
+    task(page, "activity")
+    expect(page.locator("[data-planning=junior]:not([aria-busy])")).to_be_visible()
+    if compare:
+        page.locator("[data-j-activity-mode]").click()
+    expect(page.locator(".jr-task b")).to_have_text("比較活動" if compare else "試活動")
+
+
 def run(verify, *, widths=(320, 390, 412, 1366), local=None):
     dist = Path(__file__).resolve().parents[1] / "dist"
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(dist))) as server:

@@ -9,7 +9,7 @@ CASES = [
     ("retry", "320"), ("retry", "1366"), ("search-voice",), ("training",),
     ("catalogue-mobile",), ("interview",), ("timer",), ("classroom",), ("career",), ("planner",), ("junior",),
     ("choices",), ("route-updates",), ("path",), ("portfolio",), ("progress",), ("stage26",), ("stage27",), ("stage28",), ("stage29",), ("stage30",), ("stage31",), ("stage32",), ("stage33",), ("stage34",), ("stage35",), ("stage36",), ("stage37",), ("stage38",), ("stage38-guide",),
-    ("stage38d",), ("stage38e",), ("stage38f",), ("stage39",), ("stage40",), ("stage40cde",),
+    ("stage38d",), ("stage38e",), ("stage38f",), ("stage39",), ("stage40",), ("stage40cde",), ("stage41",),
 ]
 
 

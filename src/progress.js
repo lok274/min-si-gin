@@ -77,7 +77,7 @@ export function renderProgress(root,ctx){
   }
   function history(){
     return `<h3>練習紀錄 · ${p.history.length} / ${maxPractice}</h3>
-      <p>最新加入的紀錄在最前，只保留最近 ${maxPractice} 次。數字是首輪已回答題數，包含選擇題。</p>
+      ${p.history.length?`<p>只保留最近 ${maxPractice} 次，由新至舊。首輪答題數包括選擇題。</p>`:""}
       <div class="plan-list">${p.history.map((h,i)=>{
         const {lesson}=fromRef(h.ref);
         const notes=h.ratings.map((n,k)=>n?abilities[k][0]+(n===1?"想加強":"已做到"):"").filter(Boolean);
@@ -87,7 +87,7 @@ export function renderProgress(root,ctx){
           <p>已回答 ${h.count} / ${h.total} 題　${notes.join("、")||"未自評"}</p>
           <button class="outline small" data-pg-again="${i}">再練${topics[lesson.short.topic]}</button>
           <button class="back small plan-remove" data-pg-delete="${i}">刪除紀錄</button></article>`;
-      }).join("")||'<p class="plan-note">尚未加入紀錄。請在練習報告按「加入練習紀錄」。</p>'}</div>`;
+      }).join("")||'<p class="plan-note">在練習報告按「加入練習紀錄」。</p>'}</div>`;
   }
   function schedule(){
     const today=hongKongDay(),dates=invitations(),days=upcomingTasks(p.date,today);

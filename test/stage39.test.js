@@ -35,15 +35,21 @@ function finish(g){
   assert.equal(stamp(g),false);
   assert.equal(g.earned,3);
 }
-test("only the three junior years lead with the fair, with all nine tools still present",()=>{
+test("the fair offers interest activities in years one and two and planning in year three",()=>{
   const keys="junior match role dse path list progress updates portfolio".split(" ");
   const chip=k=>`<button data-planner="${k}"></button>`;
   for(const id of ["",...Object.keys(audiences)]){
     const page=homeTools(id,keys,chip),junior=audiences[id]?.grade<=3;
     assert.equal(page.includes("校園嘉年華"),junior);
-    assert.equal(page.match(/data-fair-open/g)?.length??0,junior?2:0);
-    assert.equal(page.match(/data-planner=/g).length,9);
-    assert.equal(page.match(/data-task-menu/g).length,1);
+    const exploring=["start","explore"].includes(id);
+    assert.equal(page.match(/data-fair-open/g)?.length??0,exploring?3:junior?2:0);
+    assert.equal(page.match(/data-planner=/g)?.length??0,exploring?0:9);
+    assert.equal(page.match(/data-task-menu/g)?.length??0,exploring?0:1);
+    if(exploring){
+      assert.match(page,/data-fair-open="interests"/);
+      assert.doesNotMatch(page,/選科|科目|升學|課程|入學|面試|聯招|DSE/);
+      continue;
+    }
     if(junior){
       assert.ok(page.indexOf("開始冒險")<page.indexOf('data-entry-action="junior"'));
       assert.match(page,/直接選科/);
@@ -269,7 +275,8 @@ test("an alternative activity can use the original time, while the full session 
   complete(g);
   assert.deepEqual(g.first,{ids:["bio","music"],blocks:{bio:"3",music:"1"}});
   assert.deepEqual(preferences(g),["生態觀察","樂隊體驗","機械人迷宮","我仲未知道"]);
-  assert.match(g.log[2].text,/機械人迷宮.*核對欄次同學額/);
+  assert.match(g.log[2].text,/機械人迷宮/);
+  assert.doesNotMatch(g.log[2].text,/選科|欄次|學額/);
   finish(g);
 });
 test("revising a timetable replaces only that record and reopening a level never adds stamps",()=>{

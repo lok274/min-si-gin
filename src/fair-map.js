@@ -36,19 +36,19 @@ export function mapScreen(trip,getGame,found){
   const action=spot.mission?missionLabel(g):main;
   return `<section class="cf-campus">
     <div class="cf-map-title">${heading("自由探索")}<span>地圖貼紙　${trip.discoveries.size} / 6</span></div>
-    <p>點建築物或按方向鍵去另一站。想玩邊個年級都得。</p>
+    <p>點建築物或按方向鍵換站，可跨年級。</p>
     <div class="cf-outing">
       <div class="cf-grounds" role="group" aria-label="校園六個地點">
         ${grounds(false)}${grounds(true)}${stopIds.map(id=>place(trip,id)).join("")}
       </div>
       <div class="cf-destination">
-        <div class="cf-stop">${building(id,pick)}<div><small>你喺呢度</small><h4>${spot.name}</h4></div></div>
+        <div class="cf-stop">${building(id,pick)}<h4>${spot.name}</h4></div>
         <div class="cf-door"><b>${years[y]} · ${spot.mission?"隨機任務":"主線 3 關"}</b>
           ${button(spot.mission?"mission":"play",`${action} · ${name} →`,"",null,'class="cf-main"')}</div>
         <div class="cf-find">
           <p><b>小發現</b>　${spot.prompt}</p>
           <div class="cf-options">${spot.choices.map(([label],i)=>button("observe",label,i,pick===i)).join("")}</div>
-          <p class="cf-response" data-cf-feedback>${pick===undefined?"試吓揀一個，就有地圖貼紙。":spot.choices[pick][1]}</p>
+          <p class="cf-response" data-cf-feedback>${pick===undefined?"揀一個攞貼紙。":spot.choices[pick][1]}</p>
           ${gains(found)}
         </div>
       </div>

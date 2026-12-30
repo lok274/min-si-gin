@@ -50,14 +50,14 @@ export function renderDse(root,ctx) {
         <button type="button" class="back small">取消補填</button>
       </div>
       <fieldset><legend>選修科及數學延伸</legend>
-        <p class="hint">每行揀一科和一個等級。未有成績可留空整行。</p>
+        <p class="hint">每行填一科和等級。成績未知可留空整行。</p>
         <div class="plan-grid">
         ${option(1)}${option(2)}${option(3)}
         <div class="dse-pair">${field("ext","數學延伸",input.ext,[["M1","M1"],["M2","M2"]],"未選單元")}
         ${field("ext-grade","延伸等級",input.extGrade,gradeItems)}</div>
       </div></fieldset>
       <label class="dse-tick"><input type="checkbox" id="dse-complete" ${input.complete?"checked":""}>已填齊所有選修及延伸科目</label>
-      <p class="plan-note">沒打勾的話，欠缺的選修科會列為「待核實」。成績只留在此分頁，重新載入就會清除。共用電腦請在交機前清除成績。</p>
+      <p class="plan-note">未勾選時，缺少的選修科列為「待核實」。成績只留在本分頁，重新載入即清除。交機前請清除成績。</p>
       <div id="dse-error" role="alert" aria-atomic="true"></div>
       <div class="plan-row"><button class="cta small" type="submit" data-dse-check>配對課程</button>${clearButton}</div>
     </form>

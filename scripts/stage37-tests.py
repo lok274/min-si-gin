@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
+from stage38_support import activity_mode
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -44,7 +45,8 @@ def verify(browser, site, width):
         print("PASS",width,label,flush=True)
 
     try:
-        begin("中一")
+        page.goto(site+"?shared=1")
+        activity_mode(page)
         expect(loc(".jr-card")).to_have_count(3)
         button("查看全部 22 個選項").click()
         expect(loc(".jr-card")).to_have_count(22)
@@ -55,9 +57,10 @@ def verify(browser, site, width):
         button("再試一個活動").click()
         button("電腦及遊戲").click()
         expect(loc("[data-j-subject=ict]")).to_be_visible()
-        check("中一 興趣、完整名錄及海報示例直達")
+        check("中三試活動 興趣、完整名錄及海報示例直達")
 
-        begin("中二")
+        page.goto(site+"?shared=1")
+        activity_mode(page, compare=True)
         loc("#jr-query").fill("生物")
         loc("[data-pair-id=bio]").click()
         loc("#jr-query").fill("化學")
@@ -72,7 +75,7 @@ def verify(browser, site, width):
         expect(panel).to_contain_text("2/2")
         button("換走生物").click()
         expect(panel).to_contain_text("1/2")
-        check("中二 跨搜尋詞對照、探索及返回")
+        check("中三比較活動 跨搜尋詞對照、探索及返回")
 
         begin("中三")
         loc("#jr-query").fill("做實驗")

@@ -161,7 +161,7 @@ function record(g,n){
   }
   if(!n)return {text:"你想試 "+g.ids.map(id=>events[id][0]).join("、")+"。睇吓時間夾唔夾！",ids:g.ids.slice()};
   if(n===1)return {text:"首選排好喇！"+itinerary(g)+"。每個時段去一個攤位。",ids:g.ids.slice()};
-  return {text:"後備排好喇！"+itinerary(g)+"。真正選科前，要向學校核對欄次同學額。",ids:g.ids.slice()};
+  return {text:"後備排好喇！"+itinerary(g)+"。",ids:g.ids.slice()};
 }
 
 // Record exactly once, before the next board can open. Replays keep stamps,

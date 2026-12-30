@@ -20,11 +20,7 @@ const overview="https://lifeplanning.edb.gov.hk/tc/parents/junior-senior-seconda
 const maths="https://www.edb.gov.hk/tc/curriculum-development/kla/ma/q-a.html";
 const link=(url,label)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(label)} ↗</a>`;
 const stages={intro:"選科入門",pick:"探索科目",compare:"比較組合",school:"校本選科"};
-const grades={
-  1:["中一","找出喜歡的學習方式","回想最近一份做得投入的功課。你最享受搜集資料、動手做，還是向同學解釋？試做一個科目活動，記下想追問的問題。"],
-  2:["中二","試一試兩種不同的科目","同樣喜歡環保，可以做科學實驗，也可以用地圖研究社區。揀兩科各試一個活動，問老師借閱高中課本或功課，看看哪種練習你願意多做。"],
-  3:["中三","先揀喜歡的科目，再排後備","帶上學校的選科表，看看哪些科目能一起讀。試排首選和後備兩個組合，想想如果沒有獲派第一志願，你仍想保留哪一科。"]
-};
+const grades={1:"中一",2:"中二",3:"中三"};
 const areas=Object.entries(fields).filter(([key])=>Object.values(juniorSubjects).some(o=>o.areas.includes(key)));
 const groups=[...subjectGroups,{label:"其他選擇",ids:["apl","lang"]}];
 // Familiar ways students describe subjects and activities, for search only.
@@ -47,12 +43,11 @@ const mathNote=`<p>高中數學有必修部分。若想再深入，可按學校�
   <li><b>M2 代數與微積分</b>　想由公式推理和證明，例如分析函數圖像的變化。</li></ul>
   <p>兩者同屬數學科。大學的一般要求、個別課程的指定科目和計分方法可有不同。${link(maths,"教育局數學科問答")}</p>`;
 
-function intro(s){
-  const [,heading,task]=grades[s.grade];
+function intro(){
   return `<div class="jr-lead">
-    <div class="plan-row" role="group" aria-label="我就讀的年級">${Object.entries(grades).map(([n,[year]])=>
-      `<button class="outline small" data-j-grade="${n}" aria-pressed="${Number(n)===s.grade}">${year}</button>`).join("")}</div>
-    <div><h3>${heading}</h3><p>${task}</p></div>
+    <div class="plan-row" role="group" aria-label="我就讀的年級">${Object.entries(grades).map(([n,year])=>
+      `<button class="outline small" data-j-grade="${n}" aria-pressed="${n==="3"}">${year}</button>`).join("")}</div>
+    <div><h3>先揀喜歡的科目，再排後備</h3><p>對照學校選科表，試排首選和後備。兩個組合都想保留哪一科？</p></div>
     </div>
     <div class="plan-row"><h3 class="jr-title">升中四要讀甚麼？</h3>
       <a class="jr-guide" href="./Junior-Subject-Guide.pdf" target="_blank" rel="noopener noreferrer">選科手冊及工作紙（PDF） ↗</a></div>
@@ -72,13 +67,14 @@ function intro(s){
       <p>把首選和後備組合拿給老師看，問清校內分配方法。比較頁有四條問題可逐項勾選。</p></details>`;
 }
 function pick(s,mode){
-  const tip=["","先試一個活動。你喜歡哪一步？","試兩個活動。你較喜歡哪個？","先揀首選，再揀後備。按「比較組合」檢查撞堂。"][s.grade];
-  return `<p class="jr-task"><b>${mode?["","試活動","比較活動","揀選修科"][mode]:grades[s.grade][0]}</b>　${tip}</p>
+  const tip=["","先試一個活動。你喜歡哪一步？","試兩個活動。你較喜歡哪個？","揀首選和後備，再按「比較組合」檢查撞堂。"][s.grade];
+  return `<p class="jr-task"><b>${mode?["","試活動","比較活動","揀選修科"][mode]:grades[s.grade]}</b>　${tip}</p>
     ${s.grade===1?`<details class="jr-example"><summary>唔知點開始？睇個例子</summary>
       <p>試畫兩張校運會海報。一張把跑手畫在中間，另一張放在左邊。問同學第一眼看到甚麼。</p>
       <p>試完可以這樣說：「我最鍾意移動跑手的位置，因為同一幅畫會有不同感覺。」</p>
       <button type="button" class="outline recovery" data-j-start>試做海報活動</button></details>
       <div class="student-help" data-j-topics>${["畫畫及設計","做實驗","電腦及遊戲","閱讀及創作","幫助別人","我仲未知道"].map(word=>`<button class="outline recovery" data-j-topic="${word}">${word}</button>`).join("")}</div>`:""}
+    ${mode===1||mode===2?`<button type="button" class="back small" data-j-activity-mode>${mode===1?"比較兩個活動":"返回試活動"}</button>`:""}
     <label class="plan-field">搜尋科目或活動<input id="jr-query" type="search" placeholder="例如 我鍾意畫畫、做實驗" maxlength="60" value="${esc(s.search)}"></label>
     <details class="jr-more" ${s.area||s.group?"open":""}>
       <summary>按興趣或學習領域篩選</summary>
@@ -189,7 +185,7 @@ function planCard(plan,i,school){
     ${warning.length?`<div role="status" class="jr-warning"><strong>先檢查${planNames[i]}</strong>${warning.map(w=>`<p>${esc(w)}</p>`).join("")}</div>`:""}
     ${clashHelp(plan,clashes,school)}
     <div>${plan.ids.map(id=>`<button class="jr-item" data-j-remove="${id}" aria-label="從${planNames[i]}移除${subjectNames[id]}">${subjectNames[id]} ×</button>`).join("")||
-       '<p class="hint">按上方「探索科目」加入選修科。</p>'}</div>
+       '<p class="hint">到「探索科目」加科。</p>'}</div>
     <label class="plan-field">數學延伸部分<select data-j-ext="${i}">${choices({"":"暫不選讀",...extensionNames},plan.ext)}</select></label>
     ${ids.length?`<div class="jr-slots"><b>${school?"按校本表編排":"按學校選科表填欄次"}</b>
       ${ids.map(id=>`<label><span>${subjectNames[id]??id}</span>
@@ -255,9 +251,9 @@ function printJunior(s){
 
 export function renderJunior(root,ctx){
   const s=ctx.state.junior??=newJunior();
-  if(ctx.grade>=1 && ctx.grade<=3)s.grade=ctx.grade;
-  // A shortcut can show activities for a different year without changing the saved grade.
-  const view=()=>ctx.visit.taskMode?{...s,grade:ctx.visit.taskMode}:s;
+  // The study view defaults to S3. An activity shortcut or a year from an
+  // older portfolio must not change the home audience or rewrite a saved year.
+  const view=()=>({...s,grade:ctx.visit.taskMode??3});
   if(location.hash.startsWith("#school=")&&!s.schoolHash){
     s.schoolHash=true;
     try{
@@ -286,9 +282,9 @@ export function renderJunior(root,ctx){
     const line=(name,describe)=>`<div class="pair-line"><strong>${name}</strong>${pair.map(id=>`<p><b>${subjectNames[id]}</b>　${esc(describe(subjects[id]))}</p>`).join("")}</div>`;
     panel.innerHTML=`<h3 tabindex="-1">活動對照 · ${pair.length}/2</h3>
       <div class="student-help">${pair.map(id=>`<button class="back small" data-pair-remove="${id}">換走${subjectNames[id]}</button>`).join("")}</div>
-      ${pair.length===1?'<p>再揀一科。可改搜尋詞，已揀的活動會保留。</p>':
+      ${pair.length===1?'<p>再揀一科。改搜尋詞會保留已選活動。</p>':
         line("試做甚麼",o=>o.tryIt)+line("喜歡哪種學習方式",o=>o.interest)+line("探索方向",o=>o.areas?.join("、")||o.learn)+
-        `<p>下一步 · 比較兩份工作的日常任務。哪份工作會用到你剛才試的技巧？</p>
+        `<p>哪份工作會用到剛才試的技巧？</p>
         <div class="student-help" data-next-steps="pair">
           ${pair.map(id=>roleButton(id,subjectNames[id]+" · ")).join("")}
           <button class="outline recovery" data-pair-more="both">${pair.every(id=>subjects[id].areas)?"兩科都想了解":"按興趣探索課程"}</button>
@@ -428,7 +424,7 @@ export function renderJunior(root,ctx){
       ${s.school||s.linkNotice?`<aside class="jr-school-status" role="status"><span>${esc(s.linkNotice||"")}
       ${s.school?`已套用校本表 · ${s.school.min===s.school.max?s.school.min:s.school.min+" 至 "+s.school.max} 科，M1／M2 另計。`:""}</span>
       </aside>`:""}
-      <div class="jr-page">${s.step==="intro"?intro(s):s.step==="pick"?pick(view(),ctx.visit.taskMode):s.step==="school"?schoolPanel(s):compare(view())}</div>
+      <div class="jr-page">${s.step==="intro"?intro():s.step==="pick"?pick(view(),ctx.visit.taskMode):s.step==="school"?schoolPanel(s):compare(view())}</div>
       <div class="jr-foot"><small>${ctx.store.shared?"共用模式下選科練習只留在本分頁。":"可在生涯檔案保存選科組合，未保存的選擇會在重載後清除。"}資料整理於 2026 年 12 月。</small>
       <button class="outline small" data-j-portfolio>生涯檔案</button>
       <button class="back small" data-j-reset>重設選科練習</button>
@@ -586,6 +582,13 @@ export function renderJunior(root,ctx){
     if(d.jArrange!==undefined)return modify(button,()=>autoAssign(s.plans[d.jArrange],s.school),`[data-j-arrange="${d.jArrange}"]`);
     if(d.jBackup!==undefined)return showSuggestions($("[data-j-backup-options]"),s,0,null,adopt);
     if(d.jSuggest!==undefined)return showSuggestions($("[data-j-proposals]"),s,Number(d.jSuggest),courses.find(r=>r.code===s.target),adopt);
+    if(d.jActivityMode!==undefined){
+      ctx.visit.taskMode=ctx.visit.taskMode===1?2:1;
+      changeStep("pick");
+      $("[data-j-activity-mode]").focus();
+      return;
+    }
+    if(d.jGrade==="1"||d.jGrade==="2")return ctx.exploreYear(Number(d.jGrade));
     if(d.jGrade)return modify(button,()=>{s.grade=Number(d.jGrade);ctx.changeJuniorGrade(s.grade);},`[data-j-grade="${d.jGrade}"]`);
     if(d.jAll!==undefined){
       s.offered=false;

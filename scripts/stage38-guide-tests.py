@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
+from stage38_support import activity_mode
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -97,7 +98,8 @@ def verify(browser, site, width):
         exit_help(trigger)
 
     try:
-        begin("中二")
+        page.goto(site+"?shared=1")
+        activity_mode(page, compare=True)
         loc("#jr-query").fill("做實驗")
         for key in ("bio", "chem"):
             loc(f"[data-pair-id={key}]").click()
@@ -113,7 +115,7 @@ def verify(browser, site, width):
         assert choices.evaluate_all("els=>els.map(e=>e.value)") == before
         button("← 返回初中選科").click()
         expect(loc("[data-j-pair]")).to_contain_text("2/2")
-        check("中二 示範不改兩科對照，Esc 只關閉導覽，保留興趣及返回路徑")
+        check("中三比較活動 示範不改兩科對照，Esc 只關閉導覽，保留興趣及返回路徑")
 
         begin("中四")
         loc("#occupation-query").fill("我鍾意動物")

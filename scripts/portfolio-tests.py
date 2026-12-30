@@ -68,12 +68,16 @@ def verify(browser, url, width):
     try:
         page.goto(url)
         fits()
-        for who, first, label in (("start","junior","中一"), ("explore","junior","中二"), ("choose","junior","中三"),
+        for who, first, label in (("start",None,"中一"), ("explore",None,"中二"), ("choose","junior","中三"),
                                   ("senior","role","中四"), ("plan","dse","中五"), ("apply","catalogue","中六"),
                                   ("teacher","school","教師")):
             click(f"[data-audience={who}]")
             expect(loc("[data-audience][aria-pressed=true]")).to_have_text(label)
-            expect(loc("[data-entry-action]").first).to_have_attribute("data-entry-action", first)
+            if first:
+                expect(loc("[data-entry-action]").first).to_have_attribute("data-entry-action", first)
+            else:
+                expect(loc("[data-entry-action],[data-planner]")).to_have_count(0)
+                expect(loc("[data-fair-open=interests]")).to_be_visible()
             fits()
         click("[data-entry-action=school]")
         expect(loc(".jr-grid-editor")).to_be_visible()

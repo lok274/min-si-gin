@@ -1,6 +1,6 @@
 """Mobile reading, keyboard focus, long labels and navigation without losing work."""
 from playwright.sync_api import expect
-from stage38_support import student, tool, close, run
+from stage38_support import activity_mode, student, tool, close, run
 
 
 def verify(browser, site, width):
@@ -40,8 +40,7 @@ def verify(browser, site, width):
         expect(large).to_have_attribute("aria-pressed","true")
         assert loc("[data-audience=start]").evaluate("el=>parseFloat(getComputedStyle(el).fontSize)") >= initial * 1.2
         fits("large home")
-        loc("[data-audience=explore]").click()
-        tool(page,"junior")
+        activity_mode(page, compare=True)
         if height==320:
             expect(loc("#dialog .dialog-head")).to_have_css("position","static")
             expect(loc(".jr-steps")).to_have_css("position","static")

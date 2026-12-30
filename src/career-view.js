@@ -30,7 +30,7 @@ export function jobList(rows) {
   const jobs=occupationIndex(rows);
   const groups={};
   for(const job of jobs) for(const area of job.areas) (groups[area] ??= []).push(job);
-  return `<p class="hint">按目前的課程及篩選條件列出 ${jobs.length} 個職業名稱。同一職業可見於不同範疇，選擇後會顯示所有符合條件的課程。</p>
+  return `<p class="hint">篩選後有 ${jobs.length} 個職業，部分跨範疇。選職業查看相關課程。</p>
     ${!jobs.length?'<button class="outline small" data-career-widen>清除其他條件</button>':""}
     ${Object.entries(groups).map(([group,roles])=>`<details class="job-group">
       <summary>${esc(group)} · ${roles.length}</summary>

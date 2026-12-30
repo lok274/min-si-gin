@@ -8,7 +8,6 @@
   display:flex;align-items:center;flex-wrap:wrap;gap:10px
 }
 .cf-pocketbar {margin:12px 0}
-.cf-pocketbar p {flex:1 1 13em}
 .cf-gamebar b {margin-right:auto}
 .cf-gamebar b span {font-size:.9em}
 .cf-kit [data-cf=book] {margin-left:auto}
@@ -33,7 +32,6 @@
   .cf-track i {width:20px}
   .cf-kit .cf-pouch .cf-icon {display:none}
   #dialog .fair .cf-drawerbar h3 {padding-right:0}
-  .cf-pocketbar p {flex-basis:100%}
 }
 @container (max-width:290px) {
   .cf-gamebar b {font-size:.87rem}
@@ -80,7 +78,6 @@
 .cf-stop {display:flex;gap:10px;align-items:center}
 .cf-stop .cf-building {width:88px;flex:none}
 #dialog .fair .cf-stop h4 {margin:0;font-size:1.3rem}
-.cf-stop small {color:#46655d;font-size:.9em}
 .cf-door {display:grid;gap:6px}
 .cf-door b {font-size:.88rem;color:#1a564f}
 #dialog .fair .cf-door button {padding:7px 6px;font-size:1rem}

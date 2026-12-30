@@ -11,7 +11,7 @@ export function progressHint({tab,visit},state,saved){
   const {junior,match,dse,progress,profile}=state;
   switch(tab){
     case "junior":{
-      const pair=visit.pair?.length;
+      const pair=visit.taskMode!==1&&visit.pair?.length;
       if(pair&&junior.step==="pick")return pair===1?"已揀 1 科，再揀一科對照":"已揀 2 科，對照學習活動";
       const [first,backup]=junior.plans.map(p=>p.ids.length);
       if(junior.step==="school")return junior.school?"已套用校本表，核對欄次":"繼續核對校本選科表";
@@ -40,7 +40,7 @@ export function progressHint({tab,visit},state,saved){
 
 // One recent view per tool. Normal openings still follow the current grade.
 // Resume recovers the original view without changing the grade on the home page.
-export function continuation(entries,state,saved,tabs,practice,shared){
+export function continuation(entries,state,saved,tabs,practice,shared,exploring=false){
   if(!entries.length&&!practice)return "";
   const items=entries.map(entry=>{
     const {tab,visit}=entry;
@@ -57,10 +57,10 @@ export function continuation(entries,state,saved,tabs,practice,shared){
     <div class="continue-head"><h2>接住做</h2>${shared?'<button type="button" class="back small" data-finish-shared>清除並交機</button>':""}</div>
     ${row(items[0],true)}
     ${items.length>1?`<details><summary>其他進度（${items.length-1}）</summary>${items.slice(1).map(item=>row(item)).join("")}</details>`:""}
-    <p class="continue-hint">只限本分頁，重新載入或關閉後會失去接續位置。${shared?"用完請按「清除並交機」。":"可在生涯檔案另存規劃。"}${practice?"答案和錄音不會存入檔案。":""}${entries.some(e=>e.visit.fair)?"遊戲進度和印章只留在本分頁。":""}</p>
+    ${exploring&&!shared?"":`<p class="continue-hint">重新載入或關閉分頁會清除接續位置${entries.some(e=>e.visit.fair)?"、遊戲進度和印章":""}。${shared?"用完請按「清除並交機」。":"可在生涯檔案另存規劃。"}${practice?"答案和錄音不會存入檔案。":""}</p>`}
     <div class="continue-options">
       ${practice?'<button type="button" class="path-text" data-discard-practice>清除這次練習</button>':""}
-      ${entries.length?'<button type="button" class="path-text" data-toggle-visits aria-expanded="true">隱藏工具進度</button>':""}
+      ${entries.length?'<button type="button" class="path-text" data-toggle-visits aria-expanded="true">隱藏進度</button>':""}
     </div>
   </section>`;
 }

@@ -101,10 +101,16 @@ def verify(browser, site, width):
             assert res.status == 200 and res.headers["content-type"].startswith("application/pdf")
             assert len(PdfReader(io.BytesIO(res.body())).pages) == 4
         expect(loc(".jr-basics")).to_contain_text("4 科核心")
-        for grade, phrase in ((1, "學習方式"), (2, "兩種不同"), (3, "後備")):
+        for grade, year in ((1, "中一"), (2, "中二")):
             loc(f'[data-j-grade="{grade}"]').click()
-            expect(loc("[data-j-grade][aria-pressed=true]")).to_have_count(1)
-            expect(loc(".jr-lead h3")).to_contain_text(phrase)
+            expect(loc("dialog")).to_be_hidden()
+            expect(loc("[data-audience][aria-pressed=true]")).to_have_text(year)
+            expect(loc("[data-fair-open=interests]")).to_be_visible()
+            loc("[data-audience=choose]").click()
+            home.click()
+            step("intro")
+        expect(loc("[data-j-grade][aria-pressed=true]")).to_have_text("中三")
+        expect(loc(".jr-lead h3")).to_contain_text("後備")
         fits()
 
         step("pick")
@@ -262,10 +268,8 @@ def verify(browser, site, width):
         if not loc(".other-tools[open]").count():
             loc(".other-tools > summary").click()
         home.click()
-        loc('[data-j-grade="1"]').click()
         step("pick")
         loc("#jr-query").fill("電腦")
-        loc("[data-j-subject=ict] summary").click()
         choose("ict", 1)
         step("compare")
         reserve.locator("[data-j-ext]").select_option("M2")

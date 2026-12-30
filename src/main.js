@@ -78,9 +78,22 @@ const schoolEntry=location.hash.startsWith("#school=");
 const sharedEntrance = schoolEntry || entryParams.get("shared")==="1" || entryParams.has("lesson");
 let notes,paused;
 let sharedDevice = sharedEntrance;
-const planning=planner({dialog,pausedPractice,shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
+const standardTitle="面試見｜香港選科、升學及面試練習";
+const standardSubtitle=document.querySelector(".brand-sub").textContent;
+const planning=planner({dialog,pausedPractice,
+  // A class link can open the fair directly. Explicit school and lesson links keep their own entry.
+  initialGrade:schoolEntry||entryParams.has("lesson")?null:entryParams.get("grade"),
+  changeMode(){
+    // Rebuild the home view only when entering/leaving exploration. Keep the
+    // other grades' drafts in memory, outside the visible and keyboard UI.
+    cancelRecentUndo();
+    render();
+    screen.querySelector('[data-audience][aria-pressed=true]')?.focus({preventScroll:true});
+  },shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
   handover:()=>{
-    if(!sharedDevice||!confirm("清除本分頁的選科、成績、清單、嘉年華進度、印章、造型和收藏、面試答案、錄音及暫存資料，然後交機？"))return;
+    if(!sharedDevice||!confirm(planning.exploring?
+      "清除本分頁所有年級的遊戲進度、印章、造型、收藏及其他暫存資料（包括答案和錄音），然後交機？":
+      "清除本分頁的選科、成績、清單、嘉年華進度、印章、造型和收藏、面試答案、錄音及暫存資料，然後交機？"))return;
     recentDraws.clear();
     nextTicketByBlock.clear();
     recentCourseIds=[];
@@ -882,7 +895,7 @@ function openLibrary(index) {
     ${publishedExamples(info.publicExamples)}
     <section class="library-bank">
       <h3>模擬題庫</h3>
-      <p class="hint">模擬練習語言為${languages[language]}，實際面試語言以院校通知為準。標準面試每局自動抽題，追問會跟返本局嘅主問題同作答。</p>
+      <p class="hint">練習用${languages[language]}，實際語言以院校通知為準。標準面試自動抽題，再按題目和回答追問。</p>
       ${standardQuestions.map(key => {
         const parent = parentOf(key);
         const prompts = variants.map(({questions}) => questions[key] || questions[parent].openFollow);
@@ -1011,6 +1024,7 @@ function expireRecentUndo() {
   if (undoWasFocused) screen.focus({preventScroll:true});
 }
 function privacyHint() {
+  if(planning.exploring&&!sharedDevice)return "重新載入或關閉分頁會清除遊戲紀錄。";
   if (sharedEntrance) return "共用模式已開啟。網站不會讀取或儲存私人紀錄。";
   return sharedDevice ? "暫停讀寫私人紀錄。重新載入後要再開啟共用模式。"
     : "預設只記住最近課程和題號。清單和檔案由你選擇是否儲存。";
@@ -1022,31 +1036,38 @@ function clearDevice() {
   Object.assign(catalogue,initialCatalogue);
   expandedFilters=false;
   resetPaths();
-  refreshCatalogue();
+  if(!planning.exploring)refreshCatalogue();
   cancelRecentUndo();
   recentDraws.clear();
   recentCourseIds = [];
   let cleared = planning.clear();
   try { clearHistory(localStorage); } catch { cleared = false; }
+  if(planning.exploring){
+    const status=screen.querySelector("#privacy-hint");
+    status.textContent=cleared?"已清除所有年級的紀錄。":"已清除分頁紀錄，但未能確認本機儲存。請檢查瀏覽器網站資料。";
+    status.focus();
+    return;
+  }
   refreshRecentPractices();
   updateRecentFeedback(cleared ? "已清除本機所有面試見課程及抽題紀錄。升學規劃已重設。" :
     "已清除分頁紀錄，但未能確認本機儲存。請檢查瀏覽器網站資料。")?.focus();
 }
 function home() {
-  return `<section class="hero">
-  <div class="hero-copy"><p class="eyebrow">香港 · <span data-study-title>${planning.label}</span></p>
-  <h1>你讀中幾？</h1>
-  <p class="sub">揀你的年級，看看可以先做甚麼。</p>
-  </div>${sceneStage("campus",{className:"campus-hero"})}</section>
-  ${planning.entry()}
+  const intro=planning.exploring?"":`<section class="hero">
+    <div class="hero-copy"><p class="eyebrow">香港 · <span data-study-title>${planning.label}</span></p>
+    <h1>你讀中幾？</h1></div>${sceneStage("campus",{className:"campus-hero"})}</section>`;
+  return `${intro}${planning.entry()}
   <div class="privacy-controls">
     <label><input type="checkbox" id="shared-device" ${sharedDevice ? "checked" : ""} ${sharedEntrance ? "disabled" : ""}> 共用電腦模式</label>
     <button type="button" class="back small" data-finish-shared ${sharedDevice?"":"hidden"}>清除並交機</button>
     ${sharedEntrance ? "" : `<button class="back small" data-action="clear-device">清除此裝置的紀錄</button>`}
   </div>
-  <p class="hint" id="privacy-hint">${privacyHint()}</p>
-  ${sharedEntrance ? "" : '<a class="school-entry" href="?shared=1">學校共用入口 ↗</a>'}
-  <details class="course-section" ${planning.grade<=5&&!catalogue.search&&!hasCatalogueFilter()&&!catalogue.browse&&!catalogue.byJob?"":"open"}>
+  <p class="hint" id="privacy-hint" tabindex="-1">${privacyHint()}</p>
+  ${sharedEntrance||planning.exploring ? "" : '<a class="school-entry" href="?shared=1">學校共用入口 ↗</a>'}
+  ${planning.exploring?"":homeDirectory()}`;
+}
+function homeDirectory(){
+  return `<details class="course-section" ${planning.grade<=5&&!catalogue.search&&!hasCatalogueFilter()&&!catalogue.browse&&!catalogue.byJob?"":"open"}>
     <summary ${planning.grade<=5?"":"hidden"}>搜尋課程及練習面試</summary>
     <p class="plan-note" data-teacher-note hidden>先搜尋課程，再按「教師同題」。</p>
     ${choicesOfProgramme()}
@@ -1248,7 +1269,7 @@ function micPanel() {
   if (response.mic === "review") {
     return `<div class="mic-panel"><p><strong>已停止錄音</strong> · 咪已關閉</p>
       ${audioPlayer(response.clip)}${voiceFeedback(response.voice)}
-      <p class="hint">先回聽。滿意就按「確認回答」，也可以重新錄音。</p>${error}
+      <p class="hint">回聽後按「確認回答」。</p>${error}
       <button class="outline small" data-action="record">重新錄音</button>
       ${state.style==="timed" ? `<p class="hint">重新錄音會由 ${answerLimit(state)} 秒重新計時。只按「繼續計時」唔會開咪。</p>` : ""}</div>`;
   }
@@ -1299,7 +1320,7 @@ function materialCitationControls(material) {
     <div class="row-buttons">
       ${material.records.map(record => `<button type="button" class="segment" data-material-citation="${record.id}" aria-pressed="${response.materialCitation === record.id}">資料 ${record.id}</button>`).join("")}
     </div>
-    <p class="hint">打字可以直接引用材料。如果提及兩項資料，會以你手動標記嘅一項為準。錄音時亦可以手動標記。</p>
+    <p class="hint">打字可直接引用材料，錄音可手動標記。引用兩項時，以手動標記為準。</p>
   </fieldset>`;
 }
 function renderActivity(activity,language,canRead = false,preview) {
@@ -1694,6 +1715,10 @@ function presentScreenScene() {
 
 function render() {
   clearPlayback();
+  const exploring=state.page===0&&planning.exploring;
+  document.body.toggleAttribute("data-interests",exploring);
+  document.title=exploring?"面試見｜校園嘉年華":standardTitle;
+  document.querySelector(".brand-sub").textContent=exploring?"興趣探索":standardSubtitle;
   document.body.dataset.page = state.page;
   document.body.toggleAttribute("data-lesson",Boolean(state.short && state.page!==0) || state.page===9);
   screen.innerHTML = renderPage[state.page]();
@@ -1982,7 +2007,7 @@ dialog.addEventListener("close",() => {
       && [document.body,pageBeforeDialog].includes(document.activeElement)) focusCatalogueItem(pageBeforeDialog);
   if(pageBeforeDialog?.dataset?.resume && !pageBeforeDialog.isConnected && document.activeElement===document.body){
     const trigger=screen.querySelector(`[data-resume="${pageBeforeDialog.dataset.resume}"]`);
-    focusCatalogueItem(trigger??screen.querySelector("[data-task-menu]"));
+    focusCatalogueItem(trigger??screen.querySelector("[data-task-menu]")??screen.querySelector("[data-audience][aria-pressed=true]"));
   }
   if(pageBeforeDialog?.dataset?.planner && !pageBeforeDialog.isConnected && document.activeElement===document.body){
     const trigger=screen.querySelector(`.planner-home [data-planner="${pageBeforeDialog.dataset.planner}"]`);
@@ -2043,7 +2068,11 @@ document.addEventListener("click", event => {
   if (state.page===5 && event.detail>1 && ["submit","skip","confirm-exit"].includes(data.action)) return;
   if (data.pausePractice!==undefined)return pausePractice();
   if (state.page===0){
-    if(data.resume==="practice")return resumePractice();
+    if(planning.exploring&&data.step==="0"){
+      screen.querySelector('[data-audience][aria-pressed=true]')?.focus();
+      return window.scrollTo(0,0);
+    }
+    if(data.resume==="practice"&&!planning.exploring)return resumePractice();
     if(data.discardPractice!==undefined&&paused)return exitWithConfirmation(()=>{
       clearPractice();haltTimer(true);planning.refreshProgress();
       focusCatalogueItem(screen.querySelector("[data-task-menu]"));
@@ -2051,7 +2080,7 @@ document.addEventListener("click", event => {
     if(data.resume||data.fairOpen||data.fairMission!==undefined||data.fairExplore!==undefined||data.finishShared!==undefined||data.toggleVisits!==undefined)return planning.action(data);
   }
   if (data.helpGuide)return launchGuide(target);
-  if (data.taskMenu!==undefined&&state.page===0){
+  if (data.taskMenu!==undefined&&state.page===0&&!planning.exploring){
     target.focus({preventScroll:true});
     return openDialog("今日你想做咩？",taskMenu(planning.grade),true);
   }
@@ -2178,6 +2207,9 @@ document.addEventListener("click", event => {
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "clear-device":
+      if(planning.exploring)return openDialog("清除所有年級的紀錄？",`<p>這會刪除本瀏覽器內《面試見》的所有紀錄，包括遊戲進度、收藏、清單、已儲存的檔案、答案和錄音。清除後不能還原。</p>
+        <div class="actions"><button data-action="close" class="quiet">保留紀錄</button>
+        <button class="cta" data-action="confirm-clear-device">清除這些紀錄</button></div>`);
       return openDialog("清除本機練習及升學紀錄？", `<p>清除後不能還原。</p><ul class="list"><li>最近課程和抽題紀錄</li><li>升學清單、申請進度和已存生涯檔案</li><li>本分頁的成績配對、嘉年華進度、印章、造型和收藏、訓練紀錄和暫停中的練習（包括答案及錄音）</li></ul><p>只影響這個瀏覽器內的「面試見」資料。</p>
         <div class="actions"><button data-action="close" class="quiet">保留紀錄</button>
         <button class="cta" data-action="confirm-clear-device">清除這些紀錄</button></div>`);
@@ -2396,18 +2428,18 @@ document.addEventListener("change",event => {
     return;
   }
   if (event.target.id === "shared-device") {
-    if(paused&&!confirm("轉換模式會清除本分頁的練習、錄音和未另存的規劃。確定轉換？")){
+    if((paused||planning.hasTrip)&&!confirm("轉換模式會清除本分頁所有年級的遊戲進度、收藏、答案、錄音及未另存的資料。確定轉換？")){
       event.target.checked=sharedDevice;
       return;
     }
     clearPractice();haltTimer(true);catalogueOrigin=null;
     sharedDevice = sharedEntrance || event.target.checked;
-    planning.reset();
+    planning.reset(undefined,planning.exploring);
     screen.querySelector(".privacy-controls [data-finish-shared]").hidden=!sharedDevice;
     resetPaths();
     Object.assign(catalogue,initialCatalogue);
     expandedFilters=false;
-    screen.querySelector("[data-course-directory]").innerHTML=catalogueContents();
+    if(!planning.exploring)screen.querySelector("[data-course-directory]").innerHTML=catalogueContents();
     cancelRecentUndo();
     recentDraws.clear();
     recentCourseIds = [];

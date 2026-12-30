@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
+from stage38_support import activity_mode
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -42,20 +43,22 @@ def verify(browser, site, width):
           nodes.forEach((el,i)=>el.style.setProperty('font-size',px[i]*2+'px','important'));
         }""")
     try:
-        begin("中一")
+        page.goto(site+"?shared=1")
+        activity_mode(page)
         page.get_by_label("搜尋科目或活動").fill("畫畫")
         expect(loc(".jr-try span")).to_have_count(2)
         expect(loc(".jr-try span").last).to_contain_text("請同學")
         loc(".jr-card summary").first.press("Enter")
         loc(".jr-card summary").first.press("Enter")
         expect(loc(".jr-try")).to_be_visible()
-        check("中一 分段閱讀、展開及收起後繼續")
-        begin("中二")
+        check("中三試活動 分段閱讀、展開及收起後繼續")
+        page.goto(site+"?shared=1")
+        activity_mode(page, compare=True)
         page.get_by_label("搜尋科目或活動").fill("做實驗")
         expect(loc(".jr-card h4")).to_have_text(["生物","化學","物理"])
         expect(loc(".jr-card .jr-try b")).to_have_text(["試一試"]*3)
         expect(loc(".jr-card").get_by_text("想一想",exact=True)).to_have_count(3)
-        check("中二 逐科對照活動和興趣")
+        check("中三比較活動 逐科對照活動和興趣")
         begin("中三")
         page.get_by_label("搜尋科目或活動").fill("做實驗")
         for label in ["生物 · 首選","化學 · 首選","物理 · 後備"]:

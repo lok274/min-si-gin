@@ -1,7 +1,7 @@
 """Cross-tool continuity, explicit pause, safe resumption and shared-device handover."""
 import re
 from playwright.sync_api import expect
-from stage38_support import student, close, tool, task, run
+from stage38_support import activity_mode, student, close, tool, task, run
 
 
 def resume(page, key):
@@ -25,8 +25,7 @@ def verify(browser, site, width):
         loc = page.locator
         panel = loc(".continue-card")
         expect(panel).to_have_count(0)
-        loc("[data-audience=explore]").click()
-        tool(page, "junior")
+        activity_mode(page, compare=True)
         loc("#jr-query").fill("做實驗")
         for key in ("bio", "chem"):
             loc(f"[data-pair-id={key}]").click()
@@ -80,6 +79,17 @@ def verify(browser, site, width):
         timer = loc("#screen .timer")
         expect(timer).not_to_contain_text("45 秒")
         loc("[data-pause-practice]").click()
+        expect(panel).to_contain_text("計時已暫停")
+        loc("[data-audience=explore]").click()
+        expect(loc("[data-resume=practice],[data-resume=dse],[data-discard-practice],#catalog-search")).to_have_count(0)
+        expect(loc("body")).not_to_contain_text(private)
+        loc("[data-fair-open=interests]").click()
+        expect(loc("[data-cf-title]")).to_be_focused()
+        page.go_back()
+        expect(loc("dialog[open]")).to_have_count(0)
+        expect(loc("[data-audience=explore]")).to_have_attribute("aria-pressed","true")
+        loc("[data-audience=apply]").click()
+        expect(loc("#catalog-search")).to_have_value("IT114105")
         expect(panel).to_contain_text("計時已暫停")
         expect(loc("body")).not_to_contain_text(private)
         assert page.evaluate("history.state.practice && location.search==='?shared=1' && !location.hash")

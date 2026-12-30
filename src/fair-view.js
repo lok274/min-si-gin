@@ -9,7 +9,7 @@ import {setLayout,bindPoster,shiftPart} from "./fair-poster.js";
 import {newMission,repeatMission,walk,trade,till,huntResult,shopResult} from "./fair-missions.js";
 import {work,workResult} from "./fair-work.js";
 import {missionBar,missionScreen,invitation,confirmNew} from "./fair-mission-view.js";
-import {bridges,connectionsFor,interests,careerCard,exampleScreen} from "./fair-discovery.js";
+import {bridges,connectionsFor,interests,careerCard,exampleScreen,activityList,activityCard} from "./fair-discovery.js";
 import {spots,stopFor,years,discover,afterStamp,afterMission} from "./fair-trip.js";
 import {mapScreen,mapBar,moveMarker,neighbour} from "./fair-map.js";
 import {profile,lockerButtons,gains,locker} from "./fair-locker.js";
@@ -44,33 +44,37 @@ function challenge(g,swap,message){
   </div>`;
 }
 
-function award(g,found){
+// Progress is shared across grades. Only the current audience controls the extra guidance.
+function recordText(game,index,saved){
+  return game.log[index].text+(!saved&&game.grade===3&&index===2?"真正選科前，要向學校核對欄次同學額。":"");
+}
+function award(g,found,saved){
   const n=g.log.length-1;
   const [,label,symbol]=routes[g.grade][n];
   return `<div class="cf-award">
     <div class="cf-reveal">${seal(symbol)}</div>
     <p class="cf-kicker">第 ${n+1} 關完成 · 護照已蓋章</p>${headline(label)}
-    <p class="cf-result">${g.log[n].text}</p>
+    <p class="cf-result">${recordText(g,n,saved)}</p>
     ${gains(found)}
     ${g.grade===3&&n===2?comparison(g):""}
     <div class="cf-actions">${mainButton("next",n===2?"回顧今次冒險 →":"下一關 · "+routes[g.grade][n+1][0]+" →")}
     ${button("retry","今關再試一次")}</div>
-    ${bridges(connectionsFor(g,n),"呢關同咩工作、科目有關？")}</div>`;
+    ${bridges(connectionsFor(g,n),saved?"仲想試咩？":"呢關同咩工作、科目有關？",saved)}</div>`;
 }
 
-function reflection(g){
+function reflection(g,exploring){
   const title=["","邊樣最好玩？","邊份工作想再試？","你最想保留邊個活動？"][g.grade];
   return `<div class="cf-review">${headline(title)}
     ${g.grade===3?comparison(g):`<div class="cf-recap">${g.log.slice(0,g.grade===2?2:3).map(({text},n)=>{
       const [title,,symbol]=routes[g.grade][n];
       return `<div>${icon(symbol)}<b>${title}</b><p>${text}</p></div>`;
     }).join("")}</div>`}
-    <p>${g.grade===3?"選科時可以先諗一科想保留嘅科目，再核對其他科有冇撞堂。":"揀你自己嘅感受，冇標準答案。"}未決定都可以攞齊印章。</p>
+    <p>${g.grade===3&&!exploring?"選科時可以先諗一科想保留嘅科目，再核對其他科有冇撞堂。":"冇標準答案。"}未決定都可以攞齊印章。</p>
     <div class="cf-options">${preferences(g).map((label,i)=>button("reflect",label,i)).join("")}</div>
     </div>`;
 }
 
-function passport(grade,getGame,selected,trip){
+function passport(grade,getGame,selected,trip,saved){
   const game=getGame(grade);
   const seen=getGame(selected);
   const count=[1,2,3].reduce((sum,y)=>sum+(getGame(y)?.earned??0),0);
@@ -80,7 +84,7 @@ function passport(grade,getGame,selected,trip){
   const done=game?.phase==="done";
   return `<div class="cf-book">
     <div class="cf-bookhead">${headline("我的探索護照")}<span>${count} / 9 枚印章</span></div>
-    <div class="cf-pocketbar">${lockerButtons(trip)}<p>點一下年級，睇返你玩過嘅活動。</p></div>
+    <div class="cf-pocketbar">${lockerButtons(trip)}</div>
     <div class="cf-shelves">${[1,2,3].map(y=>{
       const earned=getGame(y)?.earned??0;
       const stamps=routes[y].map(([,title,key],i)=>`<span class="cf-badge ${i>=earned?"is-empty":""}">
@@ -92,13 +96,13 @@ function passport(grade,getGame,selected,trip){
       ${seen?.favorite?`<p class="cf-favorite">${seen.favorite==="我仲未知道"?"我仲未知道 · 慢慢試，唔使急。":`${selected===3?"我想保留":"我想再試"} · ${seen.favorite}`}
       ${selected===grade?button("rethink","改一改",selected):""}</p>`:""}
       ${latest?`<p class="cf-last"><b>上次任務 · ${latest.title}</b>${latest.text}</p>`:""}
-      ${bridges([...favorite,...(latest?.links??[]),...ids],"由活動認識工作同科目")}
-      ${ids.length?`<div class="cf-diary">${seen.log.map(({text},i)=>`<p><b>${routes[selected][i][0]}</b>　${text}</p>`).join("")}</div>
-        <p>試過呢啲活動，可以再了解以下科目。遊戲唔會替你揀科。</p>
-        <div class="cf-options">${ids.map(id=>button("subject",subjectNames[id]+" ↗",id)).join("")}</div>`:
-      `<p>完成第一關，就會有今局嘅活動紀錄。</p>`}
+      ${bridges([...favorite,...(latest?.links??[]),...ids],saved?"延伸活動":"由活動認識工作同科目",saved)}
+      ${ids.length?`<div class="cf-diary">${seen.log.map((_,i)=>`<p><b>${routes[selected][i][0]}</b>　${recordText(seen,i,saved)}</p>`).join("")}</div>
+        ${saved?"":`<p>相關科目只供探索，唔會替你揀科。</p>
+        <div class="cf-options">${ids.map(id=>button("subject",subjectNames[id]+" ↗",id)).join("")}</div>`}`:
+      `<p>過咗第一關就有主線紀錄。</p>`}
       ${selected!==grade?button("locateYear","去"+years[selected]+"嘅地圖 →",selected):""}
-      ${button("catalogue","查看全部 22 個選項 →","",null,'class="cf-link"')}
+      ${saved?button("interests","探索興趣 →"):button("catalogue","查看全部 22 個選項 →","",null,'class="cf-link"')}
     </div>
     <div class="cf-actions">${invitation(game,grade)}${done?mainButton("restart","再玩一次 · "+years[grade]):game&&!game.onlyMission?replayButton():""}</div>
     </div>`;
@@ -106,7 +110,7 @@ function passport(grade,getGame,selected,trip){
 
 function catalogue(){
   return `<div class="cf-directory">${headline("探索高中科目")}
-    <p>可以揀任何一項睇介紹。呢度只供探索，唔會更改選科組合。</p>
+    <p>睇介紹唔會更改選科組合。</p>
     ${sections.map(({label,ids})=>`<h4>${label}</h4>
       <div class="cf-options">${ids.map(id=>button("subject",subjectNames[id],id)).join("")}</div>`).join("")}
     ${button("book","← 返回護照")}</div>`;
@@ -116,7 +120,7 @@ function information(id,fromList,career=false){
   return `<div class="cf-directory">${headline(subjectNames[id])}
     <h4>會學啲咩？</h4><p>${esc(o.learn)}</p>
     <h4>你可以試吓</h4><p>${esc(o.tryIt)}</p>
-    <p class="cf-response">你可以欣賞一個活動，同時對其他科目有興趣。開科、欄次同學額要問學校。</p>
+    <p class="cf-response">開科、欄次同學額要問學校。</p>
     <a href="${esc(o.url)}" rel="noopener noreferrer" target="_blank">查閱官方資料（另開分頁）↗</a>
     <div class="cf-actions">${career?button("career","← 返回工作介紹")+button("back","返回活動"):
       button("book","← 返回護照")+button("catalogue",fromList?"返回全部選項":"查看全部 22 個選項")}</div></div>`;
@@ -144,9 +148,10 @@ async function deliver(root,g){
   const animation=bot.animate(frames,{duration:250*g.moves.length,easing:"linear"});
   await animation.finished.catch(()=>{});
 }
-export function renderFair(root,{grade,mode,trip,shared,getGame,rememberGame}){
+export function renderFair(root,{grade,mode,trip,shared,exploring=false,getGame,rememberGame}){
+  const saved=exploring?trip.interests:null;
   let g=getGame(grade);
-  let pane=mode==="map"||mode==="mission"?mode:mode==="book"||g?.phase==="done"?"book":"play";
+  let pane=exploring&&mode==="interests"?"interests":mode==="map"||mode==="mission"?mode:mode==="book"||g?.phase==="done"?"book":"play";
   const drawer=locker(trip);
   let returnY=0;
   let found=[];
@@ -154,7 +159,7 @@ export function renderFair(root,{grade,mode,trip,shared,getGame,rememberGame}){
   let sourcePane="",job="",elective="";
   const dialog=root.closest("dialog");
   root.innerHTML=pieces()+`<div class="cf-screen"></div>
-    <div class="cf-foot"><span>只限本分頁。重新載入就會清除進度、印章、造型同收藏。</span>
+    <div class="cf-foot"><span>重新載入或關閉分頁會清除所有遊戲紀錄。</span>
       ${shared?'<button type="button" data-finish-shared>清除並交機</button>':""}</div>
     <div class="cf-sr" role="status" data-cf-live aria-atomic="true"></div>`;
   const body=root.querySelector(".cf-screen");
@@ -189,31 +194,35 @@ export function renderFair(root,{grade,mode,trip,shared,getGame,rememberGame}){
   }
   if(pane==="map")showMap();
   else if(pane==="mission")startMission();
-  else if(pane==="play"||g){
+  else if(pane==="play"||(pane==="book"&&g)){
     g??=newGame(grade);
     if(pane==="play"){g.onlyMission=false;g.inMission=false;}
     save();
   }
   function screen(){
-    if(pane==="mission")return missionScreen(g.mission,gains(found));
+    if(pane==="interests")return activityList(saved);
+    if(pane==="activity")return activityCard(job,saved);
+    if(pane==="mission")return missionScreen(g.mission,gains(found),saved);
     if(pane==="redeal")return confirmNew();
     if(pane==="career")return careerCard(job);
     if(pane==="sample")return exampleScreen(job,elective);
     if(pane==="read")return information(job,false,true);
     if(pane==="subject")return information(topic,fromList);
     if(pane==="catalogue")return catalogue();
-    if(pane==="book")return passport(grade,getGame,selected,trip);
+    if(pane==="book")return passport(grade,getGame,selected,trip,saved);
     if(pane==="map")return mapScreen(trip,getGame,found);
     if(pane==="restart")return `<div class="cf-review">${headline("再玩一次"+years[grade]+"？")}
       <p>會換走主線嘅選擇同活動紀錄。已蓋嘅章、隨機任務、造型、收藏同其他年級嘅進度會保留。</p>
       <div class="cf-actions">${mainButton(previous,"保留進度")}${button("again","確認重玩")}</div></div>`;
-    if(g.phase==="stamp")return award(g,found);
-    if(g.phase==="reflect")return reflection(g);
+    if(g.phase==="stamp")return award(g,found,saved);
+    if(g.phase==="reflect")return reflection(g,exploring);
     return challenge(g,swap,"");
   }
 
   function draw(source=null,message="",destination=null,pin=false,y=dialog.scrollTop){
-    const bar=pane==="map"?mapBar(trip):["mission","redeal"].includes(pane)?missionBar(years[grade],profile(trip)):
+    const bar=pane==="activity"?`<div class="cf-toolbar">${button("back","← 返回")}<b>興趣小挑戰</b></div>`:
+      pane==="interests"?`<div class="cf-toolbar">${button("map","地圖")}${button("book","護照")}</div>`:
+      pane==="map"?mapBar(trip):["mission","redeal"].includes(pane)?missionBar(years[grade],profile(trip)):
       ["career","sample","read"].includes(pane)?`<div class="cf-toolbar">${button("back","← 返回活動")}<b>工作與選科</b></div>`:tourBar(g,grade,pane,trip);
     body.innerHTML=drawer.open?drawer.page():bar+screen();
     const preview=body.querySelector(".cf-portrait");
@@ -400,7 +409,14 @@ export function renderFair(root,{grade,mode,trip,shared,getGame,rememberGame}){
     if(key==="mission"){
       startMission();
     }else if(key==="connect"){
-      sourcePane=pane;job=value;elective=job;pane="career";
+      sourcePane=pane;job=value;elective=job;pane=exploring?"activity":"career";
+    }else if(key==="interests"&&exploring){
+      pane="interests";
+    }else if(key==="interest"&&pane==="activity"){
+      if(saved.has(job))saved.delete(job);else saved.add(job);
+      draw(trigger);
+      status.textContent=saved.has(job)?"已加入「我想再試」。":"已移出「我想再試」。";
+      return;
     }else if(key==="sample"||key==="career"||key==="read"){
       pane=key;
     }else if(key==="elective"){

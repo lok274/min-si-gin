@@ -1,9 +1,7 @@
 // The selected audience is a view preference for this visit only.
 export const audiences={
-  start:{grade:1,label:"中一",title:"我喜歡做甚麼？",detail:"先試一個活動。",
-    actions:[["試做科目活動","junior"]],first:["junior","role","portfolio"]},
-  explore:{grade:2,label:"中二",title:"哪種學習方式適合我？",detail:"揀兩科，看看你喜歡哪種活動。",
-    actions:[["比較科目活動","junior"]],first:["junior","role","match","portfolio"]},
+  start:{grade:1,label:"中一",actions:[],first:[]},
+  explore:{grade:2,label:"中二",actions:[],first:[]},
   choose:{grade:3,label:"中三",title:"高中怎樣選科？",detail:"先揀想讀的科目，再檢查有沒有撞堂。",
     actions:[["揀高中選修科","junior"]],first:["junior","match","path","role","portfolio"]},
   senior:{grade:4,label:"中四",title:"我想做甚麼工作？",detail:"輸入一個職業，看看每天要做甚麼。",
@@ -15,7 +13,10 @@ export const audiences={
   teacher:{label:"教師",title:"為全班準備活動",detail:"分享校本選科表或同一條練習題。",
     actions:[["編排校本選科","school"],["建立同題練習","teacher"]],first:["junior","progress","match"]}
 };
+export const interestsOnly=grade=>grade===1||grade===2;
+
 export function toolOrder(keys,audience){
+  if(interestsOnly(audiences[audience]?.grade))return [];
   const first=audiences[audience]?.first??[];
   return [...new Set([...first,...keys])];
 }
@@ -25,11 +26,13 @@ const themes=["","發現自己","體驗不同工作","選擇自己的路"];
 export const missionTitles=["","機械人尋寶","開一日小店","職業體驗街"];
 export const missionLabel=game=>game?.mission?(game.mission.end?"重溫結局":"繼續任務"):"隨機任務";
 function fairEntry({grade,label},actions,game){
+  const exploring=interestsOnly(grade);
+  const heading=exploring?"h1":"h2";
   return `<section class="fair-entry" aria-label="校園嘉年華">
     <div class="fair-welcome">
       <img src="${fairArt}" width="840" height="310" alt="">
-      <div><span>${label} · ${themes[grade]}</span>
-        <h2>校園嘉年華</h2><p>主線 3 關 · 約 3–5 分鐘</p>
+      <div><span>${exploring?`<span data-study-title>${label}</span>`:label} · ${themes[grade]}</span>
+        <${heading}>校園嘉年華</${heading}><p>3 關 · 約 3–5 分鐘</p>
       </div>
     </div>
     <div class="fair-invites">
@@ -50,7 +53,9 @@ function fairEntry({grade,label},actions,game){
         <path d="M23 19Q10 4 23 2q13 2 0 17Z" fill="#ff9368"/><circle cx="23" cy="9" r="2" fill="white"/>
       </svg>自由探索
     </button></div>
-    <div data-suggestion><span>直接選科</span>${actions}</div>
+    ${exploring?
+      '<button type="button" class="fair-interests" data-fair-open="interests" aria-haspopup="dialog">探索興趣 <span aria-hidden="true">→</span></button>':
+      `<div data-suggestion><span>直接選科</span>${actions}</div>`}
   </section>`;
 }
 export const fairLabel=game=>!game||game.onlyMission?"開始冒險":game.phase==="done"?"重溫冒險":"繼續冒險";
@@ -58,6 +63,7 @@ export const fairLabel=game=>!game||game.onlyMission?"開始冒險":game.phase==
 // A recommended tool has one button, whether it is featured or in the grid.
 export function homeTools(audience,keys,chip,game){
   const selection=audiences[audience];
+  if(interestsOnly(selection?.grade))return fairEntry(selection,"",game);
   const actions=selection?.actions??[];
   const remaining=toolOrder(keys,audience).filter(key=>!actions.some(([,tab])=>tab===key));
   const buttons=`<div class="entry-actions">${actions.map(([label,tab])=>

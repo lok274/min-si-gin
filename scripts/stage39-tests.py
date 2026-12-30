@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 from urllib.request import urlopen
 from playwright.sync_api import expect
-from stage38_support import student, close, tool, run
+from stage38_support import activity_mode, student, close, tool, run
 
 WIDTHS = (320, 390, 412, 668, 768, 1366)
 HEIGHTS = {320: 568, 668: 320, 768: 900}
@@ -52,7 +52,11 @@ def verify(browser, site, width):
         def enter(year, mode="play"):
             loc(f"[data-audience={YEARS[year]}]").click()
             fits(page, "home")
-            expect(loc("[data-entry-action=junior]")).to_be_visible()
+            if year in (1, 2):
+                expect(loc("[data-fair-open=interests]")).to_be_visible()
+                expect(loc("[data-entry-action]")).to_have_count(0)
+            else:
+                expect(loc("[data-entry-action=junior]")).to_be_visible()
             loc(f"[data-fair-open={mode}]").click()
             expect(loc("[data-cf-title]")).to_be_focused()
 
@@ -60,6 +64,11 @@ def verify(browser, site, width):
             click("stamp")
             expect(loc(".cf-reveal")).to_be_visible()
             expect(loc("[data-cf-title]")).to_be_focused()
+            if loc("body[data-interests]").count():
+                expect(loc("[data-cf=subject],[data-cf=sample],[data-cf=read]")).to_have_count(0)
+                expect(loc(".cf-award")).not_to_contain_text("科目")
+            elif loc(".cf-compare").count():
+                expect(loc(".cf-result")).to_contain_text("核對欄次同學額")
             fits(page, "award")
 
         def finish(n, index):
@@ -148,7 +157,7 @@ def verify(browser, site, width):
         expect(loc("[data-resume=fair-1]")).to_be_focused()
         check("中一地圖、海報、改地點、碰壁、復原及提示，跨年級接續，改選感受不重複蓋章")
 
-        tool(page, "junior")
+        activity_mode(page, compare=True)
         loc("#jr-query").fill("做實驗")
         for key in ("bio", "chem"):
             loc(f"[data-pair-id={key}]").click()
@@ -199,6 +208,8 @@ def verify(browser, site, width):
         # The native dialog's close event moves the previous tool below the
         # disclosure. Wait for its new position before opening that disclosure.
         expect(loc(".continue-card > .continue-row [data-resume=fair-2]")).to_be_visible()
+        expect(loc("[data-resume=junior]")).to_have_count(0)
+        loc("[data-audience=choose]").click()
         resume(page, "junior")
         expect(loc("#jr-query")).to_have_value("做實驗")
         expect(loc("[data-j-pair]")).to_contain_text("2/2")
@@ -432,6 +443,7 @@ def local(browser, site):
             expect(loc("[data-cf-level]")).to_have_attribute("data-cf-level", "1-1")
             expect(loc(".cf-stage")).to_have_css("display", "grid")
             close(page)
+            loc("[data-audience=choose]").click()
             tool(page, "junior")
             expect(loc("#jr-query")).to_be_visible()
             check("暫時未能下載 " + ext + "，重試後畫面和選科工具可用")

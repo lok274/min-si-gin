@@ -5,6 +5,7 @@ import os, re
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
+from stage38_support import activity_mode
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -47,7 +48,8 @@ def verify(browser, site, width):
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
         print("PASS",width,grade,flush=True)
     try:
-        begin("中一","試做科目活動")
+        page.goto(site+"?shared=1")
+        activity_mode(page)
         search("我鍾意畫畫")
         card=page.get_by_role("article").filter(has_text="視覺藝術")
         expect(card).to_have_count(1)
@@ -58,9 +60,10 @@ def verify(browser, site, width):
         card.get_by_text("我適合讀這科嗎？").click()
         expect(card.get_by_text("可探索的方向")).to_be_visible()
         button("關閉").click()
-        expect(button("試做科目活動")).to_be_focused()
-        report("中一 畫畫及海報活動")
-        begin("中二","比較科目活動")
+        expect(loc("[data-task-menu]")).to_be_focused()
+        report("中三試活動 畫畫及海報活動")
+        page.goto(site+"?shared=1")
+        activity_mode(page, compare=True)
         search("做實驗")
         expect(loc(".jr-card h4")).to_have_text(["生物","化學","物理"])
         tasks=loc(".jr-card .jr-try").all_inner_texts()
@@ -71,7 +74,7 @@ def verify(browser, site, width):
         expect(loc(".jr-card h4")).to_contain_text("食品")
         button("清除篩選").click()
         expect(loc(".jr-card")).to_have_count(22)
-        report("中二 比較活動及清除篩選")
+        report("中三比較活動 比較活動及清除篩選")
         begin("中三","揀高中選修科")
         search("實驗")
         for subject in ("生物","化學"):

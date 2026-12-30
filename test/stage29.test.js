@@ -17,13 +17,13 @@ function setup(row,lang,seed=0){
   const draw=drawPractice(interviewVariants(course,lang),{},lang,()=>seed);
   return {course,lang,draw,page:5,style:autoInterviewer(row).style,styleChoice:"auto",answers:new Map()};
 }
-test("six distinct visits prioritise existing tools only",()=>{
+test("tool order excludes academic tools in the two interest-only years",()=>{
   const keys="junior match role dse path list progress updates portfolio".split(" ");
   assert.deepEqual(Object.values(audiences).map(x=>x.grade),[...students,undefined]);
   for(const [key,{grade,label,first}] of Object.entries(audiences)){
     const order=toolOrder(keys,key);
     assert.deepEqual(order.slice(0,first.length),first);
-    assert.deepEqual(order.toSorted(),keys.toSorted());
+    assert.deepEqual(order.toSorted(),grade<=2?[]:keys.toSorted());
     if(grade)assert.equal(gradeAim(grade).name,label);
   }
   assert.deepEqual(toolOrder(keys,""),keys);

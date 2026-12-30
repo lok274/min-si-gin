@@ -87,7 +87,7 @@ export const items=[
 export const itemFor=id=>items.find(item=>item.id===id);
 export const shelfItems=shelf=>items.filter(item=>item.shelf===shelf);
 export const owned=(trip,id)=>trip.collection.has(id);
-export const newTrip=()=>({look:freshLook(),pin:"",at:"",collection:new Map(),discoveries:new Map()});
+export const newTrip=()=>({look:freshLook(),pin:"",at:"",collection:new Map(),discoveries:new Map(),interests:new Set()});
 
 export function pinItem(trip,id){
   if(!owned(trip,id))return false;

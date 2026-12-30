@@ -110,6 +110,15 @@ def verify(browser, site, width):
 
         def explore(id_, name):
             click("connect", id_)
+            if loc("body[data-interests]").count():
+                activity = {"ict": "帶機械人搵路", "bafs": "記低收入同支出"}[id_]
+                expect(loc("[data-cf-title]")).to_have_text(activity)
+                expect(btn("interest", id_)).to_be_visible()
+                expect(loc("[data-cf=sample],[data-cf=read]")).to_have_count(0)
+                fits(page, activity)
+                click("back")
+                expect(btn("connect", id_)).to_be_focused()
+                return
             expect(loc("[data-cf-title]")).to_have_text(name)
             fits(page, name)
             click("read", id_)
