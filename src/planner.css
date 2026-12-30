@@ -261,6 +261,8 @@ body[data-interests] .frame {
 .choice-doors img+span {padding-left:16px}
 .choice-doors strong {display:block;font-size:1.28rem;line-height:1.4}
 .choice-doors small {display:block;font-size:.92rem;margin-top:4px;color:#3b5c51;line-height:1.55}
+.choice-entry h1 span {display:inline-block}
+.choice-entry:has([data-entry-action=role]) small {text-wrap:balance}
 .choice-arrow {margin-right:14px;display:grid;place-items:center;background:#19574a;color:white;
   border-radius:50%;width:34px;height:34px;font-size:1.25rem}
 @media(max-width:680px) {

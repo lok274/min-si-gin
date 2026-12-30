@@ -43,6 +43,7 @@ def verify(browser, site, width):
         expect(loc("#occupation-with-pay")).to_be_checked()
         expect(job).to_have_value("我好鍾意拍片")
         close(page)
+        loc("[data-audience=plan]").click()
         tool(page, "match")
         loc("#guide-job").fill("我鍾意煮嘢食")
         loc("[data-guide-submit]").click()

@@ -309,7 +309,7 @@ def verify(browser, site, width):
         explore("bio", "保育項目助理")
         # Only the senior view can open programme examples from the same story.
         close(page)
-        loc("[data-audience=senior]").click()
+        loc("[data-audience=plan]").click()
         loc("[data-resume=fair-3]").click()
         explore("bio", "保育項目助理")
         close(page)

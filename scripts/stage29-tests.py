@@ -41,8 +41,8 @@ def verify(browser, site, width):
                 expect(loc(".course-section,[data-task-menu]")).to_have_count(0)
                 expect(loc("[data-fair-open=interests]")).to_be_visible()
                 return
-            if i==2:
-                expect(buttons).to_have_count(1)
+            if i in (2,3):
+                expect(buttons).to_have_count(i-1)
                 expect(loc(".course-section,[data-task-menu]")).to_have_count(0)
                 expect(loc("[data-entry-action]")).to_have_count(2)
                 return
@@ -72,12 +72,16 @@ def verify(browser, site, width):
                 expect(loc("[data-j-combination='0']")).to_contain_text("生物")
                 expect(loc(".jr-warning").first).to_be_visible()
             elif i==3:
+                loc("[data-career-topic=做實驗]").click()
                 expect(loc("[data-occ-detail]")).to_be_visible()
-                tool("path")
-                expect(loc(".route-map article").first).to_contain_text("畢業後")
-                loc("[data-route-save]").click()
+                loc("[data-occ-goal]").click()
+                expect(loc("[data-career-field=direction]")).to_have_value("化學師")
+                expect(loc(".tool-switch,#occupation-course")).to_have_count(0)
             elif i==4:
                 loc("#dse-zh").select_option("4")
+                tool("path")
+                expect(loc(".route-map article").last).to_contain_text("畢業後")
+                loc("[data-route-save]").first.click()
                 tool("portfolio")
                 loc("[data-goal=zh]").select_option("5**")
                 expect(loc("[data-goal-gap]")).to_contain_text("預計 4 → 目標 5**")
@@ -112,7 +116,7 @@ def verify(browser, site, width):
         if width==390:
             prompts=set()
             checks=set()
-            for i in range(3,6):
+            for i in range(4,6):
                 choose(i)
                 if i<5:
                     loc(".course-section > summary").click()
@@ -140,7 +144,7 @@ def verify(browser, site, width):
                 expect(loc("#catalog-search")).to_be_visible()
                 expect(active).to_have_count(0)
                 print("PASS",width,labels[i],"VTC automatic interview and report",flush=True)
-            assert len(prompts)==len(checks)==3,(prompts,checks)
+            assert len(prompts)==len(checks)==2,(prompts,checks)
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
         assert not errors,errors
     finally:

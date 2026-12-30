@@ -15,7 +15,7 @@ import {continuation} from "../src/learning-progress.js";
 const unrelated=/大學|大專|升學|入學|聯招|職業|院校|生涯檔案|DSE|JS\d{4}|面試|收生|<a |data-j-(?:portfolio|explore|role|jump)/;
 
 test("中三兩個入口並列，嘉年華只在興趣之內",()=>{
-  assert.deepEqual([1,2,3,4,5,6,undefined].map(homeMode),["interests","interests","choice","full","full","full","full"]);
+  assert.deepEqual([1,2,3,4,5,6,undefined].map(homeMode),["interests","interests","choice","career","full","full","full"]);
   const home=homeTools("choose",["junior"],()=>assert.fail());
   assert.doesNotMatch(home,unrelated);
   assert.doesNotMatch(home,/data-fair|data-task-menu/);

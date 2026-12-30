@@ -17,13 +17,13 @@ function setup(row,lang,seed=0){
   const draw=drawPractice(interviewVariants(course,lang),{},lang,()=>seed);
   return {course,lang,draw,page:5,style:autoInterviewer(row).style,styleChoice:"auto",answers:new Map()};
 }
-test("tool order limits S1 and S2 to activities and S3 to the subject worksheet",()=>{
+test("tool order limits S1–2 to activities, S3 to subjects and S4 to careers",()=>{
   const keys="junior match role dse path list progress updates portfolio".split(" ");
   assert.deepEqual(Object.values(audiences).map(x=>x.grade),[...students,undefined]);
   for(const [key,{grade,label,first}] of Object.entries(audiences)){
     const order=toolOrder(keys,key);
     assert.deepEqual(order.slice(0,first.length),first);
-    assert.deepEqual(order.toSorted(),grade<=2?[]:grade===3?["junior"]:keys.toSorted());
+    assert.deepEqual(order.toSorted(),grade<=2?[]:grade===3?["junior"]:grade===4?["portfolio","role"]:keys.toSorted());
     if(grade)assert.equal(gradeAim(grade).name,label);
   }
   assert.deepEqual(toolOrder(keys,""),keys);

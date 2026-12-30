@@ -91,7 +91,8 @@ const planning=planner({dialog,pausedPractice,
     screen.querySelector('[data-audience][aria-pressed=true]')?.focus({preventScroll:true});
   },shared:()=>sharedDevice,openDialog,openCourse:openLibrary,start:startLesson,
   handover:()=>{
-    if(!sharedDevice||!confirm(planning.focused?
+    if(!sharedDevice||!confirm(planning.grade===4?
+      "清除本分頁的職業比較、生涯計劃及所有年級的暫存資料，然後交機？":planning.focused?
       "清除本分頁所有年級的遊戲進度、印章、造型、收藏及其他暫存資料（包括"+(planning.grade===3?"選科組合、":"")+"答案和錄音），然後交機？":
       "清除本分頁的選科、成績、清單、嘉年華進度、印章、造型和收藏、面試答案、錄音及暫存資料，然後交機？"))return;
     recentDraws.clear();
@@ -1024,6 +1025,8 @@ function expireRecentUndo() {
   if (undoWasFocused) screen.focus({preventScroll:true});
 }
 function privacyHint() {
+  if(planning.grade===4)return sharedDevice?"共用模式不會讀寫私人計劃。用完請按「清除並交機」。":
+    "重載會清除進度。可在「生涯規劃」儲存計劃或列印。";
   if(planning.grade===3){
     const reminder="重載後會清除選科和活動紀錄。";
     return sharedDevice?"共用模式已開啟。用完請按「清除並交機」。":reminder;
@@ -1721,9 +1724,10 @@ function render() {
   clearPlayback();
   const focused=state.page===0&&planning.focused;
   const choosing=focused&&planning.grade===3;
+  const career=focused&&planning.grade===4;
   document.body.toggleAttribute("data-interests",focused);
-  document.title=choosing?"面試見｜中三選科與興趣探索":focused?"面試見｜校園嘉年華":standardTitle;
-  document.querySelector(".brand-sub").textContent=choosing?"高中選科與興趣探索":focused?"興趣探索":standardSubtitle;
+  document.title=career?"面試見｜中四職業探索與生涯規劃":choosing?"面試見｜中三選科與興趣探索":focused?"面試見｜校園嘉年華":standardTitle;
+  document.querySelector(".brand-sub").textContent=career?"職業探索與生涯規劃":choosing?"高中選科與興趣探索":focused?"興趣探索":standardSubtitle;
   document.body.dataset.page = state.page;
   document.body.toggleAttribute("data-lesson",Boolean(state.short && state.page!==0) || state.page===9);
   screen.innerHTML = renderPage[state.page]();
@@ -2212,10 +2216,10 @@ document.addEventListener("click", event => {
       return openDialog("流程總覽", `<ol class="steps">${screens.map(([page,label,info],i) =>
         `<li class="dialog-step" ${state.page === page ? 'aria-current="step"' : ""}><strong>${pad(i+1)} · ${label}</strong><span>${info}</span></li>`).join("")}</ol>`);
     case "clear-device":
-      if(planning.focused)return openDialog("清除所有年級的紀錄？",`<p>這會刪除本瀏覽器內《面試見》的所有紀錄，包括遊戲進度、收藏、清單、已儲存的檔案、答案和錄音。清除後不能還原。</p>
+      if(planning.focused)return openDialog("清除所有年級的紀錄？",`<p>這會刪除本瀏覽器內《面試見》的所有紀錄，包括遊戲進度、收藏、清單、已儲存的計劃和檔案、答案和錄音。清除後不能還原。</p>
         <div class="actions"><button data-action="close" class="quiet">保留紀錄</button>
         <button class="cta" data-action="confirm-clear-device">清除這些紀錄</button></div>`);
-      return openDialog("清除本機練習及升學紀錄？", `<p>清除後不能還原。</p><ul class="list"><li>最近課程和抽題紀錄</li><li>升學清單、申請進度和已存生涯檔案</li><li>本分頁的成績配對、嘉年華進度、印章、造型和收藏、訓練紀錄和暫停中的練習（包括答案及錄音）</li></ul><p>只影響這個瀏覽器內的「面試見」資料。</p>
+      return openDialog("清除本機練習及升學紀錄？", `<p>清除後不能還原。</p><ul class="list"><li>最近課程和抽題紀錄</li><li>中四生涯計劃、升學清單、申請進度和已存生涯檔案</li><li>本分頁的成績配對、嘉年華進度、印章、造型和收藏、訓練紀錄和暫停中的練習（包括答案及錄音）</li></ul><p>只影響這個瀏覽器內的「面試見」資料。</p>
         <div class="actions"><button data-action="close" class="quiet">保留紀錄</button>
         <button class="cta" data-action="confirm-clear-device">清除這些紀錄</button></div>`);
     case "confirm-clear-device":

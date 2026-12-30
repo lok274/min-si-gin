@@ -29,7 +29,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc("[data-entry-action=junior]" if grade=="中三" else "[data-entry-action]").click()
+        loc({"中三":"[data-entry-action=junior]","中四":"[data-entry-action=role]"}.get(grade,"[data-entry-action]")).click()
     def check(label):
         assert not errors, errors
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
@@ -88,7 +88,7 @@ def verify(browser, site, width):
         expect(loc("#catalog-search")).to_have_value("JS3648")
         check("未選年級直接探索、配對和短練，可保留課程搜尋")
 
-        button("中四").click()
+        button("中五").click()
         task("activity")
         loc("#jr-query").fill("畫畫")
         panel=next_actions("activity")
@@ -103,7 +103,7 @@ def verify(browser, site, width):
         task("subjects")
         expect(loc("[data-j-add=art]").first).to_be_visible()
         close()
-        expect(button("中四")).to_have_attribute("aria-pressed","true")
+        expect(button("中五")).to_have_attribute("aria-pressed","true")
         check("高中試活動 試相關活動、了解職業及跨任務保留年級")
 
         page.goto(site+"?shared=1")
@@ -136,10 +136,11 @@ def verify(browser, site, width):
         begin("中四")
         loc("#occupation-query").fill("護士")
         panel=next_actions("occupation")
-        for action,target in [("entry","qualification"),("task","activity")]:
-            panel.locator(f"[data-occ-{action}]").click()
-            expect(loc(f"[data-occ-{target}]")).to_be_focused()
-            expect(loc(f"[data-occ-{target}]")).to_be_in_viewport()
+        loc("[data-occ-entry]").press("Enter")
+        expect(loc("[data-occ-qualification]")).to_be_visible()
+        panel.locator("[data-occ-task]").click()
+        expect(loc("[data-occ-activity]")).to_be_focused()
+        expect(loc("[data-occ-activity]")).to_be_in_viewport()
         check("中四 定位護士入職資格及工作任務")
 
         page.goto(site+"?shared=1")

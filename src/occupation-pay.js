@@ -63,6 +63,7 @@ for(const [stream,en,rn,senior] of [
 }
 
 export function payFor(title,level) {
-  if(title==="註冊社會工作者" && level!=="學士")return profiles.get("社會工作助理");
+  // Occupation-only views have no programme level. Use the exact job title.
+  if(title==="註冊社會工作者" && level && level!=="學士")return profiles.get("社會工作助理");
   return profiles.get(title) ?? null;
 }

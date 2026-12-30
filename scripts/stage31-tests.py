@@ -5,7 +5,7 @@ import os, re
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
-from stage38_support import activity_mode
+from stage38_support import activity_mode, tool
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -93,8 +93,8 @@ def verify(browser, site, width):
         expect(loc(".jr-card").first.get_by_text("可探索的方向")).to_be_visible()
         switch("職業探索")
         page.get_by_label("搜職業名稱").fill("護士")
-        # The full task menu opens from S4. Its career view starts with requirements.
-        expect(loc("[data-audience=senior]")).to_have_attribute("aria-pressed","true")
+        # The full task menu opens from S5. Its career view starts with requirements.
+        expect(loc("[data-audience=plan]")).to_have_attribute("aria-pressed","true")
         before(loc("[data-route-requirements]"),loc("[data-route-subjects]"))
         before(loc("[data-route-subjects]"),loc("[data-route-activity]"))
         switch("初中選科")
@@ -117,9 +117,11 @@ def verify(browser, site, width):
         main.get_by_label("首選 化學 選科欄").select_option(label="第 2 欄")
         expect(main.locator(".jr-warning")).to_contain_text("未見同欄重複")
         report("中三 首選、後備、單次確認及修正撞欄")
-        begin("中四","探索職業")
+        page.goto(site+"?shared=1")
+        button("中五").click()
+        tool(page,"role")
         page.get_by_label("搜職業名稱").fill("我想做護士")
-        before(loc("[data-route-requirements]"),loc("#occupation-course"))
+        before(loc("#occupation-course"),loc("[data-route-requirements]"))
         path=loc("[data-occ-path]")
         path.scroll_into_view_if_needed()
         path.click()
@@ -141,7 +143,7 @@ def verify(browser, site, width):
         button("← 返回職業探索").click()
         expect(path).to_be_in_viewport()
         assert abs(path.bounding_box()["y"]-y)<5
-        report("中四 職業入行條件、訓練篩選與多層返回")
+        report("中五 職業入行條件、訓練篩選與多層返回")
         begin("中五","用 DSE 成績配對")
         expect(loc(".dse-pair")).to_have_count(6)
         assert loc(".dse-pair").evaluate_all("""els=>els.length>=6&&els.every(e=>{

@@ -7,6 +7,7 @@ import {audiences,entryGuide,fairLabel,homeMode,homeTools,interestsOnly,missionL
 import {newJunior,choiceStep} from "./junior-plan.js";
 import {savedAlerts} from "./updates-summary.js";
 import {portfolioKey,newProfile} from "./portfolio-base.js";
+import {careerPlanKey,careerTabs} from "./career-plan.js";
 import {createPlan,maxPlans,planKey} from "./plan-records.js";
 import {catalogueRows} from "./course-library.js";
 import {escapeHTML} from "./interview-view.js";
@@ -123,10 +124,10 @@ function restoreLocation(root,visit){
 
 export function planner({dialog,shared,openDialog,openCourse,search,start,handover,pausedPractice,changeMode,initialGrade}){
   let state={},store=createPlan(rows,{shared:shared()}),origin=null;
-  const initialAudience=initialGrade==="1"?"start":initialGrade==="2"?"explore":initialGrade==="3"?"choose":"";
+  const initialAudience=["start","explore","choose","senior"].find(key=>String(audiences[key].grade)===initialGrade)??"";
   // The S3 worksheet belongs only to this tab. A portfolio in another year
   // must never read, overwrite or persist these subject choices.
-  let choiceState={};
+  let choiceState={},careerState={};
   let audience=initialAudience,trail=[],captureVisit,visitsHidden=false;
   const grade=()=>audiences[audience]?.grade;
   const focused=()=>homeMode(grade())!=="full";
@@ -143,15 +144,18 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       const step=choiceState.junior.step;
       entry={...entry,visit:{...entry.visit,step}};
     }
-    const key=entry.choice?(entry.visit.step==="activity"?"activity":"choice"):entry.tab;
+    const key=entry.career?"career-"+entry.tab:entry.choice?(entry.visit.step==="activity"?"activity":"choice"):entry.tab;
     visits.delete(key);
     visits.set(key,entry);
   }
   function progressCard(){
-    const choosing=grade()===3;
-    const items=[...visits.values()].reverse().filter(entry=>
-      entry.visit.fair||(choosing?entry.choice:!focused()&&!entry.choice));
-    const card=continuation(visitsHidden?[]:items,choosing?choiceState:state,store.records.size,tabs,focused()?null:pausedPractice(),shared(),focused());
+    const choosing=grade()===3,career=grade()===4;
+    const items=[...visits.values()].reverse().filter(entry=>{
+      if(career||entry.career)return career&&entry.career;
+      return entry.visit.fair||(choosing?entry.choice:!focused()&&!entry.choice);
+    });
+    const context=career?careerState:choosing?choiceState:state;
+    const card=continuation(visitsHidden?[]:items,context,store.records.size,career?careerTabs:tabs,focused()?null:pausedPractice(),shared(),focused());
     return visitsHidden&&items.length?card+'<button type="button" class="path-text" data-toggle-visits aria-expanded="false">顯示進度</button>':card;
   }
   function refreshProgress(){
@@ -175,7 +179,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     return n?"收藏待看 "+n+" 項，前往院校更新 →":"";
   };
   const entry=()=>`<div class="entry-guide" data-planner-home><div data-learning-progress>${progressCard()}</div>${entryGuide(audience)}
-    <nav class="planner-home" aria-label="${grade()===3?"選科與興趣探索":focused()?"興趣探索":"升學規劃"}" aria-live="polite">${homeNav()}</nav>
+    <nav class="planner-home" aria-label="${grade()===4?"職業探索與生涯規劃":grade()===3?"選科與興趣探索":focused()?"興趣探索":"升學規劃"}" aria-live="polite">${homeNav()}</nav>
     ${focused()?"":`<button class="path-text saved-alert" type="button" data-saved-alert>${alertText()}</button>`}</div>`;
   function selectAudience(id){
     if(id!==""&&!Object.hasOwn(audiences,id))return;
@@ -207,6 +211,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(nav)nav.innerHTML=chips("junior");
   }
   function enter(id){
+    if(grade()===4)return show(id);
     if(grade()===3){
       if(id!=="activity"&&id!=="junior")return;
       const current=choiceState.junior??=newJunior();
@@ -256,12 +261,12 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     return true;
   }
   function reset(storage,keepAudience=false){
-    state={};choiceState={};origin=null;trail=[];captureVisit=null;visitsHidden=false;visits.clear();forgetGames();
+    state={};choiceState={};careerState={};origin=null;trail=[];captureVisit=null;visitsHidden=false;visits.clear();forgetGames();
     store=createPlan(rows,{shared:shared(),storage});
     selectAudience(keepAudience?audience:initialAudience);refresh();refreshProgress();
   }
   async function showFair(year,mode){
-    if(![1,2,3].includes(year))return;
+    if(grade()===4||![1,2,3].includes(year))return;
     if(origin?.choice){captureVisit?.();remember(origin);}
     trail=[];captureVisit=null;origin=null;
     openDialog("校園嘉年華",'<section class="fair" aria-busy="true"><p role="status">正在準備攤位…</p></section>',true);
@@ -299,18 +304,19 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     }
   }
   async function show(tab,index=null,role="",previousVisit=null,task=null){
-    const choosing=grade()===3;
+    const choosing=grade()===3,career=grade()===4;
+    if(career&&!Object.hasOwn(careerTabs,tab))return;
     if(interestsOnly(grade())||(choosing&&tab!=="junior")||!Object.hasOwn(tabs,tab))return;
     const resume=previousVisit!==null;
     const visit=previousVisit??{grade:grade(),...(task?{fromTask:true,taskMode:task.mode}:{})};
     if(choosing&&resume)choiceStep(choiceState.junior,visit.step);
     captureVisit=null;
     if(!dialog.open)trail=[];
-    if(!choosing&&!resume&&dialog.open&&origin&&origin.tab!==tab)trail=[...trail.slice(-8),origin];
-    const entry=origin={tab,index,role,visit,choice:choosing};
-    const title=choosing?"選科與興趣探索":tabs[tab];
+    if(!focused()&&!resume&&dialog.open&&origin&&origin.tab!==tab)trail=[...trail.slice(-8),origin];
+    const entry=origin={tab,index,role,visit,choice:choosing,career};
+    const title=career?"職業探索與生涯規劃":choosing?"選科與興趣探索":tabs[tab];
     openDialog(title,`<div class="planner">
-      ${choosing?"":`<div class="tool-bar">
+      ${focused()?"":`<div class="tool-bar">
         ${trail.length?`<button type="button" class="path-text previous-tool" data-prev-tool>← 返回${tabs[trail.at(-1).tab]}</button>`:""}
         ${["junior","match","role","dse"].includes(tab)?guideButton(tab):""}
         <details class="tool-switch"><summary>切換工具</summary>
@@ -322,19 +328,20 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     const root=dialog.querySelector("[data-planning]");
     const header=dialog.querySelector(".dialog-head");
     header.classList.add("planner-head");
-    if(!choosing)header.append(dialog.querySelector(".tool-bar"));
+    if(!focused())header.append(dialog.querySelector(".tool-bar"));
     // A large text setting must leave space for the focused control and the question.
     const layout=new ResizeObserver(()=>{
       if(!root.isConnected||!dialog.open){layout.disconnect();return;}
       if(header.querySelector(".tool-switch[open]"))return;
       const bar=header.offsetHeight;
-      const steps=root.querySelector(".jr-steps")?.offsetHeight??0;
+      const steps=root.querySelector(".jr-steps,.career-tabs")?.offsetHeight??0;
       const space=dialog.clientHeight;
       const fixed=bar<=space*0.4;
       header.classList.toggle("flow-head",!fixed);
       root.classList.toggle("flow-steps",!fixed||bar+steps>space*0.4);
       root.style.setProperty("--jr-sticky-top",bar+"px");
-      dialog.style.scrollPaddingTop=((fixed?bar:0)+8)+"px";
+      const careerBar=career&&!root.classList.contains("flow-steps")?steps:0;
+      dialog.style.scrollPaddingTop=((fixed?bar:0)+careerBar+8)+"px";
     });
     layout.observe(header);
     layout.observe(root);
@@ -357,8 +364,8 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       openProgress:()=>show("progress"),
       forgetTrail(restored=false){
         trail=[];dialog.querySelector("[data-prev-tool]")?.remove();
-        if(!restored){visitsHidden=false;visits.clear();choiceState={};forgetGames();return;}
-        for(const [key,value] of visits)if(!value.visit.fair&&!value.choice)visits.delete(key);
+        if(!restored){visitsHidden=false;visits.clear();choiceState={};careerState={};forgetGames();return;}
+        for(const [key,value] of visits)if(!value.visit.fair&&!value.choice&&!value.career)visits.delete(key);
         if(!games.size)visitsHidden=false;
         // Imported plans can be continued, but old filters and comparison pairs
         // must not be applied to a replacement portfolio.
@@ -400,11 +407,19 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     async function mount(retrying=false){
       if(!active())return;
       root.setAttribute("aria-busy","true");
-      if(retrying)root.innerHTML=`<p role="status">正在重新載入${tabs[tab]}…</p>`;
+      if(retrying)root.innerHTML=`<p role="status">正在重新載入${title}…</p>`;
       try {
-        const render=await load[tab]();
+        const render=career?(await import("./career-workspace.js")).renderCareer:await load[tab]();
         if(!active())return;
-        render(root,ctx);
+        if(career){
+          render(root,{tab,rows,visit,state:careerState,shared:shared(),handover,
+            open:async target=>{
+              await show(target);
+              if(!dialog.querySelector("[data-planning]")?.contains(document.activeElement)){
+                dialog.querySelector("[data-career-tab][aria-current]")?.focus({preventScroll:true});
+              }
+            }});
+        }else render(root,ctx);
         remember(entry);
         captureVisit=trackCard(root,visit,tab);
         if(resume){
@@ -414,7 +429,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
         else if(retrying)root.focus({preventScroll:true});
       }catch(err){
         if(!active())return;
-        root.innerHTML=`<p role="alert">未能載入「${tabs[tab]}」。請檢查連線，再按「重新載入」。也可以先返回。</p><button type="button" class="outline small" data-retry-tool>重新載入</button>`;
+        root.innerHTML=`<p role="alert">未能載入「${title}」。請檢查連線，再按「重新載入」。也可以先返回。</p><button type="button" class="outline small" data-retry-tool>重新載入</button>`;
         const button=root.querySelector("[data-retry-tool]");
         button.onclick=()=>mount(true);
         button.focus({preventScroll:true});
@@ -431,10 +446,15 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     if(data.fairMission!==undefined)return showFair(grade(),"mission");
     if(data.fairOpen)return showFair(grade(),data.fairOpen);
     if(data.resume){
+      if(grade()===4){
+        const current=visits.get("career-"+data.resume);
+        if(current?.career)return restore(current);
+        return;
+      }
       if(data.resume==="catalogue"&&!focused())return enter("catalogue");
       const entry=visits.get(grade()===3&&data.resume==="junior"?"choice":data.resume);
       if(entry?.visit.fair)return showFair(entry.visit.grade,entry.visit.fair.inMission?"mission":"play");
-      if(entry&&!!entry.choice===(grade()===3))return restore(entry);
+      if(entry&&!entry.career&&!!entry.choice===(grade()===3))return restore(entry);
       return;
     }
     if(data.toggleVisits!==undefined){
@@ -504,6 +524,7 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
       }
     },
     task(route){
+      if(grade()===4)return enter(route.tab);
       if(grade()===3)return route.tab==="junior"?enter(route.mode===1?"activity":"junior"):undefined;
       if(route.tab==="catalogue")return enter(route.tab);
       // The activity or selection view is local to this visit. Keep the home audience.
@@ -513,12 +534,13 @@ export function planner({dialog,shared,openDialog,openCourse,search,start,handov
     get focused(){return focused();}, get grade(){return grade();}, get isTeacher(){return audience==="teacher";}, get label(){return audiences[audience]?.label??"中一至中六";},
     get progress(){return state.progress??=newProgress();},
     get hasTrip(){return Boolean(trip);},
-    get hasWorksheet(){return Boolean(choiceState.junior);},
+    get hasWorksheet(){return Boolean(choiceState.junior||careerState.plan);},
     clear(){
       // Only the explicit device-wide reset can remove a private copy in manual shared mode.
       try {
         window.localStorage.removeItem(planKey);
         window.localStorage.removeItem(portfolioKey);
+        window.localStorage.removeItem(careerPlanKey);
         reset(undefined,focused());return true;
       }
       catch {reset(()=>{throw Error("unavailable");},focused());return false;}

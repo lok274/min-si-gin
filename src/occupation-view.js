@@ -13,7 +13,19 @@ import { escapeHTML as esc } from "./interview-view.js";
 const money=new Intl.NumberFormat("en-HK");
 const link=([label,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`;
 const option=(value,label,selected)=>`<option value="${esc(value)}" ${selected?"selected":""}>${esc(label)}</option>`;
-function payPanel(pay,title) {
+// In an unfiltered S4 list, a field name is easier to look for than one
+// particular job among hundreds. Keep ranked searches in their original order.
+function groupedJobs(names,selected){
+  const groups=new Map();
+  for(const title of names){
+    const field=occupationField(title).name;
+    if(!groups.has(field))groups.set(field,[]);
+    groups.get(field).push(title);
+  }
+  return option("","揀一個職業",!selected)+[...groups].sort(([a],[b])=>a.localeCompare(b,"zh-HK"))
+    .map(([name,jobs])=>`<optgroup label="${esc(name)}">${jobs.map(t=>option(t,t,t===selected)).join("")}</optgroup>`).join("");
+}
+export function payPanel(pay,title) {
   return `<section class="plan-card" data-occ-pay>
     <h4>薪酬參考</h4>
     ${pay?`<p>${esc(pay.scope)} · ${esc(pay.date)} · 每月港元</p>
@@ -69,7 +81,7 @@ function routeDetails(d,row,route,grade){
   </section>`;
 }
 
-function workingHours(title,field){
+export function workingHours(title,field){
   const ref=hoursFor(title);
   const example=ref?[ref.hours?"每週約 "+ref.hours+" 小時":"",ref.pattern].filter(Boolean).join("，"):"";
   return `<div data-occ-hours>
@@ -139,23 +151,26 @@ function details(d,row,courses,saved,route,grade,showNext) {
   </article>`;
 }
 
-export function renderOccupation(root,ctx){
-  const directory=directoryFor(ctx.rows);
-  const showNext=ctx.grade===4||ctx.visit.fromTask===true;
+export function renderOccupation(root,ctx,career=null){
+  const directory=career?.directory??directoryFor(ctx.rows);
+  const showNext=Boolean(career)||ctx.visit.fromTask===true;
   const previous=ctx.visit.occupation??ctx.state.occupation??{};
   const requested=directory.available.find(r=>r.index===ctx.index);
   const base=requested || directory.available.find(r=>r.index===previous.index) ||
     directory.available.find(r=>r.code==="JS3648") || directory.available[0];
-  if(!base){root.textContent="暫未有可探索的課程。";return;}
+  if(!base){root.textContent="暫未有可探索的職業。";return;}
   let title=directory.roles.has(ctx.role)?ctx.role:
     (!requested && directory.roles.has(previous.title)?previous.title:profileFor(base.index).roles[0].title);
   let index=base.index;
+  // Do not suggest a default occupation based on a programme code in S4.
+  if(career)title=previous.title;
   root.innerHTML=`<div class="plan-list">
     <div class="plan-section">
+      ${career?.topics??""}
       ${ctx.grade?`<p class="plan-note">${["","先看看每天做甚麼，試做一個小任務。哪一步令你最投入？","試做小任務，看看你最喜歡哪部分。","先看看相關選修科，回到校本表檢查首選和後備能否排在不同欄。","先看日常工作。想了解讀甚麼科，就按「看看入行準備」。","比較入行資格和相關課程，留意是否需要進修或專業認可。","找一項工作挑戰，練習用自己的經歷解釋報讀動機。"][ctx.grade]}</p>`:""}
       <div class="plan-grid">
-        <label class="plan-field">搜職業名稱
-          <input type="search" id="occupation-query" autocomplete="off" placeholder="例如 我鍾意煮嘢食、護士">
+        <label class="plan-field">搜職業名稱${career?"或興趣":""}
+          <input type="search" id="occupation-query" autocomplete="off" maxlength="100" placeholder="例如 我鍾意煮嘢食、護士">
         </label>
         <label class="plan-field">選擇職業<select id="occupation-role"></select></label>
       </div>
@@ -165,6 +180,7 @@ export function renderOccupation(root,ctx){
       </div>
       <p class="plan-note" role="status" tabindex="-1" data-occ-count></p><div class="student-help" data-occ-help></div>
     </div>
+    ${career?'<section data-career-pair hidden></section>':""}
     <div data-occ-body></div>
   </div>`;
   const find=selector=>root.querySelector(selector);
@@ -174,6 +190,7 @@ export function renderOccupation(root,ctx){
     const courses=directory.roles.get(title);
     if(!courses?.length){
       ctx.visit.occupation=ctx.state.occupation={query:search.value,paid:paid.checked};
+      if(career)return career.draw(body,null);
       ctx.replaceOrigin(null);
       body.textContent="試試英文別稱或刪去部分關鍵字。";
       return;
@@ -183,6 +200,7 @@ export function renderOccupation(root,ctx){
     if(!info){body.textContent="這項職業的詳細資料仍待整理。";return;}
     index=row.index;
     ctx.visit.occupation=ctx.state.occupation={title,index,query:search.value,paid:paid.checked};
+    if(career)return career.draw(body,title);
     ctx.replaceOrigin(index,title);
     const route=careerRoute(directory,row,title);
     body.innerHTML=details(info,row,courses,ctx.isSaved(index),route,ctx.grade,showNext);
@@ -246,12 +264,14 @@ export function renderOccupation(root,ctx){
       guideFocus(count);
     }
     const names=findOccupations(directory,search.value,paid.checked);
-    if(!names.includes(title))title=names[0];
-    roles.innerHTML=names.map(t=>option(t,t,t===title)).join("");
+    const browsing=career&&!search.value.trim()&&!paid.checked;
+    if(!names.includes(title))title=browsing?undefined:names[0];
+    roles.innerHTML=browsing?groupedJobs(names,title):names.map(t=>option(t,t,t===title)).join("");
     roles.disabled=!names.length;
     count.textContent=names.length?"找到 "+names.length+" 個職業，正在查看「"+title+"」。":"找不到職業。可試較短的名稱或看看其他工作。";
     const {activity:interest,negative,role,spoken}=readPhrase(search.value);
-    if(negative)count.textContent=negativeHint;
+    if(browsing&&!title)count.textContent=`可探索 ${names.length} 個職業`;
+    if(negative)count.textContent=career?"暫未能按否定句篩選。請輸入想試的活動或職業。":negativeHint;
     else if(!interest&&spoken&&names.length)count.textContent="按「"+role+"」搜尋。"+count.textContent;
     if(showNext&&names.length&&search.value.trim()){
       helpButton(help,"看日常工作及入行準備",()=>{
@@ -300,17 +320,30 @@ export function renderOccupation(root,ctx){
         view.disabled=!select.value;
         select.onchange=()=>{view.disabled=!select.value;};
       }
-      if(/唔知|不知道|未知道/.test(search.value))helpButton(help,"由興趣探索課程",()=>ctx.openMatch(""));
+      if(/唔知|不知道|未知道/.test(search.value)){
+        if(career)helpButton(help,"先看三個工作例子",()=>change("",false,before));
+        else helpButton(help,"由興趣探索課程",()=>ctx.openMatch(""));
+      }
       helpButton(help,"返回修改職業名稱",()=>guideFocus(search));
     }
     draw();
     if(negative)body.textContent="";
   };
-  search.oninput=e=>{if(!e.isComposing)filter();};
+  search.oninput=e=>{
+    if(career&&!search.value.trim())title=undefined;
+    if(!e.isComposing)filter();
+  };
   search.oncompositionend=()=>filter();
   paid.onchange=()=>filter();
   roles.onchange=()=>{title=roles.value;filter();};
-  find("[data-occ-reset]").onclick=()=>{search.value="";paid.checked=false;filter();search.focus();};
+  find("[data-occ-reset]").onclick=()=>{search.value="";paid.checked=false;if(career)title=undefined;filter();search.focus();};
+  if(career)career.browse=(word,exact=false,withPay=false)=>{
+    search.value=exact?"":word;
+    paid.checked=withPay;
+    title=exact?word:undefined;
+    filter();
+    guideFocus(find("[data-occ-detail] h3")||find("[data-career-examples] h3")||find("[data-occ-count]"));
+  };
   if(ctx.role&&!requested&&!directory.roles.has(ctx.role)){
     search.value=ctx.role;
     title=undefined;

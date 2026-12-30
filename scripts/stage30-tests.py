@@ -5,7 +5,7 @@ import os, re
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
-from stage38_support import activity_mode
+from stage38_support import activity_mode, tool
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -100,17 +100,19 @@ def verify(browser, site, width):
         expect(button("套用並安排欄次")).to_have_count(1)
         expect(loc("[data-j-step=compare]")).to_have_count(1)
         report("中三 檢查並修正撞欄")
-        begin("中四","探索職業")
+        page.goto(site+"?shared=1")
+        button("中五").click()
+        tool(page,"role")
         page.get_by_label("搜職業名稱").fill("我想做護士")
         expect(loc("[data-occ-detail] h3")).to_contain_text("護士")
         button("看看入行準備 ↓").click()
-        expect(loc("[data-occ-route]")).to_contain_text("課堂技巧")
+        expect(loc("[data-occ-route]")).to_contain_text("試做一項工作任務")
         page.get_by_text("切換工具",exact=True).click()
         loc(".tool-switch").get_by_role("button",name="升學路線").click()
-        expect(loc(".route-map article").first).to_contain_text("畢業後")
+        expect(loc(".route-map article").last).to_contain_text("畢業後")
         button("← 返回職業探索").click()
         expect(page.get_by_label("搜職業名稱")).to_have_value("我想做護士")
-        report("中四 職業、路線與返回")
+        report("中五 職業、路線與返回")
         begin("中五","用 DSE 成績配對")
         for label,value in [("中國語文","4"),("英國語文","3"),("數學必修","4"),("公民科","達標"),
                             ("選修 1","生物"),("等級 1","4"),("選修 2","化學"),("等級 2","3")]:

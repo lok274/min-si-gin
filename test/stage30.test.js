@@ -4,17 +4,18 @@ import {audiences,homeTools} from "../src/study-entry.js";
 import {catalogueRows} from "../src/course-library.js";
 import {directoryFor,findOccupations} from "../src/occupation.js";
 
-test("all nine tools remain available outside the three junior years",()=>{
+test("S5, S6, teachers and unselected visitors keep the nine tools",()=>{
   const keys="junior match role dse path list progress updates portfolio".split(" ");
   const chip=key=>`<button data-planner="${key}"></button>`;
   for(const audience of ["",...Object.keys(audiences)]){
     const html=homeTools(audience,keys,chip);
     const tools=Array.from(html.matchAll(/data-planner="([^"]+)"/g),m=>m[1]);
     const exploring=["start","explore"].includes(audience);
-    assert.deepEqual(tools.toSorted(),exploring?[]:audience==="choose"?["junior"]:keys.toSorted(),audience);
+    assert.deepEqual(tools.toSorted(),exploring?[]:audience==="choose"?["junior"]:audience==="senior"?["portfolio","role"]:keys.toSorted(),audience);
     const actions=Array.from(html.matchAll(/data-entry-action="([^"]+)"/g),m=>m[1]);
     if(audience==="teacher")assert.deepEqual(actions,["school","teacher"]);
     else if(audience==="choose")assert.deepEqual(actions,["activity","junior"]);
+    else if(audience==="senior")assert.deepEqual(actions,["role","portfolio"]);
     else if(exploring||audience==="")assert.deepEqual(actions,[]);
     else assert.deepEqual(actions,[audience==="apply"?"catalogue":tools[0]]);
   }

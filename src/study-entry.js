@@ -3,8 +3,7 @@ export const audiences={
   start:{grade:1,label:"中一",actions:[],first:[]},
   explore:{grade:2,label:"中二",actions:[],first:[]},
   choose:{grade:3,label:"中三",actions:[["探索興趣","activity"],["揀高中選修科","junior"]],first:["junior"]},
-  senior:{grade:4,label:"中四",title:"我想做甚麼工作？",detail:"輸入一個職業，看看每天要做甚麼。",
-    actions:[["探索職業","role"]],first:["role","match","path","portfolio","progress"]},
+  senior:{grade:4,label:"中四",actions:[["職業探索","role"],["生涯規劃","portfolio"]],first:["role","portfolio"]},
   plan:{grade:5,label:"中五",title:"我可以報讀哪些課程？",detail:"先填一科預計成績。",
     actions:[["用 DSE 成績配對","dse"]],first:["dse","match","list","path","portfolio","progress"]},
   apply:{grade:6,label:"中六",title:"我想練習面試",detail:"輸入課程名稱或編號。",
@@ -13,12 +12,12 @@ export const audiences={
     actions:[["編排校本選科","school"],["建立同題練習","teacher"]],first:["junior","progress","match"]}
 };
 export const interestsOnly=grade=>grade===1||grade===2;
-export const homeMode=grade=>interestsOnly(grade)?"interests":grade===3?"choice":"full";
+export const homeMode=grade=>interestsOnly(grade)?"interests":grade===3?"choice":grade===4?"career":"full";
 
 export function toolOrder(keys,audience){
   if(interestsOnly(audiences[audience]?.grade))return [];
-  if(audience==="choose")return keys.filter(key=>key==="junior");
   const first=audiences[audience]?.first??[];
+  if(audience==="choose"||audience==="senior")return first.filter(key=>keys.includes(key));
   return [...new Set([...first,...keys])];
 }
 
@@ -58,15 +57,19 @@ function fairEntry({grade,label},game){
 }
 export const fairLabel=game=>!game||game.onlyMission?"開始冒險":game.phase==="done"?"重溫冒險":"繼續冒險";
 
-const choiceArt=new URL("./choice-art.svg",import.meta.url).href;
-const choicePlan=new URL("./choice-plan.svg",import.meta.url).href;
+const doors={
+  activity:[new URL("./choice-art.svg",import.meta.url).href,"試活動，比較兩科"],
+  junior:[new URL("./choice-plan.svg",import.meta.url).href,"試排首選和後備"],
+  role:[new URL("./career-search.svg",import.meta.url).href,"比較工作，試做任務"],
+  portfolio:[new URL("./career-plan.svg",import.meta.url).href,"找強項，訂計劃"]
+};
 function choiceEntry(selection){
   return `<section class="choice-entry">
-    <h1><span data-study-title>${selection.label}</span>選科與興趣探索</h1>
+    <h1><span data-study-title>${selection.label}</span>${selection.grade===4?"<span>職業探索</span><span>與生涯規劃</span>":"選科與興趣探索"}</h1>
     <div class="choice-doors">${selection.actions.map(([name,id])=>`
-      <button type="button" data-entry-action="${id}" ${id==="junior"?'data-planner="junior"':""} aria-label="${name}" aria-describedby="choice-${id}" aria-haspopup="dialog">
-        <img src="${id==="activity"?choiceArt:choicePlan}" width="300" height="158" alt="">
-        <span><strong>${name}</strong><small id="choice-${id}">${id==="activity"?"試活動，比較兩科":"試排首選和後備"}</small></span>
+      <button type="button" data-entry-action="${id}" ${id==="activity"?"":`data-planner="${id}"`} aria-label="${name}" aria-describedby="choice-${id}" aria-haspopup="dialog">
+        <img src="${doors[id][0]}" width="300" height="158" alt="">
+        <span><strong>${name}</strong><small id="choice-${id}">${doors[id][1]}</small></span>
         <span class="choice-arrow" aria-hidden="true">→</span>
       </button>`).join("")}
     </div>
@@ -77,7 +80,7 @@ function choiceEntry(selection){
 export function homeTools(audience,keys,chip,game){
   const selection=audiences[audience];
   if(interestsOnly(selection?.grade))return fairEntry(selection,game);
-  if(selection?.grade===3)return choiceEntry(selection);
+  if(selection?.grade===3||selection?.grade===4)return choiceEntry(selection);
   const actions=selection?.actions??[];
   const remaining=toolOrder(keys,audience).filter(key=>!actions.some(([,tab])=>tab===key));
   const buttons=`<div class="entry-actions">${actions.map(([label,tab])=>

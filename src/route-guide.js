@@ -50,6 +50,8 @@ const projects={
   "語言與傳媒":["clit elit","比較同一則新聞的中英文標題，找出兩個用詞差異並寫一個較中性的版本。"]
 };
 
+export const fieldActivity=field=>projects[field]?.[1];
+
 export function careerRoute(directory,row,title){
   const detail=occupationDetails(row,title);
   if(!detail||!directory.roles.get(title)?.includes(row))return null;

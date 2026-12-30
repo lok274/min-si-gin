@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
-from stage38_support import activity_mode
+from stage38_support import activity_mode, tool
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
 
@@ -117,14 +117,16 @@ def verify(browser, site, width):
         expect(loc("[data-j-pair]")).to_contain_text("2/2")
         check("高中比較活動 示範不改兩科對照，Esc 只關閉導覽，保留興趣及返回路徑")
 
-        begin("中四")
+        page.goto(site+"?shared=1")
+        button("中五").click()
+        tool(page,"role")
         loc("#occupation-query").fill("我鍾意動物")
         job = loc("#occupation-role").input_value()
         assert job
         demo("role")
         expect(loc("#occupation-role")).to_have_value(job)
         expect(loc("#occupation-query")).to_have_value("我鍾意動物")
-        check("中四 保留職業及口語搜尋詞")
+        check("中五 保留職業及口語搜尋詞")
 
         begin("中五")
         loc("#dse-zh").select_option("5")

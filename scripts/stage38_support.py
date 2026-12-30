@@ -66,8 +66,8 @@ def task(page, key):
 
 
 def activity_mode(page, *, compare=False):
-    # The full cross-tool activity flow is available through the senior task menu.
-    page.locator("[data-audience=senior]").click()
+    # The full cross-tool activity flow is available through the S5 task menu.
+    page.locator("[data-audience=plan]").click()
     task(page, "activity")
     expect(page.locator("[data-planning=junior]:not([aria-busy])")).to_be_visible()
     if compare:

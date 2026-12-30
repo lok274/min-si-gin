@@ -1,0 +1,78 @@
+.career-tabs {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:5px;
+  background:#e5ebdc;border-radius:14px;position:sticky;top:var(--jr-sticky-top,0);z-index:1
+}
+.flow-steps .career-tabs,.short-view .career-tabs {position:static}
+.admission-dialog:has(.career-tabs) #dialog-title,.career-panel :is(summary,button,h3) {text-wrap:balance}
+.planner .career-tabs button[data-career-tab] {font-size:16px;font-weight:750;background:transparent;color:var(--strong);border:0;border-radius:10px}
+.planner .career-tabs button[aria-current] {background:var(--teal);color:white}
+.career-panel .plan-section h3,.planner .career-plan h3 {margin:0 0 8px}
+.career-topics,.career-values {display:flex;gap:6px;flex-wrap:wrap}
+.career-topics button {padding:6px 12px}
+.career-examples {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.career-examples button {
+  display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;
+  background:#e0f3e8;color:var(--ink);border:1px solid var(--line);border-radius:15px;
+  padding:16px;font-weight:450
+}
+.career-examples button:nth-child(2) {background:#fff0cd}
+.career-examples button:nth-child(3) {background:#e4effb}
+.career-examples button:hover {border-color:var(--teal)}
+.career-examples strong {font-size:18px}
+.career-examples span:not(.plan-tag) {line-height:1.6}
+.career-examples .career-go {margin-top:auto;font-weight:750;color:var(--strong)}
+.career-panel .career-trial {background:#fff4d9}
+.career-panel [data-occ-body]>.plan-list {margin:0}
+.career-panel [data-occ-body] h3 small {font-size:.9rem;font-weight:500}
+.career-panel summary {min-height:44px}
+.career-panel [data-career-swap] {background:var(--paper);padding:8px;border-radius:10px}
+.planner .career-compare {margin:0;padding-block:4px}
+.career-line {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.career-line h4 {grid-column:1/-1;margin:0}
+.career-line div {background:#e7f5ed;border-radius:10px;padding:12px;font-size:15px}
+.career-line div:last-child {background:#fff2d1}
+.career-line b {display:block;margin-bottom:6px}
+.career-common {font-size:15px;margin-block:10px}
+.career-line button {width:100%}
+.career-plan {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.career-direction,.career-plan section:nth-last-child(-n+2) {grid-column:1/-1}
+.planner .career-direction {display:flex;align-items:end;gap:10px;background:#e2f4e9}
+.career-plan .career-direction .plan-field {flex:1;font-size:17px;margin:0}
+.planner .career-action {background:#fff4d9}
+.career-plan .plan-field {font-size:15px;margin-bottom:10px;scroll-margin-block:8px}
+.career-plan textarea {
+  width:100%;padding:8px 10px;resize:vertical;background:var(--light);color:var(--ink);
+  border:1px solid #96ab9e;border-radius:8px;font:inherit;font-size:16px;font-weight:450
+}
+.career-plan textarea:focus-visible {outline:3px solid #214c40;outline-offset:2px}
+.career-plan textarea[data-career-field=action] {min-height:8em}
+.career-plan .plan-row .plan-field {margin:0}
+.career-values {padding:0;margin:0;border:none}
+.career-values legend {font-weight:700;font-size:15px;margin-bottom:6px;padding:0}
+.career-values small {margin-left:8px;font-weight:500}
+.career-values label,.career-done {
+  display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;
+  border-radius:10px;border:1px solid var(--line);padding:6px 10px;font-size:14px;font-weight:650;background:var(--light)
+}
+.career-plan input[type=checkbox] {margin:0}
+.career-values label:has(:checked),.career-done:has(:checked) {background:var(--lime);border-color:var(--teal)}
+.career-plan [role=status]:empty {display:none}
+.career-plan [role=status]:not(:empty),[data-career-countdown] {color:var(--strong);font-weight:700}
+.career-files .student-help,.career-files .plan-row {margin:0}
+@media(max-width:730px){
+  .planner .career-direction {flex-direction:column;align-items:start}
+  .career-examples,.career-plan {grid-template-columns:minmax(0,1fr)}
+  .career-topics,.career-values {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .career-values [role=status] {grid-column:1/-1}
+  .career-topics button,.career-values label {padding:6px 4px;justify-content:center}
+  .career-line {gap:5px}
+  .career-line div {font-size:14px;padding:8px}
+  .career-line button {padding-inline:3px}
+  .career-files .student-help button,.career-role .student-help button {flex-grow:1}
+}
+@media print{
+  .career-sheet section {break-inside:avoid}
+  .career-sheet h2 {break-after:avoid}
+  .career-sheet p {white-space:pre-wrap;overflow-wrap:anywhere}
+  .career-sheet section p {border:1px solid #819888;min-height:12mm;padding:2mm}
+}

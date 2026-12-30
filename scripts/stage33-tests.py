@@ -29,7 +29,7 @@ def verify(browser, site, width):
     def begin(grade):
         page.goto(site+"?shared=1")
         button(grade).click()
-        loc("[data-entry-action=junior]" if grade=="中三" else "[data-entry-action]").click()
+        loc({"中三":"[data-entry-action=junior]","中四":"[data-entry-action=role]"}.get(grade,"[data-entry-action]")).click()
     def check(label):
         assert page.evaluate("!localStorage.length && !sessionStorage.length")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
@@ -81,7 +81,7 @@ def verify(browser, site, width):
         expect(summary.locator("..").get_by_text("工作環境",exact=True)).to_be_visible()
         loc("[data-occ-steps]").click()
         expect(loc("[data-occ-route]")).to_be_focused()
-        check("中四 閱讀工作環境後定位入行準備")
+        check("中四 閱讀工作環境後定位試做任務")
         begin("中五")
         for key,value in (("zh","4"),("en","2"),("math","1")):
             loc("#dse-"+key).select_option(value)
